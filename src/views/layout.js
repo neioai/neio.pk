@@ -1,0 +1,33 @@
+export const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+export function layout({title,desc='',body,user=null,canonical='',settings={}}){
+ const S=settings||{}; const col=(v,d)=>/^#[0-9a-fA-F]{6}$/.test(v||'')?v:d;
+ return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
+${canonical?`<link rel="canonical" href="${esc(canonical)}">`:''}
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+${S.favicon_url?`<link rel="icon" href="${esc(S.favicon_url)}">`:''}
+${S.gsc_verification?`<meta name="google-site-verification" content="${esc(S.gsc_verification)}">`:''}
+${S.indexing_on==='0'?'<meta name="robots" content="noindex,nofollow">':''}
+<style>:root{--navy:${col(S.color_primary,'#0B2A4A')};--emerald:${col(S.color_accent,'#059669')}}</style>
+${S.ga_id?`<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(S.ga_id)}"><\/script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(S.ga_id)}')<\/script>`:''}
+</head><body>
+${S.announcement_on==='1'&&S.announcement_text?`<div style="background:var(--emerald);color:#fff;text-align:center;padding:9px 16px;font-weight:700;font-size:14.5px">${esc(S.announcement_text)}</div>`:''}
+<header class="site"><div class="wrap nav"><a class="logo" href="/">${S.logo_url?`<img src="${esc(S.logo_url)}" alt="${esc(S.site_title||'Neio.pk')}" style="height:38px;vertical-align:middle">`:`${esc((S.site_title||'Neio.pk').replace(/\.pk$/,''))}<span>.pk</span>`}</a>
+<nav><a href="/blog/">Visa Guides</a><a href="/categories/">Categories</a><a href="/tools/">Free Tools</a><a href="/cv-maker/">CV Maker</a><a href="/about-neio/">About</a></nav>
+${user?`<a class="btn" href="/dashboard">${esc(user.name.split(' ')[0])} Dashboard</a>`:`<a class="btn ghost" href="/login">Login</a><a class="btn" href="/signup">Free Account</a>`}
+</div></header>
+${body}
+<footer class="site"><div class="wrap fgrid">
+<div><b style="color:#fff;font-size:20px">${esc(S.site_title||'Neio.pk')}</b><p>${esc(S.tagline||'Free visa guides, jobs guides and tools for Pakistanis. Official sources, no agents.')}</p>
+<p>${S.facebook_url?`<a href="${esc(S.facebook_url)}">Facebook</a> `:''}${S.youtube_url?`<a href="${esc(S.youtube_url)}">YouTube</a> `:''}${S.instagram_url?`<a href="${esc(S.instagram_url)}">Instagram</a>`:''}</p></div>
+<div><b style="color:#fff">Guides</b><p><a href="/blog/">All Guides</a><br><a href="/categories/">Categories</a><br><a href="/category/jobs/">Jobs</a></p></div>
+<div><b style="color:#fff">Free Tools</b><p><a href="/cv-maker/">CV Maker</a><br><a href="/visa-fee-calculator/">Visa Fee Calculator</a><br><a href="/tools/">All Tools</a></p></div>
+<div><b style="color:#fff">Company</b><p><a href="/about-neio/">About</a><br><a href="/contact/">Contact</a><br><a href="/privacy-policy/">Privacy Policy</a><br><a href="/disclaimer/">Disclaimer</a></p></div>
+</div><div class="wrap" style="margin-top:28px;font-size:13.5px">© ${new Date().getFullYear()} Neio.pk — Always confirm visa rules from official sources before applying.</div></footer>
+</body></html>`;
+}
+export const card=p=>`<div class="card">${p.featured_image?`<a href="/${p.slug}/"><img src="${esc(p.featured_image)}" alt="${esc(p.title)}" loading="lazy"></a>`:''}
+<div class="pad"><span class="chip">${esc(p.cat_name||'Guide')}</span><h3><a href="/${p.slug}/">${esc(p.title)}</a></h3><p>${esc(p.excerpt||'')}</p></div></div>`;

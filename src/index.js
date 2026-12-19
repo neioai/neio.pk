@@ -1,0 +1,203 @@
+import {layout,esc} from './views/layout.js';
+import {home,blog,guide,toolsHub,toolsList,authForm} from './views/pages.js';
+import {cvCss,cvBody} from './views/cv-body.js';
+import {hashPassword,randHex,sha256,createSession,currentUser,sessionCookie,clearCookie,csrfToken,checkCsrf} from './lib/auth.js';
+import {handleAdmin} from './admin.js';
+import {handleGoogle,googleButton} from './google.js';
+import {handleDashboard} from './dashboard.js';
+import {toolPage,TOOL_META} from './tools.js';
+import {createDb} from './supabase.js';
+import {passwordResetEmail,welcomeEmail,adminNewUserEmail} from './email.js';
+
+const html=(body,status=200,headers={})=>new Response(body,{status,headers:{'content-type':'text/html;charset=utf-8',...headers}});
+const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json'}});
+const redirect=(to,headers={})=>new Response(null,{status:302,headers:{location:to,...headers}});
+const TOOL_SLUGS=toolsList.map(t=>t.slug);
+
+async function postsWithCat(db,where='',binds=[],limit=100){
+  const r=await db.prepare(`SELECT p.*,COALESCE((SELECT c.name FROM post_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.post_id=p.id LIMIT 1),'Guide') cat_name
+    FROM posts p WHERE p.status='publish' ${where} ORDER BY p.published_at DESC LIMIT ${limit}`).bind(...binds).all();
+  return r.results;
+}
+
+export default{async fetch(req,env){
+  const url=new URL(req.url); let path=url.pathname;
+  const db=createDb(env); // Supabase Postgres (owner order 19 Dec 2026)
+  if(path==='/style.css') return new Response(CSS,{headers:{'content-type':'text/css','cache-control':'public,max-age=86400'}});
+  const user=await currentUser(db,req).catch(()=>null);
+  let settings={}; try{const sr=await db.prepare('SELECT key,value FROM settings').all(); for(const r of sr.results)settings[r.key]=r.value;}catch(e){}
+  const L=o=>layout({settings,...o});
+
+  // ---- API (app + tools) ----
+  if(path.startsWith('/api/')&&req.headers.get('x-api-key')){
+    const k=await db.prepare('SELECT id FROM api_keys WHERE key_hash=? AND revoked=0').bind(await sha256(req.headers.get('x-api-key'))).first().catch(()=>null);
+    if(!k) return json({error:'Invalid API key'},401);
+    await db.prepare("UPDATE api_keys SET last_used_at=datetime('now') WHERE id=?").bind(k.id).run().catch(()=>{});
+  }
+  if(path==='/api/auth/me') return json({user});
+  if(path==='/api/search'){const q='%'+(url.searchParams.get('q')||'').slice(0,80)+'%';
+    return json({posts:await postsWithCat(db,'AND (p.title LIKE ? OR p.excerpt LIKE ?)',[q,q],20)});}
+  if(path==='/api/posts') return json({posts:await postsWithCat(db,'',[],50)});
+  if(path==='/api/categories'){
+    const r=await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id ORDER BY n DESC').all();
+    return json({categories:r.results});
+  }
+  if(path==='/api/tool-data'||path.startsWith('/api/tool-data/')){
+    if(!user) return json({error:'Login required'},401);
+    if(req.method==='GET'){
+      const tool=url.searchParams.get('tool')||'';
+      const r=await db.prepare('SELECT id,tool,name,data_json,updated_at FROM tool_data WHERE user_id=? AND (?=\'\' OR tool=?) ORDER BY updated_at DESC LIMIT 100').bind(user.id,tool,tool).all();
+      return json({items:r.results});
+    }
+    if(req.method==='POST'){
+      const b=await req.json().catch(()=>({}));
+      if(!TOOL_SLUGS.includes(b.tool)) return json({error:'Unknown tool'},400);
+      const data=JSON.stringify(b.data??{});
+      if(data.length>200000) return json({error:'Data too large'},413);
+      const cnt=await db.prepare('SELECT COUNT(*) n FROM tool_data WHERE user_id=? AND tool=?').bind(user.id,b.tool).first();
+      if(!b.id&&cnt.n>=20) return json({error:'Max 20 saved per tool'},400);
+      if(b.id){
+        await db.prepare("UPDATE tool_data SET name=?,data_json=?,updated_at=datetime('now') WHERE id=? AND user_id=?").bind(String(b.name||'Saved').slice(0,80),data,b.id,user.id).run();
+        return json({ok:true,id:b.id});
+      }
+      const r=await db.prepare('INSERT INTO tool_data(user_id,tool,name,data_json) VALUES(?,?,?,?)').bind(user.id,b.tool,String(b.name||'Saved').slice(0,80),data).run();
+      return json({ok:true,id:r.meta.last_row_id});
+    }
+    if(req.method==='DELETE'){
+      const id=+path.split('/').pop();
+      await db.prepare('DELETE FROM tool_data WHERE id=? AND user_id=?').bind(id,user.id).run();
+      return json({ok:true});
+    }
+  }
+  if(path==='/api/cv'){ // CV save = tool-data with tool cv-maker (single system)
+    url.searchParams.set('tool','cv-maker');
+    return json({note:'Use /api/tool-data?tool=cv-maker'});
+  }
+
+  if(path.startsWith('/auth/google')) return handleGoogle(req,env,url,{redirect,sha256,randHex,hashPassword,createSession,sessionCookie,esc,layout:L});
+  // ---- Auth pages ----
+  if(['/signup','/login','/forgot-password','/reset-password'].includes(path)){
+    const kind=path.slice(1)==='forgot-password'?'forgot':path.slice(1)==='reset-password'?'reset':path.slice(1);
+    if(req.method==='GET') return html(authForm(kind,await csrfToken(req),url.searchParams.get('msg')||'',url.searchParams.get('err')||'',googleButton(env),settings));
+    const form=await req.formData();
+    if(!await checkCsrf(req,form)) return html(authForm(kind,await csrfToken(req),'','Security check fail, dobara try karen.'),400);
+    const email=String(form.get('email')||'').trim().toLowerCase();
+    const pw=String(form.get('password')||'');
+    if(kind==='signup'){
+      const name=String(form.get('name')||'').trim();
+      if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||pw.length<8)
+        return html(authForm(kind,await csrfToken(req),'','Name, sahi email aur minimum 8 characters password lazmi hai.'),400);
+      const exists=await db.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
+      if(exists) return html(authForm(kind,await csrfToken(req),'','Is email se account pehle se hai, login karen.'),400);
+      const salt=randHex(16);
+      const r=await db.prepare('INSERT INTO users(name,email,pass_hash,salt) VALUES(?,?,?,?)')
+        .bind(name,email,await hashPassword(pw,salt),salt).run();
+      const t=await createSession(db,r.meta.last_row_id);
+      await welcomeEmail(env,email,name); await adminNewUserEmail(env,email,name);
+      return redirect('/dashboard',{'set-cookie':sessionCookie(t)});
+    }
+    if(kind==='login'){
+      const u=await db.prepare('SELECT * FROM users WHERE email=?').bind(email).first();
+      if(!u||await hashPassword(pw,u.salt)!==u.pass_hash)
+        return html(authForm(kind,await csrfToken(req),'','Email ya password ghalat hai.'),401);
+      const t=await createSession(db,u.id);
+      return redirect(u.role==='admin'?'/admin':'/dashboard',{'set-cookie':sessionCookie(t)});
+    }
+    if(kind==='forgot'){
+      const u=await db.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
+      if(u){
+        const token=randHex(32);
+        await db.prepare("INSERT INTO password_resets(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+1 hour'))")
+          .bind(await sha256(token),u.id).run();
+        await passwordResetEmail(env,email,token); // Resend, link kabhi response mein nahi
+      }
+      return redirect('/forgot-password?msg='+encodeURIComponent('Agar is email se account hai to reset link bhej diya gaya hai.'));
+    }
+    if(kind==='reset'){
+      const token=url.searchParams.get('token')||String(form.get('token')||'');
+      const row=await db.prepare("SELECT * FROM password_resets WHERE token_hash=? AND used=0 AND expires_at>datetime('now')")
+        .bind(await sha256(token)).first();
+      if(!row||pw.length<8) return html(authForm(kind,await csrfToken(req),'','Link expire ho gaya ya password chhota hai.'),400);
+      const salt=randHex(16);
+      await db.prepare('UPDATE users SET pass_hash=?,salt=? WHERE id=?').bind(await hashPassword(pw,salt),salt,row.user_id).run();
+      await db.prepare('UPDATE password_resets SET used=1 WHERE token_hash=?').bind(await sha256(token)).run();
+      return redirect('/login?msg='+encodeURIComponent('Password change ho gaya, login karen.'));
+    }
+  }
+  if(path==='/logout'){
+    const m=(req.headers.get('cookie')||'').match(/neio_session=([a-f0-9]{64})/);
+    if(m) await db.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha256(m[1])).run();
+    return redirect('/',{'set-cookie':clearCookie});
+  }
+
+  // ---- User panel ----
+  if(path.startsWith('/dashboard')) return handleDashboard(req,env,url,user,{html,redirect,layout:L,esc,csrfToken,checkCsrf,hashPassword,randHex,toolsList,clearCookie,sha256});
+  // ---- Admin panel ----
+  if(path.startsWith('/admin')){
+    const r=await handleAdmin(req,env,url,user,{html,json,redirect,layout:L,esc,csrfToken,checkCsrf,sha256,randHex,settings,toolsList});
+    if(r) return r;
+  }
+  if(path.startsWith('/media/')&&env.MEDIA){
+    const obj=await env.MEDIA.get(decodeURIComponent(path.slice(7)));
+    if(!obj) return html('Not found',404);
+    return new Response(obj.body,{headers:{'content-type':obj.httpMetadata?.contentType||'application/octet-stream','cache-control':'public,max-age=31536000,immutable'}});
+  }
+  // ---- Public pages ----
+  if(path==='/' ){
+    const posts=await postsWithCat(db,'',[],37);
+    const cats=(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id HAVING n>0 ORDER BY n DESC').all()).results;
+    return html(home(posts,cats,user,settings,url.searchParams.get('msg')||''));
+  }
+  if(path==='/blog'||path==='/blog/') return html(blog(await postsWithCat(db),user,settings,'All Visa & Jobs Guides','Free visa and jobs guides for Pakistanis.'));
+  if(path==='/categories'||path==='/categories/'){
+    const cats=(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id ORDER BY n DESC').all()).results;
+    return html(L({title:'Categories | Neio',user,body:`<section class="block"><div class="wrap"><h2 class="sec">Categories</h2>
+      <div class="grid">${cats.map(c=>`<div class="card"><div class="pad"><h3><a href="/category/${c.slug}/">${esc(c.name)}</a></h3><p>${c.n} guides</p></div></div>`).join('')}</div></div></section>`}));
+  }
+  const catM=path.match(/^\/category\/([a-z0-9-]+)\/?$/);
+  if(catM){
+    const c=await db.prepare('SELECT * FROM categories WHERE slug=?').bind(catM[1]).first();
+    if(!c) return html(L({title:'Not Found | Neio',user,body:'<section class="block"><div class="wrap"><h2 class="sec">Category nahi mili</h2></div></section>'}),404);
+    const posts=await postsWithCat(db,'AND p.id IN (SELECT post_id FROM post_categories WHERE category_id=?)',[c.id]);
+    return html(blog(posts,user,settings,c.name+' Guides'));
+  }
+  if(path==='/tools'||path==='/tools/'||path==='/all-tools'||path==='/all-tools/') return html(toolsHub(user,settings));
+  if(path==='/search'){
+    const q='%'+(url.searchParams.get('q')||'').slice(0,80)+'%';
+    return html(blog(await postsWithCat(db,'AND (p.title LIKE ? OR p.excerpt LIKE ?)',[q,q]),user,settings,'Search Results'));
+  }
+  if(path==='/cv-maker'||path==='/cv-maker/'){
+    // Guest: 2 templates; login: saare unlock — v4 tool /api/auth/me se check karta hai, save /api/tool-data?tool=cv-maker
+    return html(L({title:'CV Maker Pakistan: Free Online CV Builder | Neio',
+      desc:'Free CV maker Pakistan tool. 22 templates, guest 2 free, free account se saare unlock. PDF download.',
+      user,canonical:'https://neio.pk/cv-maker/',
+      body:`<style>${cvCss}</style><script>window.NEIO_USER=${JSON.stringify(user)};<\/script>${cvBody}`}));
+  }
+  if(path==='/sitemap.xml'){
+    const posts=await db.prepare("SELECT slug,updated_at FROM posts WHERE status='publish'").all();
+    const urls=['','blog/','categories/','tools/','cv-maker/',...TOOL_SLUGS.map(s=>s+'/'),
+      ...posts.results.map(p=>p.slug+'/')];
+    return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`+
+      [...new Set(urls)].map(u=>`<url><loc>https://neio.pk/${u}</loc></url>`).join('')+'</urlset>',
+      {headers:{'content-type':'application/xml'}});
+  }
+  if(path==='/robots.txt') return new Response(settings.indexing_on==='0'?'User-agent: *\nDisallow: /\n':'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /dashboard\nSitemap: https://neio.pk/sitemap.xml\n',{headers:{'content-type':'text/plain'}});
+
+  // Guide / page by slug (existing URLs)
+  const slug=path.replace(/^\/|\/$/g,'');
+  if(/^[a-z0-9-]+$/.test(slug)){
+    const p=await db.prepare('SELECT * FROM posts WHERE slug=? AND status=\'publish\'').bind(slug).first();
+    if(p) return html(guide(p,user,settings));
+    const pg=await db.prepare("SELECT * FROM pages WHERE slug=? AND COALESCE(status,'publish')='publish'").bind(slug).first();
+    if(pg){
+      if(TOOL_META[slug]){
+        const cfg=await db.prepare('SELECT * FROM tools_config WHERE slug=?').bind(slug).first().catch(()=>null);
+        return html(toolPage({slug,page:pg,user,layout:L,esc,toolConfig:cfg||{enabled:1}}));
+      }
+      return html(L({title:pg.meta_title||pg.title,desc:pg.meta_description,user,canonical:'https://neio.pk/'+slug+'/',
+        body:`<div class="wrap"><article class="guide"><h1>${esc(pg.title)}</h1>${pg.content_html}</article></div>`}));
+    }
+  }
+  return html(L({title:'Page Not Found | Neio',user,body:'<section class="block"><div class="wrap"><h2 class="sec">Page nahi mila</h2><p class="sub"><a href="/">Home par jayen</a></p></div></section>'}),404);
+}};
+import CSS from './views/style.js';

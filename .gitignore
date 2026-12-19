@@ -1,0 +1,13 @@
+# Secrets kabhi GitHub par nahi
+.env
+.env.*
+.dev.vars
+*.key
+# Local/export data (seed supabase/seed.sql se hota hai, raw export nahi)
+data/*.json
+data/seed.sql
+data/seed-media.sql
+node_modules/
+.wrangler/
+*.zip
+*.apk
