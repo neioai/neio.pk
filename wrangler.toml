@@ -7,7 +7,7 @@ compatibility_date = "2026-12-19"
 # binding = "MEDIA"
 # bucket_name = "neio"
 
-# Static assets: public/images/* (589 copied WP images) + style.css.
+# Static assets: public/images-webp/* (221 optimized WebP, 12MB) + style.css. Originals public/images/ gitignored.
 # Assets matching a file are served directly; all other routes go to the Worker (no SPA fallback).
 [assets]
 directory = "./public"

@@ -17,8 +17,34 @@ const TOOL_SLUGS=toolsList.map(t=>t.slug);
 async function postsWithCat(db,where='',binds=[],limit=100){
   const r=await db.prepare(`SELECT p.*,COALESCE((SELECT c.name FROM post_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.post_id=p.id LIMIT 1),'Guide') cat_name
     FROM posts p WHERE p.status='publish' ${where} ORDER BY p.published_at DESC LIMIT ${limit}`).bind(...binds).all();
-  return r.results;
+  return r.results||[];
 }
+
+// ---- Self-seed helpers (owner ko manual SQL paste na karna pare) ----
+function splitSql(sql){
+  const out=[]; let cur='', inQ=false;
+  for(let i=0;i<sql.length;i++){
+    const c=sql[i];
+    if(inQ){
+      cur+=c;
+      if(c==="'"){ if(sql[i+1]==="'"){cur+=sql[++i];} else inQ=false; }
+    } else if(c==="'"){ inQ=true; cur+=c; }
+    else if(c==='-'&&sql[i+1]==='-'){ while(i<sql.length&&sql[i]!=='\n') i++; }
+    else if(c===';'){ const t=cur.trim(); if(t) out.push(t); cur=''; }
+    else cur+=c;
+  }
+  const t=cur.trim(); if(t) out.push(t);
+  return out.filter(x=>!/^(begin|commit|rollback)$/i.test(x));
+}
+async function tableCounts(db){
+  const counts={};
+  for(const t of ['posts','pages','categories','media','users','tool_data']){
+    try{ const r=await db.prepare(`SELECT COUNT(*) n FROM ${t}`).first(); counts[t]=Number(r?.n??0); }
+    catch(e){ counts[t]=null; }
+  }
+  return counts;
+}
+const safeArr=async(fn)=>{ try{ const r=await fn(); return Array.isArray(r)?r:[]; }catch(e){ return []; } };
 
 export default{async fetch(req,env){
   const url=new URL(req.url); let path=url.pathname;
@@ -28,16 +54,81 @@ export default{async fetch(req,env){
   let settings={}; try{const sr=await db.prepare('SELECT key,value FROM settings').all(); for(const r of sr.results)settings[r.key]=r.value;}catch(e){}
   const L=o=>layout({settings,...o});
 
+
+  // ---- Status + self-seed (no manual SQL paste) ----
+  if(path==='/api/admin/status'&&req.method==='GET'){
+    return json({ok:true,counts:await tableCounts(db)});
+  }
+  if(path==='/api/admin/seed'&&req.method==='POST'){
+    const given=req.headers.get('x-seed-key')||'';
+    if(!env.SUPABASE_SERVICE_ROLE_KEY||given!==env.SUPABASE_SERVICE_ROLE_KEY)
+      return json({ok:false,error:'Unauthorized'},401);
+    const before=await tableCounts(db);
+    if(before.posts>0&&url.searchParams.get('force')!=='1')
+      return json({ok:true,already_seeded:true,counts:before});
+    let statements=0, chunks=0;
+    try{
+      for(let part=1;part<=4;part++){
+        const res=await fetch(`https://raw.githubusercontent.com/neioai/neio.pk/main/supabase/seed-parts/seed-${part}.sql`);
+        if(!res.ok) return json({ok:false,error:`Seed part ${part} fetch failed (${res.status})`,counts:await tableCounts(db)},502);
+        const stmts=splitSql(await res.text());
+        // Batch into ~180KB DO blocks: few subrequests, each statement exact.
+        let batch='';
+        const flush=async()=>{
+          if(!batch.trim()) return;
+          await db.raw('do $neio$ begin\n'+batch+'\nend $neio$');
+          chunks++;
+        };
+        for(const st of stmts){
+          if(batch.length+st.length>180000){ await flush(); batch=''; }
+          batch+=st+';\n'; statements++;
+        }
+        await flush();
+      }
+    }catch(e){
+      return json({ok:false,error:String(e.message||e).slice(0,300),statements,chunks,counts:await tableCounts(db)},500);
+    }
+    return json({ok:true,seeded:true,statements,chunks,counts:await tableCounts(db)});
+  }
+  // ---- JSON auth (CV Maker + app) ----
+  if(path==='/api/auth/me') return json({ok:true,user});
+  if(['/api/auth/register','/api/auth/login','/api/auth/logout'].includes(path)&&req.method==='POST'){
+    if(path==='/api/auth/logout'){
+      const m=(req.headers.get('cookie')||'').match(/neio_session=([a-f0-9]{64})/);
+      if(m) await db.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await sha256(m[1])).run().catch(()=>{});
+      return new Response(JSON.stringify({ok:true}),{headers:{'content-type':'application/json','set-cookie':clearCookie}});
+    }
+    const b=await req.json().catch(()=>({}));
+    const email=String(b.email||'').trim().toLowerCase(), pw=String(b.password||''), name=String(b.name||'').trim();
+    if(path==='/api/auth/register'){
+      if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||pw.length<8)
+        return json({ok:false,message:'Name, sahi email aur minimum 8 characters password lazmi hai.'},400);
+      const exists=await db.prepare('SELECT id FROM users WHERE email=?').bind(email).first().catch(()=>null);
+      if(exists) return json({ok:false,message:'Is email se account pehle se hai, login karen.'},400);
+      const salt=randHex(16);
+      const r=await db.prepare('INSERT INTO users(name,email,pass_hash,salt) VALUES(?,?,?,?)')
+        .bind(name,email,await hashPassword(pw,salt),salt).run();
+      const t=await createSession(db,r.meta.last_row_id);
+      await welcomeEmail(env,email,name).catch(()=>{}); await adminNewUserEmail(env,email,name).catch(()=>{});
+      return new Response(JSON.stringify({ok:true,user:{id:r.meta.last_row_id,name,email,role:'user',plan:'free'}}),
+        {headers:{'content-type':'application/json','set-cookie':sessionCookie(t)}});
+    }
+    const u=await db.prepare('SELECT * FROM users WHERE email=?').bind(email).first().catch(()=>null);
+    if(!u||await hashPassword(pw,u.salt)!==u.pass_hash)
+      return json({ok:false,message:'Email ya password ghalat hai.'},401);
+    const t=await createSession(db,u.id);
+    return new Response(JSON.stringify({ok:true,user:{id:u.id,name:u.name,email:u.email,role:u.role,plan:u.plan||'free'}}),
+      {headers:{'content-type':'application/json','set-cookie':sessionCookie(t)}});
+  }
   // ---- API (app + tools) ----
   if(path.startsWith('/api/')&&req.headers.get('x-api-key')){
     const k=await db.prepare('SELECT id FROM api_keys WHERE key_hash=? AND revoked=0').bind(await sha256(req.headers.get('x-api-key'))).first().catch(()=>null);
     if(!k) return json({error:'Invalid API key'},401);
     await db.prepare("UPDATE api_keys SET last_used_at=datetime('now') WHERE id=?").bind(k.id).run().catch(()=>{});
   }
-  if(path==='/api/auth/me') return json({user});
   if(path==='/api/search'){const q='%'+(url.searchParams.get('q')||'').slice(0,80)+'%';
-    return json({posts:await postsWithCat(db,'AND (p.title LIKE ? OR p.excerpt LIKE ?)',[q,q],20)});}
-  if(path==='/api/posts') return json({posts:await postsWithCat(db,'',[],50)});
+    return json({posts:await safeArr(()=>postsWithCat(db,'AND (p.title LIKE ? OR p.excerpt LIKE ?)',[q,q],20))});}
+  if(path==='/api/posts') return json({posts:await safeArr(()=>postsWithCat(db,'',[],50))});
   if(path==='/api/categories'){
     const r=await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id ORDER BY n DESC').all();
     return json({categories:r.results});
@@ -144,13 +235,13 @@ export default{async fetch(req,env){
   }
   // ---- Public pages ----
   if(path==='/' ){
-    const posts=await postsWithCat(db,'',[],37);
-    const cats=(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id HAVING n>0 ORDER BY n DESC').all()).results;
-    return html(home(posts,cats,user,settings,url.searchParams.get('msg')||''));
+    const posts=await safeArr(()=>postsWithCat(db,'',[],37));
+    const cats=await safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC').all()).results);
+    return html(home(posts,cats,user,settings||{},url.searchParams.get('msg')||''));
   }
-  if(path==='/blog'||path==='/blog/') return html(blog(await postsWithCat(db),user,settings,'All Visa & Jobs Guides','Free visa and jobs guides for Pakistanis.'));
+  if(path==='/blog'||path==='/blog/') return html(blog(await safeArr(()=>postsWithCat(db)),user,settings||{},'All Visa & Jobs Guides','Free visa and jobs guides for Pakistanis.'));
   if(path==='/categories'||path==='/categories/'){
-    const cats=(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id ORDER BY n DESC').all()).results;
+    const cats=await safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id ORDER BY n DESC').all()).results);
     return html(L({title:'Categories | Neio',user,body:`<section class="block"><div class="wrap"><h2 class="sec">Categories</h2>
       <div class="grid">${cats.map(c=>`<div class="card"><div class="pad"><h3><a href="/category/${c.slug}/">${esc(c.name)}</a></h3><p>${c.n} guides</p></div></div>`).join('')}</div></div></section>`}));
   }
@@ -164,7 +255,7 @@ export default{async fetch(req,env){
   if(path==='/tools'||path==='/tools/'||path==='/all-tools'||path==='/all-tools/') return html(toolsHub(user,settings));
   if(path==='/search'){
     const q='%'+(url.searchParams.get('q')||'').slice(0,80)+'%';
-    return html(blog(await postsWithCat(db,'AND (p.title LIKE ? OR p.excerpt LIKE ?)',[q,q]),user,settings,'Search Results'));
+    return html(blog(await safeArr(()=>postsWithCat(db,'AND (p.title LIKE ? OR p.excerpt LIKE ?)',[q,q])),user,settings||{},'Search Results'));
   }
   if(path==='/cv-maker'||path==='/cv-maker/'){
     // Guest: 2 templates; login: saare unlock — v4 tool /api/auth/me se check karta hai, save /api/tool-data?tool=cv-maker

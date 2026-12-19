@@ -44,7 +44,20 @@ export function createDb(env, fetchFn = fetch) {
     if (!res.ok) throw new Error(`Supabase query failed (${res.status}): ${data?.message || 'unknown error'}`);
     return data; // {rows:[...], changes:n}
   }
+  async function queryRaw(sql) {
+    if (!base || !key) throw new Error('Supabase not configured');
+    const res = await fetchFn(`${base}/rest/v1/rpc/neio_query`, {
+      method: 'POST',
+      headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ q: sql, params: [] }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(`Supabase query failed (${res.status}): ${data?.message || 'unknown error'}`);
+    return data;
+  }
   return {
+    // Raw exact SQL (seed import): no SQLite translation, no RETURNING append.
+    async raw(sql) { return queryRaw(sql); },
     prepare(sql) {
       let params = [];
       const stmt = {

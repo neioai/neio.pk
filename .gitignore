@@ -11,3 +11,6 @@ node_modules/
 .wrangler/
 *.zip
 *.apk
+
+# Original WP images 237MB local backup only; site serves public/images-webp/
+public/images/

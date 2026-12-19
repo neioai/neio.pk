@@ -1,16 +1,16 @@
 import {layout,esc,card} from './layout.js';
-export const home=(posts,cats,user,settings={},msg='')=>layout({settings,title:'Free Visa Guides Pakistan | Neio',desc:'Complete free visa guides and jobs guides for Pakistanis with tables and official sources. UK, Schengen, USA, Canada, UAE, Saudi and more.',user,canonical:'https://neio.pk/',body:`
+export const home=(posts=[],cats=[],user,settings={},msg='')=>{posts=Array.isArray(posts)?posts:[];cats=Array.isArray(cats)?cats:[];settings=settings||{};return layout({settings,title:'Free Visa Guides Pakistan | Neio',desc:'Complete free visa guides and jobs guides for Pakistanis with tables and official sources. UK, Schengen, USA, Canada, UAE, Saudi and more.',user,canonical:'https://neio.pk/',body:`
 ${msg?`<div class="ok" style="margin:18px auto;max-width:760px">${esc(msg)}</div>`:''}<div class="hero"><div class="wrap"><h1>Free Visa Guides for Pakistanis</h1>
 <p>Complete guides for the UK, Schengen, USA, Canada, Australia, UAE and Saudi — with tables, fees and official sources. 100% free, no agents.</p>
 <form class="searchbar" action="/search"><input name="q" placeholder="Search: UK visa, jobs in UAE, CV maker..."><button class="btn">Search</button></form>
 <div class="pills"><span>Official sources</span><span>Always free</span><span>No agents</span><span>${posts.length}+ guides</span></div></div></div>
 <section class="block"><div class="wrap"><h2 class="sec">Categories</h2><p class="sub">Apni manzil chunen, guide parhen, sahi tayyari karen.</p>
-<div class="grid">${cats.map(c=>`<div class="card"><div class="pad"><h3><a href="/category/${c.slug}/">${esc(c.name)}</a></h3><p>${c.n} guides</p></div></div>`).join('')}</div></div></section>
+<div class="grid">${cats.length?cats.map(c=>`<div class="card"><div class="pad"><h3><a href="/category/${c.slug}/">${esc(c.name)}</a></h3><p>${c.n} guides</p></div></div>`).join(''):'<p class="sub">Categories jald aa rahi hain.</p>'}</div></div></section>
 <section class="block" style="padding-top:0"><div class="wrap"><h2 class="sec">Latest Guides</h2><p class="sub">Newest visa and jobs guides for Pakistanis.</p>
-<div class="grid">${posts.slice(0,9).map(card).join('')}</div>
+<div class="grid">${posts.length?posts.slice(0,9).map(card).join(''):'<p class="sub">Guides jald aa rahi hain. Tools abhi use karen.</p>'}</div>
 <p style="margin-top:26px"><a class="btn" href="/blog/">All Guides Dekhen</a></p></div></section>
 <section class="block" style="padding-top:0"><div class="wrap"><h2 class="sec">Free Tools</h2><p class="sub">CV banayen, fees check karen, documents tayyar karen — sab free.</p>
-<div class="grid">${toolsList.map(t=>toolCard(t)).join('')}</div></div></section>`});
+<div class="grid">${toolsList.map(t=>toolCard(t)).join('')}</div></div></section>`})};
 
 export const toolsList=[
  {slug:'cv-maker',icon:'📄',name:'CV Maker',desc:'22 professional templates. Guest 2 free, free account se saare unlock.'},
@@ -21,9 +21,9 @@ export const toolsList=[
  {slug:'cover-letter-outline-builder',icon:'✉️',name:'Cover Letter Builder',desc:'Cover letter ka outline tayyar karen.'}];
 export const toolCard=t=>`<div class="card"><div class="tool-ic">${t.icon}</div><div class="pad"><h3><a href="/${t.slug}/">${t.name}</a></h3><p>${t.desc}</p></div></div>`;
 
-export const blog=(posts,user,settings={},title='All Visa & Jobs Guides',desc='')=>layout({title:title+' | Neio',desc,user,settings,body:`
+export const blog=(posts=[],user,settings={},title='All Visa & Jobs Guides',desc='')=>{posts=Array.isArray(posts)?posts:[];settings=settings||{};return layout({title:title+' | Neio',desc,user,settings,body:`
 <section class="block"><div class="wrap"><h2 class="sec">${esc(title)}</h2><p class="sub">${posts.length} guides — free, official sources ke sath.</p>
-<div class="grid">${posts.map(card).join('')}</div></div></section>`});
+<div class="grid">${posts.length?posts.map(card).join(''):'<p class="sub">Guides jald aa rahi hain.</p>'}</div></div></section>`})};
 
 export const guide=(p,user,settings={})=>layout({settings,title:p.meta_title||p.title,desc:p.meta_description||p.excerpt,user,canonical:'https://neio.pk/'+p.slug+'/',body:`
 <div class="wrap"><article class="guide"><h1>${esc(p.title)}</h1>
