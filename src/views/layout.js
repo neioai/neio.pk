@@ -41,5 +41,5 @@ ${user?`<a class="btn" href="/dashboard">${esc(user.name.split(' ')[0])} Dashboa
 </div><div class="wrap fbottom"><span>© ${new Date().getFullYear()} Neio.pk — Free guides for Pakistanis, official sources only.</span><span>Always confirm visa rules from official sources before applying.</span></div></footer>
 </body></html>`;
 }
-export const card=p=>`<div class="card">${p.featured_image?`<a href="/${p.slug}/"><img src="${esc(p.featured_image)}" alt="${esc(p.title)}" loading="lazy"></a>`:''}
-<div class="pad"><span class="chip">${esc(p.cat_name||'Guide')}</span><h3><a href="/${p.slug}/">${esc(p.title)}</a></h3><p>${esc((p.excerpt||'').replace(/^Written by Neio editorial team[^.]*\|\s*/i,''))}</p><a class="readmore" href="/${p.slug}/">Guide parhen →</a></div></div>`;
+export const card=p=>{const img=p.featured_image||(p.cat_slug?`/images-webp/cat-${String(p.cat_slug).replace(/[^a-z0-9-]/gi,'')}.webp`:'');return `<div class="card">${img?`<a href="/${p.slug}/"><img src="${esc(img)}" alt="${esc(p.title)}" loading="lazy" width="800" height="500"></a>`:''}
+<div class="pad"><span class="chip">${esc(p.cat_name||'Guide')}</span><h3><a href="/${p.slug}/">${esc(p.title)}</a></h3><p>${esc((p.excerpt||'').replace(/^Written by Neio editorial team[^.]*\|\s*/i,''))}</p><a class="readmore" href="/${p.slug}/">Guide parhen →</a></div></div>`};

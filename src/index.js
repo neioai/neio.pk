@@ -1,5 +1,5 @@
 import {layout,esc} from './views/layout.js';
-import {home,blog,guide,toolsHub,toolsList,authForm} from './views/pages.js';
+import {home,blog,guide,toolsHub,toolsList,authForm,categoriesPage} from './views/pages.js';
 import {cvCss,cvBody} from './views/cv-body.js';
 import {hashPassword,randHex,sha256,createSession,currentUser,sessionCookie,clearCookie,csrfToken,checkCsrf} from './lib/auth.js';
 import {handleAdmin} from './admin.js';
@@ -16,7 +16,7 @@ const redirect=(to,headers={})=>new Response(null,{status:302,headers:{location:
 const TOOL_SLUGS=toolsList.map(t=>t.slug);
 
 async function postsWithCat(db,where='',binds=[],limit=100){
-  const r=await db.prepare(`SELECT p.*,COALESCE((SELECT c.name FROM post_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.post_id=p.id LIMIT 1),'Guide') cat_name
+  const r=await db.prepare(`SELECT p.*,COALESCE((SELECT c.name FROM post_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.post_id=p.id LIMIT 1),'Guide') cat_name,COALESCE((SELECT c.slug FROM post_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.post_id=p.id LIMIT 1),'uncategorized') cat_slug
     FROM posts p WHERE p.status='publish' ${where} ORDER BY p.published_at DESC LIMIT ${limit}`).bind(...binds).all();
   return r.results||[];
 }
@@ -228,7 +228,7 @@ export default{async fetch(req,env){
       const r=await db.prepare('INSERT INTO users(name,email,pass_hash,salt) VALUES(?,?,?,?)')
         .bind(name,email,await hashPassword(pw,salt),salt).run();
       const t=await createSession(db,r.meta.last_row_id);
-      await welcomeEmail(env,email,name); await adminNewUserEmail(env,email,name);
+      await welcomeEmail(env,email,name).catch(()=>{}); await adminNewUserEmail(env,email,name).catch(()=>{});
       return redirect('/dashboard',{'set-cookie':sessionCookie(t)});
     }
     if(kind==='login'){
@@ -244,7 +244,7 @@ export default{async fetch(req,env){
         const token=randHex(32);
         await db.prepare("INSERT INTO password_resets(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+1 hour'))")
           .bind(await sha256(token),u.id).run();
-        await passwordResetEmail(env,email,token); // Resend, link kabhi response mein nahi
+        await passwordResetEmail(env,email,token).catch(()=>{}); // Resend, link kabhi response mein nahi
       }
       return redirect('/forgot-password?msg='+encodeURIComponent('Agar is email se account hai to reset link bhej diya gaya hai.'));
     }
@@ -287,8 +287,7 @@ export default{async fetch(req,env){
   if(path==='/blog'||path==='/blog/') return html(blog(await safeArr(()=>postsWithCat(db)),user,settings||{},'All Visa & Jobs Guides','Free visa and jobs guides for Pakistanis.'));
   if(path==='/categories'||path==='/categories/'){
     const cats=await safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id ORDER BY n DESC').all()).results);
-    return html(L({title:'Visa & Jobs Categories | Neio',desc:'Browse free visa guides and jobs guides for Pakistanis by country and topic.',user,canonical:'https://neio.pk/categories/',schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:'Categories',url:'/categories/'}]),itemListSchema('Categories',cats.map(c=>({name:c.name,url:'/category/'+c.slug+'/'})))],body:`<section class="block"><div class="wrap"><h1 class="sec">Categories</h1>
-      <div class="grid">${cats.map(c=>`<div class="card catcard"><div class="pad"><h3><a href="/category/${c.slug}/">${esc(c.name)}</a></h3><span class="count">${c.n} guides</span></div></div>`).join('')}</div></div></section>`}));
+    return html(categoriesPage(cats,user,settings));
   }
   const catM=path.match(/^\/category\/([a-z0-9-]+)\/?$/);
   if(catM){
@@ -350,7 +349,12 @@ export default{async fetch(req,env){
   const slug=path.replace(/^\/|\/$/g,'');
   if(/^[a-z0-9-]+$/.test(slug)){
     const p=await db.prepare('SELECT * FROM posts WHERE slug=? AND status=\'publish\'').bind(slug).first();
-    if(p) return html(guide(p,user,settings));
+    if(p){
+      const latest=await safeArr(()=>postsWithCat(db,'',[],6));
+      const related=await safeArr(()=>postsWithCat(db,'AND p.id IN (SELECT post_id FROM post_categories WHERE category_id IN (SELECT category_id FROM post_categories WHERE post_id=?)) AND p.id<>?',[p.id,p.id],5));
+      const categories=await safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC').all()).results);
+      return html(guide(p,user,settings,{latest,related,categories}));
+    }
     const pg=await db.prepare("SELECT * FROM pages WHERE slug=? AND COALESCE(status,'publish')='publish'").bind(slug).first();
     if(pg){
       if(TOOL_META[slug]){

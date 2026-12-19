@@ -132,3 +132,4 @@ footer.site a:hover{color:#fff}
  footer.site{margin-top:44px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:760px){input[type=text],input[type=email],input[type=password],input[type=number],input[type=url],input[type=search],textarea,select,.searchbar input{font-size:16px}}

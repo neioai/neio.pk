@@ -135,6 +135,34 @@ const CSS = `
 .neio-tool-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:#0B2A4A;color:#fff;font-weight:700;font-size:15px;padding:13px 22px;border-radius:13px;box-shadow:0 16px 38px rgba(11,42,74,.35);z-index:200;opacity:0;transition:transform .3s,opacity .3s;max-width:min(92vw,520px);text-align:center}
 .neio-tool-toast.show{transform:translate(-50%,0);opacity:1}
 .neio-tool-sticky{display:none}
+
+/* Inner imported tool form polish (overrides WP inline styles) */
+.tool-shell{overflow-wrap:break-word}
+.tool-shell label{display:inline-block;margin-bottom:2px}
+.tool-shell input[type=number],.tool-shell input[type=text],.tool-shell input[type=month],.tool-shell input[type=date],.tool-shell select,.tool-shell textarea{display:block;width:100%;max-width:560px;padding:13px 15px!important;border:1.5px solid #cfe0d6!important;border-radius:12px!important;font-size:16px!important;color:#12212e!important;background:#fbfdfc!important;min-height:50px}
+.tool-shell input:focus,.tool-shell select:focus,.tool-shell textarea:focus{outline:none;border-color:#059669!important;box-shadow:0 0 0 3px rgba(5,150,105,.16)}
+.tool-shell label:has(>input[type=checkbox]),.tool-shell label:has(>input[type=radio]){display:flex;align-items:center;gap:11px;background:#f4faf6;border:1.5px solid #d8ecdf;border-radius:13px;padding:13px 16px;margin:0 0 10px;cursor:pointer;max-width:560px;font-weight:700}
+.tool-shell label:has(>input[type=checkbox]:checked),.tool-shell label:has(>input[type=radio]:checked){border-color:#059669;background:#e6f4ec}
+.tool-shell label>input[type=checkbox],.tool-shell label>input[type=radio]{flex:0 0 auto;width:21px;height:21px}
+.tool-shell p:has(>button){display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.tool-shell button{background:linear-gradient(135deg,#059669,#047857)!important;color:#fff!important;border:none!important;padding:13px 22px!important;border-radius:12px!important;min-height:50px;font-size:15.5px;cursor:pointer;box-shadow:0 8px 20px rgba(5,150,105,.22)}
+.tool-shell button:active{transform:translateY(1px)}
+.tool-shell [id$="-result"]{background:#f4faf6!important;border:1.5px solid #d8ecdf!important;border-radius:16px!important;padding:22px!important;margin:18px 0;scroll-margin-top:96px}
+.tool-shell [id$="-result"]:empty{display:none}
+.tool-shell [id$="-result"] h2,.tool-shell [id$="-result"] h3{margin-top:0}
+.tool-shell [id$="-progress"]{font-weight:800;color:#047857!important}
+.tool-shell details{border:1.5px solid #dce8df;border-radius:14px;padding:14px 18px;margin:10px 0;background:#fbfdfc}
+.tool-shell summary{cursor:pointer;font-weight:800;color:#0B2A4A}
+.tool-shell blockquote{margin:18px 0;padding:14px 18px;background:#f0f7f2;border-left:4px solid #059669;border-radius:0 12px 12px 0}
+@media(max-width:760px){
+ .tool-shell{font-size:16px}
+ .tool-shell p:has(>button) button{flex:1 1 100%}
+ .tool-shell input[type=number],.tool-shell input[type=text],.tool-shell input[type=month],.tool-shell input[type=date],.tool-shell select,.tool-shell label:has(>input[type=checkbox]){max-width:none}
+ .tool-shell [id$="-result"]{padding:17px!important}
+ .neio-tool-shell-card{border-radius:18px}
+ .neio-tool-banner{padding:14px 16px}
+ .neio-tool-saved li{flex-wrap:wrap}
+}
 @media(max-width:820px){.neio-tool-panels{grid-template-columns:1fr}}
 @media(max-width:760px){
  .neio-tool-hero{padding:38px 0 56px}
@@ -369,6 +397,29 @@ document.querySelectorAll('[data-neio-saved]').forEach(function(b){
     if(panel)panel.scrollIntoView({behavior:'smooth',block:'center'});
   });
 });
+
+// Polish: numeric keyboards, live regions, scroll to fresh result, clamp hints.
+if(shell){
+  shell.querySelectorAll('input[type=number]').forEach(function(el){
+    el.setAttribute('inputmode','numeric');
+    el.addEventListener('change',function(){
+      var v=parseFloat(el.value); if(isNaN(v))return;
+      var mn=parseFloat(el.min),mx=parseFloat(el.max);
+      if(!isNaN(mn)&&v<mn)el.value=mn;
+      if(!isNaN(mx)&&v>mx)el.value=mx;
+    });
+  });
+  shell.querySelectorAll('[id$="-result"]').forEach(function(el){el.setAttribute('aria-live','polite');});
+  shell.querySelectorAll('button').forEach(function(b){
+    if(!/^(build|calculate|show)/i.test((b.textContent||'').trim()))return;
+    b.addEventListener('click',function(){
+      setTimeout(function(){
+        var r=shell.querySelector('[id$="-result"]:not(:empty)');
+        if(r&&window.innerWidth<900)r.scrollIntoView({behavior:'smooth',block:'start'});
+      },60);
+    });
+  });
+}
 refreshSaved();
 })();
 `;

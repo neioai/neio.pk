@@ -5,7 +5,7 @@ export const randHex=(n=32)=>hex(crypto.getRandomValues(new Uint8Array(n)));
 export async function sha256(s){return hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));}
 export async function hashPassword(pw,salt){
   const key=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
-  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations:100000},key,256);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations:10000},key,256);
   return hex(bits);
 }
 export async function createSession(db,userId){
