@@ -242,3 +242,34 @@ html{scroll-padding-top:92px}
 html,body{overflow-x:clip}
 .skip{left:0;top:0;transform:translateY(-120%);transition:transform .15s}
 .skip:focus{left:0;transform:none}
+
+/* Mobile header fix (owner 19 Dec): logo + language + Login + hamburger
+   ek line mein 360px par bhi, koi overlap nahi, tap target 44px.
+   Free Account top bar se hide hai, hamburger panel mein pehla button hai. */
+@media(max-width:900px){
+ header.site .wrap{padding:0 12px}
+ .nav{flex-wrap:nowrap;gap:6px;min-height:60px;padding-top:4px;padding-bottom:4px}
+ .logo{flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;min-height:44px}
+ .logo img{height:28px;width:auto;max-width:84px;object-fit:contain}
+ .nav>.langswitch{margin-left:auto;padding:2px}
+ [dir=rtl] .nav>.langswitch{margin-left:0;margin-right:auto}
+ .langswitch a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:36px;padding:0 7px;font-size:12.5px;line-height:1.6;white-space:nowrap}
+ .nav>.btn{min-height:44px;padding:0 10px;font-size:13.5px;white-space:nowrap;flex-shrink:0}
+ .nav>.btn.ghost{display:inline-flex}
+ .nav>.btn.signupbtn{display:none}
+ .nav>.btn.hbtn{max-width:104px;overflow:hidden;text-overflow:ellipsis}
+ .mnav{margin-left:0;flex-shrink:0}
+ [dir=rtl] .mnav{margin-right:0}
+ .mnav summary{width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;font-size:24px}
+ .mnav .mpanel{top:68px}
+ .mnav .mpanel a{min-height:44px;display:flex;align-items:center}
+ .mnav .mpanel .langswitch{display:flex}
+ .mnav .mpanel .langswitch a{flex:1}
+ header.site{line-height:1.4}
+}
+@media(min-width:376px) and (max-width:900px){
+ .nav{gap:8px}
+ .logo img{height:32px;max-width:96px}
+ .langswitch a{padding:0 9px;font-size:13px}
+ .nav>.btn{padding:0 13px;font-size:14px}
+}
