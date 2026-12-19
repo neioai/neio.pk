@@ -527,7 +527,7 @@ $func$`);
     return html(L({title:'Free CV Maker Pakistan – CV Format, Templates & PDF | Neio',
       desc:'Make a free CV online in Pakistan: fresher, Gulf, teacher and driver CV formats, 22 templates (2 free for guests), ATS tips and PDF download on mobile.',
       user,canonical:'https://neio.pk/cv-maker/',schema:[webAppSchema({slug:'cv-maker',name:'CV Maker Pakistan',desc:'Free online CV builder with 22 templates and PDF download.'}),breadcrumbSchema([{name:'Home',url:'/'},{name:'Free Tools',url:'/all-tools/'},{name:'CV Maker',url:'/cv-maker/'}]),faqSchema(cvFaqs)],
-      body:`<style>${cvCss}${cvSeoCss}</style><script>window.NEIO_USER=${JSON.stringify(user).replace(/</g,'\\u003c')};<\/script>${cvBody}${cvSeoHtml}`}));
+      body:`<style>${cvCss}${user?'':cvSeoCss}</style><script>window.NEIO_USER=${JSON.stringify(user).replace(/</g,'\\u003c')};<\/script>${cvBody}${user?'':cvSeoHtml}`}));
   }
   if(path==='/sitemap.xml'){
     const posts=await safeArr(async()=>(await db.prepare("SELECT slug,updated_at FROM posts WHERE status='publish' ORDER BY updated_at DESC").all()).results);
