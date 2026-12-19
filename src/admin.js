@@ -1,5 +1,6 @@
 import {createDb} from './supabase.js';
 import {emailHealth, testEmail, passwordResetEmail} from './email.js';
+import {publishTurkeyGuide, turkeyGuideLive, createPlanDrafts, pktInputToUtcSql, utcSqlToPktInput, utcSqlToPktLabel} from './lib/publish.js';
 // Neio.pk Admin Panel module.
 // Parent integration: import {handleAdmin} from './admin.js';
 //   const r = await handleAdmin(req, env, url, user, helpers);
@@ -51,6 +52,7 @@ table.adm-table th{background:#0B2A4A;color:#fff;text-align:left;padding:11px 14
 table.adm-table td{padding:10px 14px;border-bottom:1px solid #dce8df;vertical-align:top;font-size:14.5px}
 .adm-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:800;font-size:12px;background:#e6f4ec;color:#047857}
 .adm-badge.draft{background:#fef3c7;color:#92400e}
+.adm-badge.scheduled{background:#dbeafe;color:#1d4ed8}
 .adm-badge.off{background:#fdf0f0;color:#b91c1c}
 .adm-badge.pro{background:#0B2A4A;color:#fff}
 .adm-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
@@ -227,13 +229,16 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
       return { label: d.toLocaleDateString('en-GB', { weekday: 'short' }), n: signupRows.filter(r => String(r.created_at || '').slice(0, 10) === key).length };
     });
     const eh = emailHealth(env);
+    const schedN = await safeFirst("SELECT COUNT(*) n FROM posts WHERE status='scheduled'", [], { n: 0 });
+    const upcoming = await safeAll("SELECT id,slug,title,published_at,LENGTH(content_html) len FROM posts WHERE status='scheduled' ORDER BY published_at ASC LIMIT 10");
+    const turkeyLive = await turkeyGuideLive(db).catch(() => false);
     const recent = await safeAll('SELECT id,slug,title,status,published_at,updated_at FROM posts ORDER BY COALESCE(updated_at,published_at) DESC LIMIT 5');
     const stat = (n, label) => `<div class="adm-stat"><b>${esc(n ?? 0)}</b><span>${label}</span></div>`;
     return shell('Dashboard', '/admin', `
       <h2>Hello, ${esc((user.name || '').split(' ')[0])}</h2>
       <p class="adm-sub">The full state of the site at a glance — guides, users and tools.</p>
       <div class="adm-stats">
-        ${stat(c.pub, 'Published Guides')}${stat(c.draft, 'Draft Guides')}${stat(c.pages, 'Pages')}
+        ${stat(c.pub, 'Published Guides')}${stat(c.draft, 'Draft Guides')}${stat(schedN.n, 'Scheduled Guides')}${stat(c.pages, 'Pages')}
         ${stat(c.users, 'Total Users')}${stat(pro.n, 'Pro Users')}${stat(c.saves, 'Tool Saves')}
         ${stat(c.cats, 'Categories')}${stat(mediaN.n, 'Media Files')}${stat(extra.users7, 'New Users (7 days)')}${stat(extra.users30, 'New Users (30 days)')}${stat(extra.active_sessions, 'Active Sessions')}${stat(extra.cv_saves, 'Saved CVs')}
       </div>
@@ -244,6 +249,18 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
         <a class="btn ghost adm-btn-small" href="/admin/users">👥 Users</a>
         <a class="btn ghost adm-btn-small" href="/admin/seo">🔍 SEO</a>
         <a class="btn ghost adm-btn-small" href="/" target="_blank" rel="noopener">🌐 Live Site ↗</a>
+      </div>
+      <div class="adm-box"><h3>🗓️ Publishing — Turkey Guide + Next 7 Days Plan</h3>
+        <p>${turkeyLive
+          ? '<span class="adm-ok-dot">● Turkey Visit Visa guide is LIVE</span> — <a href="/turkey-visit-visa-guide-for-pakistanis/" target="_blank" rel="noopener">neio.pk/turkey-visit-visa-guide-for-pakistanis/ ↗</a>'
+          : '<span class="adm-bad-dot">● Turkey Visit Visa guide is NOT published yet</span> — one click se publish karen, ya deploy ke baad auto-publish ho jayega.'}</p>
+        <div class="adm-quick" style="margin:12px 0">
+          <form method="post" action="/admin/publish-turkey">${csrfField}<button class="btn adm-btn-small">${turkeyLive ? '🇹🇷 Re-publish / Update Turkey Guide' : '🇹🇷 Publish Turkey Guide Now'}</button></form>
+          <form method="post" action="/admin/plan-7days">${csrfField}<button class="btn ghost adm-btn-small">🗓️ Create Next 7 Days Plan Drafts</button></form>
+          <a class="btn ghost adm-btn-small" href="/admin/posts?status=scheduled">Scheduled Posts →</a>
+        </div>
+        <p class="adm-muted">7-day plan: Day 1 Turkey (publish), Day 2 Malaysia eVisa, Day 3 Thailand, Day 4 Italy, Day 5 Japan, Day 6 Bank Statement hub, Day 7 Gulf CV — har post 7–10 keywords ke sath scheduled draft banta hai (roz 9:00 AM PKT). Outline drafts content complete hue baghair auto-publish nahi hote.</p>
+        ${upcoming.length ? `<h3 style="margin-top:16px">⏰ Upcoming Scheduled</h3>${upcoming.map(p => `<p>• <a href="/admin/posts/${p.id}/edit"><b>${esc(p.title)}</b></a> <span class="adm-badge scheduled">scheduled</span> <span class="adm-muted">${esc(utcSqlToPktLabel(p.published_at))}${Number(p.len) <= 1500 ? ' · ⚠️ outline only — complete content before this time' : ''}</span></p>`).join('')}` : '<p class="adm-muted">No scheduled posts yet.</p>'}
       </div>
       <div class="adm-two">
         <div class="adm-box"><h3>📊 Guides by Category</h3>${barChart(catChart, r => r.name)}</div>
@@ -290,9 +307,32 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
           ${signups.length ? signups.map(u => `<p>• <a href="/admin/users/${u.id}"><b>${esc(u.name)}</b></a> <span class="adm-muted">${esc(u.email)} · ${esc(String(u.created_at || '').slice(0, 10))}</span></p>`).join('') : '<p class="adm-muted">No users yet.</p>'}
           <p><a href="/admin/users">All users →</a></p></div>
         <div class="adm-box"><h3>Recent Guides</h3>
-          ${recent.length ? recent.map(p => `<p>• <a href="/admin/posts/${p.id}/edit">${esc(p.title)}</a> <span class="adm-badge ${p.status === 'publish' ? '' : 'draft'}">${esc(p.status)}</span></p>`).join('') : '<p class="adm-muted">No guides yet.</p>'}
+          ${recent.length ? recent.map(p => `<p>• <a href="/admin/posts/${p.id}/edit">${esc(p.title)}</a> <span class="adm-badge ${p.status === 'publish' ? '' : p.status}">${esc(p.status)}</span></p>`).join('') : '<p class="adm-muted">No guides yet.</p>'}
           <p><a href="/admin/posts">All guides →</a></p></div>
       </div>`);
+  }
+
+  // ================= Turkey publish + 7-day plan (ek click) =================
+  if (path === '/admin/publish-turkey' && isPost) {
+    try {
+      const r = await publishTurkeyGuide(db);
+      return redirect('/admin?msg=' + encodeURIComponent(r.ok
+        ? 'Turkey Visit Visa guide publish ho gaya hai — neio.pk/turkey-visit-visa-guide-for-pakistanis/'
+        : 'Turkey guide publish nahi hua — dobara try karen.'));
+    } catch (e) {
+      return redirect('/admin?err=' + encodeURIComponent('Turkey publish failed: ' + String(e?.message || e).slice(0, 200)));
+    }
+  }
+  if (path === '/admin/plan-7days' && isPost) {
+    try {
+      const r = await createPlanDrafts(db);
+      const parts = [];
+      if (r.created.length) parts.push(`${r.created.length} scheduled plan drafts ban gaye (roz 9:00 AM PKT): ${r.created.map(c => c.title.split(':')[0]).join(', ')}`);
+      if (r.skipped.length) parts.push(`${r.skipped.length} pehle se maujood thay, skip ho gaye`);
+      return redirect('/admin/posts?status=scheduled&msg=' + encodeURIComponent(parts.join('. ') + '. Har draft ka content scheduled time se pehle complete karen.'));
+    } catch (e) {
+      return redirect('/admin?err=' + encodeURIComponent('7-day plan drafts failed: ' + String(e?.message || e).slice(0, 200)));
+    }
   }
 
   // ================= Posts =================
@@ -326,10 +366,17 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
         <p class="adm-muted"><a href="/admin/media" target="_blank" rel="noopener">Open media library ↗</a> — copy an image URL from there and paste it here.</p>
         ${p.featured_image ? `<p><img src="${v('featured_image')}" alt="" style="max-width:320px;border-radius:12px"></p>` : ''}
         <label class="fl">Status</label>
-        <select name="status">
-          <option value="publish" ${p.status !== 'draft' ? 'selected' : ''}>Publish — make live</option>
+        <select name="status" id="adm-status">
+          <option value="publish" ${p.status === 'publish' || !p.status ? 'selected' : ''}>Publish — make live now</option>
+          <option value="scheduled" ${p.status === 'scheduled' ? 'selected' : ''}>Schedule — publish automatically later</option>
           <option value="draft" ${p.status === 'draft' ? 'selected' : ''}>Draft — keep hidden for now</option>
         </select>
+        <div id="adm-schedule-box" style="${p.status === 'scheduled' ? '' : 'display:none'}">
+          <label class="fl">Publish date &amp; time (Pakistan time)</label>
+          <input type="datetime-local" name="publish_at_pkt" value="${esc(utcSqlToPktInput(p.published_at))}">
+          <p class="adm-muted">Is waqt par guide khud live ho jayegi. Content bohat chota (outline) ho to auto-publish ruk jayega — pehle content complete karen.</p>
+        </div>
+        <script>document.getElementById('adm-status').addEventListener('change',function(){document.getElementById('adm-schedule-box').style.display=this.value==='scheduled'?'block':'none';});</script>
         <label class="fl">Excerpt (short summary)</label>
         <textarea name="excerpt" rows="3">${v('excerpt')}</textarea>
       </div>
@@ -376,7 +423,8 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
   const savePost = async (existing) => {
     const title = field(form, 'title');
     const slug = slugify(field(form, 'slug') || title);
-    const status = field(form, 'status') === 'draft' ? 'draft' : 'publish';
+    const rawStatus = field(form, 'status');
+    const status = ['draft', 'scheduled'].includes(rawStatus) ? rawStatus : 'publish';
     const faq = field(form, 'faq_json');
     const selectedCats = form.getAll('categories').map(x => parseInt(x, 10)).filter(n => Number.isInteger(n) && n > 0);
     const values = {
@@ -390,7 +438,20 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
     if (faq) { try { JSON.parse(faq); } catch { return postEditor(values, selectedCats, 'FAQ Schema JSON is not valid — check the JSON and save again.'); } }
     const clash = await safeFirst('SELECT id FROM posts WHERE slug=? AND id<>?', [slug, existing?.id || 0]);
     if (clash) return postEditor(values, selectedCats, `Slug "${slug}" is already used by another guide — enter a different slug.`);
-    const publishedAt = status === 'publish' ? (existing?.published_at || nowSql()) : (existing?.published_at || null);
+    // Schedule: PKT input -> UTC store. Future lazmi hai, warna saaf error.
+    let publishedAt;
+    if (status === 'scheduled') {
+      publishedAt = pktInputToUtcSql(field(form, 'publish_at_pkt'))
+        || (existing?.status === 'scheduled' ? existing.published_at : null);
+      if (!publishedAt) return postEditor({ ...values, published_at: null }, selectedCats, 'Schedule ke liye publish date aur time (Pakistan time) select karen.');
+      if (publishedAt <= nowSql()) return postEditor({ ...values, published_at: publishedAt }, selectedCats, 'Schedule time guzar chuka hai — future ki date/time select karen, ya Publish select karke abhi live karen.');
+      values.published_at = publishedAt;
+    } else if (status === 'publish') {
+      // Scheduled se publish karen to purani future date ki jagah abhi ka waqt.
+      publishedAt = (existing?.published_at && existing.published_at <= nowSql()) ? existing.published_at : nowSql();
+    } else {
+      publishedAt = existing?.published_at || null;
+    }
     let postId = existing?.id;
     try {
       if (existing) {
@@ -412,7 +473,10 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
     for (const catId of selectedCats) {
       await db.prepare('INSERT OR IGNORE INTO post_categories(post_id,category_id) VALUES(?,?)').bind(postId, catId).run().catch(() => {});
     }
-    return redirect('/admin/posts?msg=' + encodeURIComponent(status === 'publish' ? 'Guide published.' : 'Draft saved.'));
+    return redirect('/admin/posts?msg=' + encodeURIComponent(
+      status === 'publish' ? 'Guide published.'
+      : status === 'scheduled' ? `Guide scheduled — ${utcSqlToPktLabel(publishedAt)} par khud live ho jayegi.`
+      : 'Draft saved.'));
   };
 
   if (path === '/admin/posts' && !isPost) {
@@ -430,6 +494,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
         <div><label class="fl">Status</label><select name="status">
           <option value="" ${status === '' ? 'selected' : ''}>All</option>
           <option value="publish" ${status === 'publish' ? 'selected' : ''}>Published</option>
+          <option value="scheduled" ${status === 'scheduled' ? 'selected' : ''}>Scheduled</option>
           <option value="draft" ${status === 'draft' ? 'selected' : ''}>Draft</option></select></div>
         <button class="btn">Filter</button>
         <a class="btn ghost" href="/admin/posts/new">+ New Guide</a>
@@ -437,8 +502,8 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
       <div class="adm-tablewrap"><table class="adm-table"><tr><th>Title</th><th>Categories</th><th>Status</th><th>Date</th><th>Actions</th></tr>
       ${posts.map(p => `<tr><td><b>${esc(p.title)}</b><br><span class="adm-muted">/${esc(p.slug)}/</span></td>
         <td>${esc(p.cats)}</td>
-        <td><span class="adm-badge ${p.status === 'publish' ? '' : 'draft'}">${esc(p.status)}</span></td>
-        <td>${esc(String(p.published_at || p.updated_at || '').slice(0, 10))}</td>
+        <td><span class="adm-badge ${p.status === 'publish' ? '' : p.status}">${esc(p.status)}</span></td>
+        <td>${p.status === 'scheduled' ? esc(utcSqlToPktLabel(p.published_at)) : esc(String(p.published_at || p.updated_at || '').slice(0, 10))}</td>
         <td><a class="btn ghost adm-btn-small" href="/admin/posts/${p.id}/edit">Edit</a>
         ${p.status === 'publish' ? `<a class="btn ghost adm-btn-small" href="/${esc(p.slug)}/" target="_blank" rel="noopener">Live ↗</a>` : ''}
         ${deleteForm(`/admin/posts/${p.id}/delete`)}</td></tr>`).join('') || '<tr><td colspan="5">No guides found.</td></tr>'}

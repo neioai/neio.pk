@@ -18,6 +18,8 @@ SITE_URL = "https://neio.pk"
 SUPABASE_URL = "https://fxxiqjbnmqsgnicajhab.supabase.co"
 EMAIL_FROM = "Neio.pk <contact@neio.pk>"
 GOOGLE_CLIENT_ID = "178734924676-8555pn3n39nomrlchjm9u05ap1llb96j.apps.googleusercontent.com"
+# Turkey guide deploy ke baad pehli request par auto-publish (idempotent).
+AUTO_PUBLISH_TURKEY = "1"
 # ADMIN_EMAIL = "owner email for new-user notices (optional)"
 # GOOGLE_CLIENT_ID = "REPLACE_WITH_GOOGLE_CLIENT_ID"
 # Secrets (wrangler secret put ...): SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, GOOGLE_CLIENT_SECRET

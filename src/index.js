@@ -7,7 +7,8 @@ import {handleGoogle,googleButton} from './google.js';
 import {handleDashboard} from './dashboard.js';
 import {toolPage,TOOL_META} from './tools.js';
 import {createDb} from './supabase.js';
-import {passwordResetEmail,welcomeEmail,adminNewUserEmail,contactFormEmail} from './email.js';
+import {passwordResetEmail,welcomeEmail,adminNewUserEmail,contactFormEmail,contactReplyEmail} from './email.js';
+import {publishTurkeyGuide,turkeyGuideLive,promoteScheduled} from './lib/publish.js';
 import {breadcrumbSchema,itemListSchema,webAppSchema,faqSchema,parseFaqs} from './seo.js';
 import {t,langFromPath} from './i18n.js';
 
@@ -92,6 +93,19 @@ async function tableCounts(db){
   return counts;
 }
 const safeArr=async(fn)=>{ try{ const r=await fn(); return Array.isArray(r)?r:[]; }catch(e){ return []; } };
+// Scheduled publish + Turkey auto-publish. Isolate-level throttle: promote
+// har 60s, Turkey check jab tak live na ho har 5 min, live ho jaye to band.
+let _maintAt=0,_turkeyAt=0,_turkeyDone=false;
+async function runMaintenance(db,env){
+  const now=Date.now();
+  if(now-_maintAt>60000){ _maintAt=now; await promoteScheduled(db).catch(()=>{}); }
+  if(env.AUTO_PUBLISH_TURKEY==='1'&&!_turkeyDone&&now-_turkeyAt>300000){
+    _turkeyAt=now;
+    if(await turkeyGuideLive(db).catch(()=>false)) _turkeyDone=true;
+    else { const r=await publishTurkeyGuide(db).catch(e=>({ok:false,error:String(e?.message||e)}));
+      if(r.ok) _turkeyDone=true; else console.error('turkey auto-publish failed:',r.error||'unknown'); }
+  }
+}
 
 export default{async fetch(req,env){
   const url=new URL(req.url);
@@ -137,6 +151,11 @@ async function handle(req,env,url){
     }catch(e){ return new Response('Not found',{status:404}); }
   }
   const db=createDb(env); // Supabase Postgres (owner order 19 Dec 2026)
+  // Maintenance (throttled per isolate): scheduled posts waqt par publish +
+  // Turkey guide auto-publish deploy ke baad pehli request par
+  // (AUTO_PUBLISH_TURKEY=1 var). Dono idempotent hain, fail hon to page
+  // phir bhi chalta hai aur agle minute dobara try hota hai.
+  if(!path.startsWith('/images')&&path!=='/style.css') await runMaintenance(db,env).catch(()=>{});
   if(path==='/style.css') return new Response(CSS,{headers:{'content-type':'text/css','cache-control':'public,max-age=31536000,immutable'}});
   const publicApi=['/api/posts','/api/categories','/api/search','/sitemap.xml','/llms.txt','/llms-full.txt'].includes(path);
   const user=publicApi?null:await currentUser(db,req).catch(()=>null);
@@ -324,15 +343,12 @@ $func$`);
   }
   if(path==='/api/admin/publish-turkey'&&req.method==='POST'){
     // Turkey visit visa guide publish (19 Dec 2026). Admin session ya x-seed-key lazmi.
+    // Admin panel mein ek-click button bhi hai (/admin/publish-turkey), aur
+    // AUTO_PUBLISH_TURKEY=1 se deploy ke baad khud bhi publish ho jata hai.
     try{
-      const res=await fetch('https://raw.githubusercontent.com/neioai/neio.pk/main/supabase/turkey-guide.sql');
-      if(!res.ok) return json({ok:false,error:'turkey-guide fetch '+res.status},502);
-      const stmts=splitSql(await res.text()); let batch='',chunks=0;
-      const flush=async()=>{ if(!batch.trim())return; await db.raw('do $neio$ begin\n'+batch+'\nend $neio$'); chunks++; batch=''; };
-      for(const st of stmts){ if(batch.length+st.length>180000) await flush(); batch+=st+';\n'; }
-      await flush();
-      const post=await db.prepare("SELECT id,slug,title,status FROM posts WHERE slug='turkey-visit-visa-guide-for-pakistanis'").first().catch(()=>null);
-      return json({ok:!!post,post,url:'https://neio.pk/turkey-visit-visa-guide-for-pakistanis/',statements:stmts.length,chunks,counts:await tableCounts(db)});
+      const r=await publishTurkeyGuide(db);
+      if(r.ok) _turkeyDone=true;
+      return json({...r,counts:await tableCounts(db)});
     }catch(e){ return json({ok:false,error:String(e.message||e).slice(0,300)},500); }
   }
   // ---- JSON auth (CV Maker + app) ----
@@ -517,6 +533,7 @@ $func$`);
       return redirect('/contact/?err='+encodeURIComponent('Please enter your name, a valid email and a message (at least 10 characters).'));
     const sent=await contactFormEmail(env,{name:cname,email:cemail,message:cmessage}).catch(()=>({ok:false}));
     if(!sent.ok) return redirect('/contact/?err='+encodeURIComponent('Message could not be sent right now. Please email contact@neio.pk directly.'));
+    await contactReplyEmail(env,{name:cname,email:cemail}).catch(()=>{}); // branded auto-reply user ko
     return redirect('/contact/?msg='+encodeURIComponent('Thank you. Your message has been sent — we reply by email.'));
   }
   // ---- User panel ----

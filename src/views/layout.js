@@ -35,7 +35,7 @@ ${canonical?`<meta property="og:url" content="${esc(canonical)}">`:''}
 <meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(img)}">
 ${lang==='en'?jsonLd(schema):''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>${fontCss}
-<link rel="stylesheet" href="/style.css?v=20261219-2">
+<link rel="stylesheet" href="/style.css?v=20261219-3">
 ${safeUrl(S.favicon_url)?`<link rel="icon" href="${esc(safeUrl(S.favicon_url))}">`:''}<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">

@@ -241,4 +241,97 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   assert('guide schema image webp', guideT.includes('"image":["https://neio.pk/images-webp/neio-post-qatar-visit-v5-web.webp"]'));
   const llmsFull=await (await worker.fetch(new Request('https://neio.pk/llms-full.txt'),env)).text();
   assert('llms-full truncation barha (full content)', llmsFull.length>400000);
+  // ---- Branded emails + footer flag + Turkey/scheduling (19 Dec) ----
+  const {emailTemplates} = await import('../src/email.js');
+  const eEnv={SITE_URL:'https://neio.pk'};
+  const wT=emailTemplates.welcome(eEnv,'Ahmed Raza');
+  assert('welcome email branded',wT.html.includes('neio-logo-transparent')&&wT.html.includes('#0B2A4A')
+    &&wT.html.includes('contact@neio.pk')&&wT.html.includes('22 CV templates')&&wT.text.includes('contact@neio.pk'));
+  const rT=emailTemplates.passwordReset(eEnv,'tok123');
+  assert('reset email branded + link',rT.html.includes('/reset-password?token=tok123')&&rT.html.includes('1 hour')
+    &&rT.html.includes('contact@neio.pk')&&rT.subject.includes('Neio.pk'));
+  const cT=emailTemplates.contactAdmin(eEnv,{name:'Ali <b>',email:'ali@example.com',message:'Hello\nWorld'});
+  assert('contact admin email branded + escaped',cT.html.includes('Ali &lt;b&gt;')&&cT.html.includes('Hello<br>World')
+    &&cT.text.includes('ali@example.com'));
+  const crT=emailTemplates.contactReply(eEnv,{name:'Ali',email:'ali@example.com'});
+  assert('contact auto-reply branded',crT.html.includes('We received your message')&&crT.html.includes('contact@neio.pk'));
+  const auT=emailTemplates.adminNewUser(eEnv,{email:'new@example.com',name:'New User'});
+  assert('admin new user email branded',auT.html.includes('new@example.com')&&auT.html.includes('/admin/users'));
+  const cssT=await (await worker.fetch(new Request('https://neio.pk/style.css?v=20261219-3'),env)).text();
+  assert('footer pakistan flag background',cssT.includes('footer.site')&&cssT.includes('%2301411C')
+    &&cssT.includes('preserveAspectRatio')&&cssT.includes('rgba(11,42,74,.89)'));
+  assert('layout css version bumped',homeT.includes('/style.css?v=20261219-3'));
+  const pub=await import('../src/lib/publish.js');
+  assert('pkt input to utc',pub.pktInputToUtcSql('2026-12-20T09:00')==='2026-12-20 04:00:00');
+  assert('utc to pkt input roundtrip',pub.utcSqlToPktInput('2026-12-20 04:00:00')==='2026-12-20T09:00');
+  assert('splitSql quote aware',pub.splitSql("insert into t values('a;b'); select 1;").length===2);
+  // sqlite adapter publish helpers ke liye
+  const sdb={prepare(q){let b=[];return{bind(...x){b=x;return this;},
+    async first(){return sql.prepare(q).get(...b)??null;},
+    async all(){return{results:sql.prepare(q).all(...b)};},
+    async run(){const r=sql.prepare(q).run(...b);return{meta:{last_row_id:Number(r.lastInsertRowid),changes:Number(r.changes)}};}};},
+    async raw(){throw new Error('raw not in sqlite test');}};
+  assert('turkey not live before publish',await pub.turkeyGuideLive(sdb)===false);
+  const plan=await pub.createPlanDrafts(sdb,new Date('2026-12-19T15:00:00Z'));
+  assert('7-day plan drafts created 6',plan.created.length===6&&plan.skipped.length===0);
+  const plan2=await pub.createPlanDrafts(sdb,new Date('2026-12-19T15:00:00Z'));
+  assert('7-day plan idempotent skip',plan2.created.length===0&&plan2.skipped.length===6);
+  const schedRows=sql.prepare("SELECT slug,status,published_at,focus_keyword,tags FROM posts WHERE status='scheduled' ORDER BY published_at").all();
+  assert('plan drafts scheduled 9am pkt dates',schedRows.length===6
+    &&schedRows[0].slug==='malaysia-evisa-guide-for-pakistanis'&&schedRows[0].published_at==='2026-12-20 04:00:00'
+    &&schedRows[5].published_at==='2026-12-25 04:00:00');
+  assert('plan keywords 7-10 each',schedRows.every(r=>r.focus_keyword&&r.tags.split(',').length>=7&&r.tags.split(',').length<=10));
+  // promotion: outline (chota content) past date par bhi publish nahi hota
+  sql.prepare("UPDATE posts SET published_at=datetime('now','-1 days') WHERE slug='malaysia-evisa-guide-for-pakistanis'").run();
+  await pub.promoteScheduled(sdb);
+  assert('outline draft not auto-published',sql.prepare("SELECT status FROM posts WHERE slug='malaysia-evisa-guide-for-pakistanis'").get().status==='scheduled');
+  // complete content + past time -> publish
+  sql.prepare("UPDATE posts SET content_html=? WHERE slug='malaysia-evisa-guide-for-pakistanis'").run('<p>'+'x'.repeat(2000)+'</p>');
+  const promoted=await pub.promoteScheduled(sdb);
+  assert('due scheduled complete post publishes',promoted===1
+    &&sql.prepare("SELECT status FROM posts WHERE slug='malaysia-evisa-guide-for-pakistanis'").get().status==='publish');
+  const malayLive=await worker.fetch(new Request('https://neio.pk/malaysia-evisa-guide-for-pakistanis/'),env);
+  assert('promoted guide live page 200',malayLive.status===200);
+  // future scheduled public par nazar nahi aata
+  const thaiGuest=await worker.fetch(new Request('https://neio.pk/thailand-visa-guide-for-pakistanis/'),env);
+  assert('future scheduled hidden from public',thaiGuest.status===404);
+  // admin one-click routes ke liye naya admin session
+  const admIns=sql.prepare("INSERT INTO users(name,email,pass_hash,salt,role,plan) VALUES('Owner','owner@example.com','x','y','admin','pro')").run();
+  const admId=Number(admIns.lastInsertRowid);
+  const tok='a'.repeat(64);
+  const tokHash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(tok)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  sql.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+30 days'))").run(tokHash,admId);
+  const admCookie='neio_session='+tok;
+  const admDash=await (await worker.fetch(new Request('https://neio.pk/admin',{headers:{cookie:admCookie}}),env)).text();
+  assert('admin dashboard turkey + plan buttons',admDash.includes('Publish Turkey Guide Now')
+    &&admDash.includes('Create Next 7 Days Plan Drafts')&&admDash.includes('Scheduled Guides')
+    &&admDash.includes('Upcoming Scheduled'));
+  const csrfAdm=admDash.match(/name="_csrf" value="([a-f0-9]+)"/)[1];
+  const planForm=new FormData();planForm.set('_csrf',csrfAdm);
+  const planResp=await worker.fetch(new Request('https://neio.pk/admin/plan-7days',{method:'POST',headers:{cookie:admCookie},body:planForm}),env);
+  assert('admin plan button idempotent redirect',planResp.status===302
+    &&decodeURIComponent(planResp.headers.get('location')||'').includes('pehle se maujood'));
+  const schedList=await (await worker.fetch(new Request('https://neio.pk/admin/posts?status=scheduled',{headers:{cookie:admCookie}}),env)).text();
+  assert('admin scheduled list + pkt label',schedList.includes('thailand-visa-guide-for-pakistanis')
+    &&schedList.includes('PKT')&&schedList.includes('adm-badge scheduled'));
+  const thaiId=sql.prepare("SELECT id FROM posts WHERE slug='thailand-visa-guide-for-pakistanis'").get().id;
+  const editor=await (await worker.fetch(new Request('https://neio.pk/admin/posts/'+thaiId+'/edit',{headers:{cookie:admCookie}}),env)).text();
+  assert('editor schedule option + pkt input',editor.includes('value="scheduled" selected')
+    &&editor.includes('name="publish_at_pkt"')&&editor.includes('Pakistan time'));
+  // editor se reschedule future
+  const csrfEd=editor.match(/name="_csrf" value="([a-f0-9]+)"/)[1];
+  const ef2=new FormData();ef2.set('_csrf',csrfEd);ef2.set('title','Thailand Visa for Pakistanis: eVisa Fee, Documents & Processing Time');
+  ef2.set('slug','thailand-visa-guide-for-pakistanis');ef2.set('status','scheduled');ef2.set('publish_at_pkt','2027-01-05T09:00');
+  ef2.set('tags','thailand visa');ef2.set('featured_image','');ef2.set('excerpt','x');ef2.set('meta_title','t');
+  ef2.set('meta_description','d');ef2.set('focus_keyword','thailand visa from pakistan');ef2.set('faq_json','');
+  ef2.set('content_html','<p>'+'y'.repeat(2000)+'</p>');
+  const er2=await worker.fetch(new Request('https://neio.pk/admin/posts/'+thaiId+'/edit',{method:'POST',headers:{cookie:admCookie},body:ef2}),env);
+  assert('editor reschedule saves utc',er2.status===302
+    &&sql.prepare('SELECT published_at FROM posts WHERE id=?').get(thaiId).published_at==='2027-01-05 04:00:00'
+    &&decodeURIComponent(er2.headers.get('location')||'').includes('scheduled'));
+  // past schedule reject
+  const ef3=new FormData();for(const [k,v] of ef2.entries()) ef3.set(k,v);
+  ef3.set('publish_at_pkt','2020-01-01T09:00');
+  const er3=await worker.fetch(new Request('https://neio.pk/admin/posts/'+thaiId+'/edit',{method:'POST',headers:{cookie:admCookie},body:ef3}),env);
+  assert('past schedule rejected',er3.status===400&&(await er3.text()).includes('guzar chuka'));
 console.log('ALL ASSERTIONS DONE');
