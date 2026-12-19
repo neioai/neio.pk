@@ -92,6 +92,71 @@ export default{async fetch(req,env){
   if(path==='/api/admin/status'&&req.method==='GET'){
     return json({ok:true,counts:await tableCounts(db)});
   }
+  if(path==='/api/admin/fix-rpc'&&req.method==='POST'){
+    // Live neio_query RPC purana version hai: plain INSERT ... RETURNING ko
+    // FROM (insert ...) subquery mein wrap karke 'syntax error at or near INTO'
+    // deta hai, is liye signup fail tha. Ye endpoint function ko schema.sql
+    // wale sahi version se CREATE OR REPLACE kar deta hai (DDL else-branch se
+    // execute hota hai, owner ko kuch paste nahi karna). Users 0 hon to ek
+    // dafa bina key, baad mein x-seed-key lazmi.
+    const counts=await tableCounts(db);
+    if(counts.users>0&&(!env.SUPABASE_SERVICE_ROLE_KEY||(req.headers.get('x-seed-key')||'')!==env.SUPABASE_SERVICE_ROLE_KEY))
+      return json({ok:false,error:'Unauthorized'},401);
+    const steps={};
+    try{
+      await db.raw(`create or replace function public.neio_query(q text, params jsonb default '[]'::jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $func$
+declare
+  sql_text text := q;
+  p jsonb;
+  rows jsonb;
+  n integer;
+begin
+  for p in select value from jsonb_array_elements(coalesce(params, '[]'::jsonb)) loop
+    sql_text := regexp_replace(sql_text, '\\?',
+      case when p = 'null'::jsonb then 'NULL'
+           when jsonb_typeof(p) = 'number' then p::text
+           when jsonb_typeof(p) = 'boolean' then p::text
+           else quote_literal(p #>> '{}') end);
+  end loop;
+  if sql_text ~* '^\\s*insert\\s' and sql_text ~* 'returning\\s' then
+    execute 'with _r as (' || sql_text || ') select coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from _r t' into rows;
+    return jsonb_build_object('rows', rows, 'changes', jsonb_array_length(rows));
+  elsif sql_text ~* '^\\s*(select|with)\\s' then
+    execute 'select coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from (' || sql_text || ') t' into rows;
+    return jsonb_build_object('rows', rows, 'changes', jsonb_array_length(rows));
+  else
+    execute sql_text;
+    get diagnostics n = row_count;
+    return jsonb_build_object('rows', '[]'::jsonb, 'changes', n);
+  end if;
+end;
+$func$`);
+      steps.replace_function={ok:true};
+      await db.raw('revoke all on function public.neio_query(text, jsonb) from public, anon, authenticated');
+      await db.raw('grant execute on function public.neio_query(text, jsonb) to service_role');
+      steps.grants={ok:true};
+    }catch(e){ steps.replace_function={ok:false,error:String(e.message||e)}; }
+    if(steps.replace_function.ok){
+      // Proof: asal INSERT ... RETURNING id chala kar test user delete kar do.
+      const email='fixrpc-'+Date.now()+'@neio.pk'; let uid=null;
+      try{
+        const salt=randHex(16);
+        const r=await db.prepare('INSERT INTO users(name,email,pass_hash,salt) VALUES(?,?,?,?)')
+          .bind('Fix RPC Test',email,await hashPassword('Debug12345',salt),salt).run();
+        uid=r.meta.last_row_id; steps.test_insert={ok:true,id:uid};
+      }catch(e){ steps.test_insert={ok:false,error:String(e.message||e)}; }
+      if(uid){
+        try{ await db.prepare('DELETE FROM users WHERE id=?').bind(uid).run(); steps.cleanup='deleted'; }
+        catch(e){ steps.cleanup_error=String(e.message||e); }
+      }
+    }
+    return json({ok:!!steps.test_insert?.ok,steps,counts:await tableCounts(db)});
+  }
   if(path==='/api/admin/debug-auth'&&req.method==='POST'){
     // Temporary signup debug: asal DB error surface karta hai. Users 0 hon to bina
     // key, warna x-seed-key lazmi. Test user bana kar delete kar deta hai.

@@ -40,7 +40,7 @@ export const guide=(p,user,settings={},extra={})=>{
  extra=extra&&typeof extra==='object'?extra:{};
  const lang=extra.lang||'en', T=t(lang);
  const latest=Array.isArray(extra.latest)?extra.latest:[];
- const related=(Array.isArray(extra.related)&&extra.related.length?extra.related:latest).filter(x=>x&&x.slug!==p.slug).slice(0,4);
+ const related=(Array.isArray(extra.related)&&extra.related.length?extra.related:latest).filter(x=>x&&x.slug!==p.slug).slice(0,3);
  const cats=Array.isArray(extra.categories)?extra.categories:[];
  const faqs=parseFaqs(p.faq_json);
  const url='https://neio.pk/'+p.slug+'/';
@@ -79,11 +79,15 @@ export const guide=(p,user,settings={},extra={})=>{
   <a class="share x" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${encT}&url=${enc}">X</a>
   <button type="button" class="share copy" data-copy="${esc(url)}">${esc(T.copyLink)}</button></div>
   <script>document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){var u=b.getAttribute('data-copy');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(function(){b.textContent=${JSON.stringify(T.copied)};setTimeout(function(){b.textContent=${JSON.stringify(T.copyLink)}},2200)}).catch(function(){prompt('Copy this link:',u)})}else prompt('Copy this link:',u)})})<\/script>`;
- const sidePost=x=>`<a class="sidepost" href="/${esc(x.slug)}/">${x.featured_image?`<img src="${esc(x.featured_image)}" alt="" loading="lazy" width="72" height="54">`:''}<span>${esc(x.title)}</span></a>`;
+ const fmtDate=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||''));return m?`${+m[3]} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]} ${m[1]}`:''};
+ const postImg=x=>x.featured_image||(x.cat_slug?`/images-webp/cat-${String(x.cat_slug).replace(/[^a-z0-9-]/gi,'')}.webp`:'');
+ // Related Guides: full card design (image, category, title, date, hover).
+ const relCard=x=>`<article class="card relcard"><a class="relimg" href="/${esc(x.slug)}/" aria-label="${esc(x.title)}">${postImg(x)?`<img src="${esc(postImg(x))}" alt="${esc(x.title)}" loading="lazy" width="800" height="450">`:''}</a><div class="pad"><span class="chip">${esc(x.cat_name||'Guide')}</span><h3><a href="/${esc(x.slug)}/">${esc(x.title)}</a></h3><p>${esc((x.excerpt||'').replace(/^Written by Neio editorial team[^.]*\|\s*/i,''))}</p><div class="relmeta"><time datetime="${esc(String(x.published_at||'').slice(0,10))}">${esc(fmtDate(x.published_at))}</time><a class="readmore" href="/${esc(x.slug)}/">${esc(T.readGuide)} ${lang==='en'?'→':'←'}</a></div></div></article>`;
+ // Latest sidebar: mini card style (thumb, category, title, date, hover).
+ const sidePost=x=>`<a class="sidepost" href="/${esc(x.slug)}/">${postImg(x)?`<img src="${esc(postImg(x))}" alt="" loading="lazy" width="84" height="64">`:''}<span class="sidepost-body"><span class="sidechip">${esc(x.cat_name||'Guide')}</span><span class="sidepost-title">${esc(x.title)}</span>${fmtDate(x.published_at)?`<time class="sidedate" datetime="${esc(String(x.published_at||'').slice(0,10))}">${esc(fmtDate(x.published_at))}</time>`:''}</span></a>`;
  const sidebar=`<aside class="gside">
   <div class="sidebox toolsbox"><h2>🛠️ ${esc(T.freeTools)}</h2><p>${esc(T.toolsBoxText)}</p>${toolsList.map(x=>`<a class="sidetool" href="/${x.slug}/"><span aria-hidden="true">${x.icon}</span>${esc(toolName(lang,x.slug,x.name))}</a>`).join('')}<a class="btn" href="/all-tools/" style="width:100%;justify-content:center;margin-top:12px">${esc(T.seeAllTools)}</a></div>
-  ${related.length?`<div class="sidebox"><h2>${esc(T.related)}</h2>${related.map(sidePost).join('')}</div>`:''}
-  ${latest.filter(x=>x.slug!==p.slug).length?`<div class="sidebox"><h2>${esc(T.latest)}</h2>${latest.filter(x=>x.slug!==p.slug).slice(0,5).map(sidePost).join('')}</div>`:''}
+  ${latest.filter(x=>x.slug!==p.slug).length?`<div class="sidebox"><h2>${esc(T.latest)}</h2><div class="sidecards">${latest.filter(x=>x.slug!==p.slug).slice(0,5).map(sidePost).join('')}</div></div>`:''}
   ${cats.length?`<div class="sidebox"><h2>${esc(T.categories)}</h2><div class="sidecats">${cats.map(c=>`<a href="/category/${esc(c.slug)}/">${esc(c.name)}${c.n!=null?` <span>${Number(c.n)||0}</span>`:''}</a>`).join('')}</div></div>`:''}
  </aside>`;
  return layout({settings,lang,path:'/'+p.slug+'/',title:p.meta_title||p.title,desc:p.meta_description||p.excerpt,user,canonical:url,image:p.featured_image,type:'article',
@@ -97,7 +101,9 @@ export const guide=(p,user,settings={},extra={})=>{
  <div class="gcontent">${content}</div>
  ${share}
  <div class="authorbox"><span class="avatar big" aria-hidden="true">N</span><div><b>Neio editorial team</b><p>${esc(T.authorText)} <a href="/about-neio/">${esc(T.aboutNeio)}</a> · <a href="/all-tools/">${esc(T.useTools)}</a></p></div></div>
- </article>${sidebar}</div></div>`})};
+ </article>${sidebar}</div>
+ ${related.length?`<section class="related" aria-label="${esc(T.related)}"><h2 class="sec">${esc(T.related)}</h2><div class="relgrid">${related.map(relCard).join('')}</div></section>`:''}
+ </div>`})};
 
 export const toolsHub=(user,settings={},lang='en')=>{const T=t(lang);return layout({settings,lang,path:'/all-tools/',title:T.freeTools+' | Neio',desc:'Free CV maker, visa fee calculator, document checklist and more tools for Pakistanis.',user,canonical:'https://neio.pk/all-tools/',schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:'Free Tools',url:'/all-tools/'}]),itemListSchema('Free Tools',toolsList.map(t=>({name:t.name,url:'/'+t.slug+'/'})))],body:`
 <section class="block"><div class="wrap"><h1 class="sec">${esc(T.freeTools)}</h1><p class="sub">${esc(T.toolsHubSub)}</p>

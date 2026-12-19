@@ -23,11 +23,11 @@ export function translateSql(sql) {
 function withReturning(s) {
   const m = s.match(/^INSERT INTO\s+"?(\w+)"?/i);
   if (!m || NO_ID.has(m[1].toLowerCase()) || /RETURNING/i.test(s)) return s;
-  // Plain INSERT ... RETURNING id: live RPC (purana version) ise
-  // `with _r as (insert ... returning id) select ... from _r` mein wrap karta hai.
-  // Worker-side CTE form (WITH _ins AS ...) live RPC ke select/with branch mein
-  // ja kar FROM (WITH ...) ban jata tha aur signup 500 deta tha. Ye form dono
-  // RPC versions par valid hai, Supabase mein kuch run karne ki zaroorat nahi.
+  // Plain INSERT ... RETURNING id. Sahi RPC (supabase/schema.sql) ise
+  // `with _r as (insert ... returning id) select ... from _r` mein wrap karta
+  // hai. Live RPC purana version tha jo FROM (insert ...) bana kar 'syntax
+  // error at or near INTO' deta tha (signup fail) — POST /api/admin/fix-rpc
+  // function ko sahi version se replace kar deta hai, owner paste nahi karta.
   return s + ' RETURNING id';
 }
 

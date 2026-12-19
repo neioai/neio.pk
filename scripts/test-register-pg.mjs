@@ -14,16 +14,26 @@ function quoteLiteral(v){
   if(typeof v==='number'||typeof v==='boolean') return String(v);
   return "'"+String(v).replace(/'/g,"''")+"'";
 }
-// public.neio_query(q, params) ka exact emulation (schema.sql)
+// Live public.neio_query PURANA version hai: INSERT ... RETURNING ko
+// FROM (insert ...) mein wrap karke 'syntax error at or near "INTO"' deta hai.
+// POST /api/admin/fix-rpc CREATE OR REPLACE bhejta hai, us ke baad RPC sahi
+// (schema.sql wala CTE wrap) ho jata hai. Mock dono states emulate karta hai.
+let rpcFixed=false;
 function neioQuery(q,params=[]){
   let text=q;
   for(const p of params) text=text.replace('?',quoteLiteral(p)); // regexp_replace bina 'g': pehla match
+  if(/^\s*create or replace function public\.neio_query/i.test(text)){
+    if(!/with _r as/i.test(text)) throw new Error('fix-rpc body mein CTE wrap nahi');
+    rpcFixed=true; return {rows:[],changes:0};
+  }
+  if(/^\s*(revoke|grant)\s/i.test(text)) return {rows:[],changes:0};
+  if(!rpcFixed&&/^\s*insert\s/i.test(text)&&/returning\s/i.test(text))
+    throw new Error('syntax error at or near "INTO"');
   let inner=null;
-  if(/^\s*(select|with)\s/i.test(text)||/returning\s/i.test(text)){
-    inner=text; // execute 'select jsonb_agg... from ('||text||') t'
-    // PG validity: FROM (INSERT/UPDATE/DELETE ...) syntax error
-    if(/^\s*(insert|update|delete)\s/i.test(inner))
-      throw new Error('syntax error at or near "INSERT" (PG: data-modifying statement in FROM subquery)');
+  if(/^\s*(select|with)\s/i.test(text)){
+    inner=text;
+  } else if(rpcFixed&&/^\s*insert\s/i.test(text)&&/returning\s/i.test(text)){
+    inner=text; // sahi RPC: with _r as (insert...returning) select from _r
   }
   // sqlite execution ke liye PG->sqlite translation
   let s=(inner??text)
@@ -38,8 +48,8 @@ function neioQuery(q,params=[]){
     const rows=sql.prepare(s).all();
     return {rows,changes:rows.length};
   }
-  const r=sql.prepare(s).run();
-  return {rows:[],changes:Number(r.changes)};
+  const r=sql.prepare(s.replace(/\s+RETURNING id$/i,'')).run();
+  return {rows:/RETURNING id/i.test(s)?[{id:Number(r.lastInsertRowid)}]:[],changes:Number(r.changes)};
 }
 
 const realFetch=globalThis.fetch;
@@ -57,11 +67,28 @@ const env={SUPABASE_URL:'https://mock.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'mo
 let fail=0;
 const check=(name,cond,extra='')=>{console.log((cond?'PASS':'FAIL'),name,extra);if(!cond)fail++;};
 
-// Purana broken form ab bhi PG mein fail hona chahiye (root cause proof)
+// Root cause proof: purana live RPC plain INSERT..RETURNING par INTO error
 let threw=false;
 try{ neioQuery("INSERT INTO users(name,email,pass_hash,salt) VALUES('X','x@x.pk','h','s') RETURNING id"); }
-catch(e){ threw=/syntax error/.test(e.message); }
-check('old INSERT..RETURNING FROM-wrap PG syntax error',threw);
+catch(e){ threw=/INTO/.test(e.message); }
+check('old live RPC INSERT..RETURNING syntax error at INTO',threw);
+
+// Fix se pehle register fail hona chahiye (owner wala bug)
+let r0=await worker.fetch(new Request('https://neio.pk/api/auth/register',{method:'POST',
+  headers:{'content-type':'application/json'},
+  body:JSON.stringify({name:'Test',email:'test19dec@neio.pk',password:'Test12345'})}),env);
+check('register before fix-rpc fails',r0.status>=400,String(r0.status));
+
+// Auto-fix endpoint (users 0, bina key)
+r0=await worker.fetch(new Request('https://neio.pk/api/admin/fix-rpc',{method:'POST'}),env);
+let b0=await r0.text();
+check('POST /api/admin/fix-rpc ok + test_insert',r0.status===200&&b0.includes('"ok":true'),r0.status+' '+b0.slice(0,200));
+check('fix-rpc test user cleanup (users 0)',sql.prepare('SELECT COUNT(*) n FROM users').get().n===0);
+
+// Debug-auth ab pass
+r0=await worker.fetch(new Request('https://neio.pk/api/admin/debug-auth',{method:'POST'}),env);
+b0=await r0.text();
+check('POST /api/admin/debug-auth ok',r0.status===200&&b0.includes('"ok":true'),r0.status+' '+b0.slice(0,160));
 
 // Register (owner wala exact case)
 let r=await worker.fetch(new Request('https://neio.pk/api/auth/register',{method:'POST',
