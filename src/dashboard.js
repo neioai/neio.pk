@@ -55,6 +55,20 @@ const CSS = `<style>
 .nd-danger h3{color:#b91c1c}
 .nd-btn-danger{background:#b91c1c;color:#fff;border:0;padding:12px 24px;border-radius:12px;font:800 15px Inter,system-ui,sans-serif;cursor:pointer}
 .nd-btn-danger:hover{background:#991b1b}
+.nd-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:26px}
+.nd-qa{display:block;background:linear-gradient(150deg,#0B2A4A,#103a63);color:#fff!important;border-radius:18px;padding:18px;text-decoration:none;box-shadow:0 10px 24px rgba(11,42,74,.18)}
+.nd-qa:hover{text-decoration:none;transform:translateY(-2px)}
+.nd-qa .ic{font-size:26px;display:block;margin-bottom:8px}
+.nd-qa b{display:block;font-size:15.5px}.nd-qa span{color:#a9c2da;font-size:13px}
+.nd-qa.green{background:linear-gradient(150deg,#059669,#047857)}
+.nd-bar{height:10px;background:#e2e9f1;border-radius:99px;overflow:hidden;margin:10px 0 6px}
+.nd-bar i{display:block;height:100%;background:linear-gradient(90deg,#059669,#10b981);border-radius:99px}
+.nd-guides{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:16px}
+.nd-guide{border:1px solid #e2e9f1;border-radius:16px;overflow:hidden;background:#fff;text-decoration:none;color:#0B2A4A}
+.nd-guide:hover{text-decoration:none;box-shadow:0 10px 24px rgba(11,42,74,.12)}
+.nd-guide img{width:100%;height:118px;object-fit:cover;display:block;background:#e8f1ec}
+.nd-guide .pad{padding:14px}.nd-guide b{display:block;font-size:15px;line-height:1.4}
+.nd-guide span{color:#5b7186;font-size:12.5px;font-weight:700}
 @media(max-width:860px){.nd{grid-template-columns:1fr}.nd-side{position:static}.nd-nav{display:flex;flex-wrap:wrap;gap:6px}.nd-nav a{margin:0}}
 </style>`;
 
@@ -270,6 +284,12 @@ export async function handleDashboard(req, env, url, user, helpers) {
     </div>`).join('')
     : `<div class="nd-card"><div class="nd-empty">Nothing saved yet. Open a tool below, create your work and save it — it will appear here.</div></div>`;
 
+  const latestGuides = (await db.prepare(
+    "SELECT slug,title,featured_image,published_at FROM posts WHERE status='publish' ORDER BY published_at DESC LIMIT 6")
+    .all().catch(() => ({ results: [] }))).results || [];
+  const cvCount = (byTool['cv-maker'] || []).length;
+  const profilePct = Math.round(([me.name, me.email, me.photo_url, googleLinked ? 'g' : ''].filter(Boolean).length / 4) * 100);
+
   return shell('dash', 'My Dashboard | Neio', `
     <h1 class="nd-h">Hello, ${esc(String(me.name).split(' ')[0])}</h1>
     <p class="nd-sub">Your saved work, tools and account — all in one place.</p>
@@ -279,6 +299,21 @@ export async function handleDashboard(req, env, url, user, helpers) {
       <div class="nd-stat"><b>${toolsUsed}</b><span><i class="dot"></i>Tools used</span></div>
       <div class="nd-stat"><b style="font-size:23px;padding-top:6px">${isAdmin ? 'Admin' : isPro ? 'Pro' : 'Free'}</b><span><i class="dot"></i>Current plan</span></div>
       <div class="nd-stat"><b style="font-size:23px;padding-top:6px">${googleLinked ? 'Connected ✓' : 'Not connected'}</b><span><i class="dot"></i>Google account</span></div>
+    </div>
+
+    <div class="nd-quick">
+      <a class="nd-qa green" href="/cv-maker/"><span class="ic">📄</span><b>${cvCount ? 'My CV (' + cvCount + ' saved)' : 'Make My CV'}</b><span>22 templates, PDF download</span></a>
+      <a class="nd-qa" href="/visa-fee-calculator/"><span class="ic">🧮</span><b>Visa Fee</b><span>Check your visa fee</span></a>
+      <a class="nd-qa" href="/visa-document-checklist-builder/"><span class="ic">✅</span><b>Documents</b><span>Build your checklist</span></a>
+      <a class="nd-qa" href="/blog/"><span class="ic">📚</span><b>Visa Guides</b><span>Latest guides for Pakistanis</span></a>
+    </div>
+
+    <div class="nd-card">
+      <h3>Profile ${profilePct}% complete</h3>
+      <div class="nd-bar"><i style="width:${profilePct}%"></i></div>
+      <p class="hint">${profilePct >= 100 ? 'Your profile is complete. ' : 'Add a photo and connect Google to complete your profile. '}
+      Plan: <b>${isAdmin ? 'Admin' : isPro ? 'Pro' : 'Free'}</b>${isPro || isAdmin ? ' — all templates and advanced options are unlocked.' : ' — free account unlocks all CV templates and advanced options.'}
+      <a href="/dashboard/profile">Profile settings →</a></p>
     </div>
 
     ${googleLinked ? '' : `<div class="nd-card"><div class="nd-g">
@@ -293,5 +328,9 @@ export async function handleDashboard(req, env, url, user, helpers) {
       <div class="nd-tool"><div class="ic">${t.icon}</div><b>${esc(t.name)}</b>
       <p>${esc(t.desc)}${(byTool[t.slug] || []).length ? `<br><b style="color:#059669">${byTool[t.slug].length} saved</b>` : ''}</p>
       <a class="nd-open" href="/${esc(t.slug)}/">Open Tool</a></div>`).join('')}
-    </div>`);
+    </div>
+
+    ${latestGuides.length ? `<h2 class="nd-h" style="font-size:22px;margin:30px 0 16px">Latest Guides</h2>
+    <div class="nd-guides">${latestGuides.map(g => `<a class="nd-guide" href="/${esc(g.slug)}/">${g.featured_image ? `<img src="${esc(g.featured_image)}" alt="" loading="lazy">` : ''}<span class="pad" style="display:block"><span>${esc(String(g.published_at || '').slice(0, 10))}</span><b>${esc(g.title)}</b></span></a>`).join('')}</div>
+    <p style="margin-top:16px"><a href="/blog/">All guides →</a></p>` : ''}`);
 }

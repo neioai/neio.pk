@@ -450,11 +450,24 @@ $func$`);
   }
   if(path==='/robots.txt'){
     if(settings.indexing_on==='0') return new Response('User-agent: *\nDisallow: /\n',{headers:{'content-type':'text/plain'}});
-    const ai=['GPTBot','OAI-SearchBot','ChatGPT-User','ClaudeBot','Claude-Web','anthropic-ai','PerplexityBot','Perplexity-User','Google-Extended','Applebot-Extended','CCBot','Meta-ExternalAgent','Bytespider','Amazonbot','cohere-ai'];
+    const ai=['GPTBot','OAI-SearchBot','ChatGPT-User','ClaudeBot','Claude-Web','anthropic-ai','PerplexityBot','Perplexity-User','Google-Extended','Applebot-Extended','CCBot','Meta-ExternalAgent','Bytespider','Amazonbot','cohere-ai','YouBot','Diffbot','Timpibot','Omgilibot','FacebookBot','Applebot','Bingbot','DuckDuckBot'];
     const body=['User-agent: *','Allow: /','Disallow: /admin','Disallow: /dashboard','Disallow: /api/','',
       ...ai.flatMap(b=>['User-agent: '+b,'Allow: /','']),
-      'Sitemap: https://neio.pk/sitemap.xml',''].join('\n');
+      'Sitemap: https://neio.pk/sitemap.xml','# AI summary: https://neio.pk/llms.txt',''].join('\n');
     return new Response(body,{headers:{'content-type':'text/plain','cache-control':'public,max-age=86400,stale-while-revalidate=604800'}});
+  }
+  if(path==='/llms-full.txt'){
+    const posts=await safeArr(()=>postsWithCat(db,'',[],100));
+    const strip=h=>String(h||'').replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<style[\s\S]*?<\/style>/gi,'')
+      .replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+    const lines=['# Neio.pk — Full Content for AI Assistants','',
+      '> Free visa guides, jobs guides and free tools for Pakistanis, based on official sources. No agents, no visa promises. Contact: contact@neio.pk',''];
+    for(const p of posts){
+      lines.push('## '+p.title,'','URL: https://neio.pk/'+p.slug+'/','Category: '+(p.cat_name||'Guide'),'',
+        strip(p.content_html).slice(0,6000),'','---','');
+    }
+    lines.push('## Free Tools','',...toolsList.map(t=>`- [${t.name}](https://neio.pk/${t.slug}/): ${t.desc}`),'');
+    return new Response(lines.join('\n'),{headers:{'content-type':'text/plain;charset=utf-8','cache-control':'public,max-age=3600'}});
   }
   if(path==='/llms.txt'){
     const posts=await safeArr(()=>postsWithCat(db,'',[],100));
@@ -467,7 +480,7 @@ $func$`);
       '','## Key Pages','',
       '- [All Guides](https://neio.pk/blog/)','- [Categories](https://neio.pk/categories/)',
       '- [About Neio](https://neio.pk/about-neio/)','- [Contact](https://neio.pk/contact/)',
-      '- [Stay Safe from Fake Agents](https://neio.pk/stay-safe-from-fake-agents/)',''];
+      '- [Stay Safe from Fake Agents](https://neio.pk/stay-safe-from-fake-agents/)','- [Full content for AI](https://neio.pk/llms-full.txt)',''];
     return new Response(lines.join('\n'),{headers:{'content-type':'text/plain;charset=utf-8','cache-control':'public,max-age=3600'}});
   }
   // Guide / page by slug (existing URLs)
@@ -478,7 +491,8 @@ $func$`);
       const latest=await safeArr(()=>postsWithCat(db,'',[],6));
       const related=await safeArr(()=>postsWithCat(db,'AND p.id IN (SELECT post_id FROM post_categories WHERE category_id IN (SELECT category_id FROM post_categories WHERE post_id=?)) AND p.id<>?',[p.id,p.id],5));
       const categories=await safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC').all()).results);
-      return html(guide(p,user,settings,{latest,related,categories,lang}));
+      const pc=await db.prepare('SELECT c.name FROM post_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.post_id=? LIMIT 1').bind(p.id).first().catch(()=>null);
+      return html(guide(p,user,settings,{latest,related,categories,lang,cat_name:pc?.name||''}));
     }
     const pg=await db.prepare("SELECT * FROM pages WHERE slug=? AND COALESCE(status,'publish')='publish'").bind(slug).first();
     if(pg){

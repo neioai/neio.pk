@@ -71,7 +71,17 @@ table.adm-table td{padding:10px 14px;border-bottom:1px solid #dce8df;vertical-al
 .adm-preview{width:100%;height:520px;border:1.5px solid #dce8df;border-radius:14px;background:#fff;margin-top:12px}
 .adm-inline{display:inline}
 .adm-muted{color:#5b6b78;font-size:13.5px}
-@media(max-width:900px){.adm{grid-template-columns:1fr}.adm-side{position:static}.adm-side nav{display:flex;flex-wrap:wrap}.adm-two{grid-template-columns:1fr}}
+.adm-quick{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px}
+.adm-bar-row{display:grid;grid-template-columns:minmax(110px,1fr) 2fr 44px;gap:12px;align-items:center;padding:7px 0;font-size:14.5px}
+.adm-bar{height:12px;background:#e2e9f1;border-radius:99px;overflow:hidden}
+.adm-bar i{display:block;height:100%;background:linear-gradient(90deg,#059669,#10b981);border-radius:99px}
+.adm-bar-row b{text-align:right;color:#0B2A4A}
+.adm-health{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.adm-health .h{border:1px solid #dce8df;border-radius:14px;padding:16px;background:#fbfdfc}
+.adm-health .h b{display:block;font-size:26px;color:#0B2A4A}
+.adm-health .h span{color:#5b6b78;font-weight:700;font-size:13.5px}
+.adm-health .h.warn b{color:#b45309}.adm-health .h.good b{color:#047857}
+@media(max-width:900px){.adm{grid-template-columns:1fr}.adm-side{position:static}.adm-side nav{display:flex;flex-wrap:wrap;gap:4px}.adm-side a{min-height:44px}.adm-tablewrap{border-radius:12px}table.adm-table{min-width:560px}.adm-stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.adm-two{grid-template-columns:1fr}}
 </style>`;
 
 export async function handleAdmin(req, env, url, user, helpers = {}) {
@@ -154,6 +164,20 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
     const pro = await safeFirst("SELECT COUNT(*) n FROM users WHERE plan='pro'", [], { n: 0 });
     const mediaN = await safeFirst('SELECT COUNT(*) n FROM media', [], { n: 0 });
     const signups = await safeAll('SELECT id,name,email,role,created_at FROM users ORDER BY id DESC LIMIT 5');
+    const catChart = await safeAll(`SELECT c.name,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id ORDER BY n DESC LIMIT 8`);
+    const toolChart = await safeAll('SELECT tool,COUNT(*) n FROM tool_data GROUP BY tool ORDER BY n DESC LIMIT 6');
+    const health = await safeFirst(`SELECT
+      (SELECT COUNT(*) FROM posts WHERE status='publish' AND (meta_title IS NULL OR meta_title='')) no_meta_title,
+      (SELECT COUNT(*) FROM posts WHERE status='publish' AND (meta_description IS NULL OR meta_description='')) no_meta_desc,
+      (SELECT COUNT(*) FROM posts WHERE status='publish' AND (featured_image IS NULL OR featured_image='')) no_image,
+      (SELECT COUNT(*) FROM posts WHERE status='publish' AND (faq_json IS NULL OR faq_json='' OR faq_json='[]')) no_faq`,
+      [], { no_meta_title: 0, no_meta_desc: 0, no_image: 0, no_faq: 0 });
+    const barChart = (rows, label) => {
+      const max = Math.max(1, ...rows.map(r => Number(r.n) || 0));
+      return rows.length ? rows.map(r => `<div class="adm-bar-row"><span>${esc(label(r))}</span><span class="adm-bar"><i style="width:${Math.round((Number(r.n) || 0) / max * 100)}%"></i></span><b>${esc(r.n)}</b></div>`).join('')
+        : '<p class="adm-muted">No data yet.</p>';
+    };
+    const healthCard = (n, label) => `<div class="h ${Number(n) > 0 ? 'warn' : 'good'}"><b>${esc(n ?? 0)}</b><span>${label}</span></div>`;
     const recent = await safeAll('SELECT id,slug,title,status,published_at,updated_at FROM posts ORDER BY COALESCE(updated_at,published_at) DESC LIMIT 5');
     const stat = (n, label) => `<div class="adm-stat"><b>${esc(n ?? 0)}</b><span>${label}</span></div>`;
     return shell('Dashboard', '/admin', `
@@ -163,6 +187,28 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
         ${stat(c.pub, 'Published Guides')}${stat(c.draft, 'Draft Guides')}${stat(c.pages, 'Pages')}
         ${stat(c.users, 'Total Users')}${stat(pro.n, 'Pro Users')}${stat(c.saves, 'Tool Saves')}
         ${stat(c.cats, 'Categories')}${stat(mediaN.n, 'Media Files')}
+      </div>
+      <div class="adm-quick">
+        <a class="btn adm-btn-small" href="/admin/posts/new">+ New Guide</a>
+        <a class="btn ghost adm-btn-small" href="/admin/pages/new">+ New Page</a>
+        <a class="btn ghost adm-btn-small" href="/admin/media">🖼️ Add Media</a>
+        <a class="btn ghost adm-btn-small" href="/admin/users">👥 Users</a>
+        <a class="btn ghost adm-btn-small" href="/admin/seo">🔍 SEO</a>
+        <a class="btn ghost adm-btn-small" href="/" target="_blank" rel="noopener">🌐 Live Site ↗</a>
+      </div>
+      <div class="adm-two">
+        <div class="adm-box"><h3>📊 Guides by Category</h3>${barChart(catChart, r => r.name)}</div>
+        <div class="adm-box"><h3>🧰 Tool Saves by Tool</h3>${barChart(toolChart, r => (toolsList.find(t => t.slug === r.tool) || {}).name || r.tool)}</div>
+      </div>
+      <div class="adm-box"><h3>🔍 SEO Content Health</h3>
+        <p class="adm-sub" style="margin-bottom:14px">Published guides missing SEO items. Zero is perfect — click a guide in Posts to fix.</p>
+        <div class="adm-health">
+          ${healthCard(health.no_meta_title, 'Missing meta title')}
+          ${healthCard(health.no_meta_desc, 'Missing meta description')}
+          ${healthCard(health.no_image, 'Missing featured image')}
+          ${healthCard(health.no_faq, 'Missing FAQ schema')}
+        </div>
+        <p style="margin-top:14px"><a href="/admin/seo">SEO settings →</a> · <a href="/sitemap.xml" target="_blank" rel="noopener">Sitemap ↗</a> · <a href="/llms.txt" target="_blank" rel="noopener">llms.txt ↗</a> · <a href="/robots.txt" target="_blank" rel="noopener">robots.txt ↗</a></p>
       </div>
       <div class="adm-cards">
         <div class="adm-card"><h3>📝 New Guide</h3><p>Write and publish a visa or jobs guide.</p><a class="btn adm-btn-small" href="/admin/posts/new">Create Guide</a></div>
@@ -191,6 +237,10 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
       <h2>${isNew ? 'Create New Guide' : 'Edit Guide'}</h2>
       <p class="adm-sub">${isNew ? 'Enter a title and the slug will be created automatically.' : `/${esc(p.slug)}/ ${p.status === 'publish' ? `· <a href="/${esc(p.slug)}/" target="_blank" rel="noopener">View live guide ↗</a>` : ''}`}</p>
       ${error ? `<div class="err">${esc(error)}</div>` : ''}
+      <form class="adm-row" method="get" action="/admin/media">
+        <div class="grow"><label class="fl">Search Media</label><input type="search" name="q" value="${esc(url.searchParams.get('q') || '')}" placeholder="Image title, URL or alt text..."></div>
+        <button class="btn">Search</button>
+      </form>
       <form method="post" action="${isNew ? '/admin/posts/new' : `/admin/posts/${p.id}/edit`}">${csrfField}
       <div class="adm-box">
         <label class="fl">Title *</label>
@@ -514,7 +564,9 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
 
   // ================= Media =================
   const mediaPage = async (error = '', status = 200) => {
-    const items = await safeAll('SELECT * FROM media ORDER BY id DESC LIMIT 300');
+    const mq = (url.searchParams.get('q') || '').slice(0, 80);
+    const mlike = '%' + mq + '%';
+    const items = await safeAll(`SELECT * FROM media WHERE (?='' OR title LIKE ? OR url LIKE ? OR alt LIKE ?) ORDER BY id DESC LIMIT 300`, [mq, mlike, mlike, mlike]);
     return shell('Media Library', '/admin/media', `
       <h2>Media Library (${items.length})</h2>
       <p class="adm-sub">Copy an image URL and paste it into a guide Featured Image or content.</p>
@@ -592,7 +644,9 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
   if (path === '/admin/users' && !isPost) {
     const q = (url.searchParams.get('q') || '').slice(0, 80);
     const like = '%' + q + '%';
-    const users = await safeAll(`SELECT * FROM users WHERE (?='' OR name LIKE ? OR email LIKE ?) ORDER BY id DESC LIMIT 200`, [q, like, like]);
+    const uplan = url.searchParams.get('plan') || '';
+    const urole = url.searchParams.get('role') || '';
+    const users = await safeAll(`SELECT * FROM users WHERE (?='' OR name LIKE ? OR email LIKE ?) AND (?='' OR plan=?) AND (?='' OR role=?) ORDER BY id DESC LIMIT 200`, [q, like, like, uplan, uplan, urole, urole]);
     const total = await safeFirst('SELECT COUNT(*) n FROM users', [], { n: 0 });
     const pro = await safeFirst("SELECT COUNT(*) n FROM users WHERE plan='pro'", [], { n: 0 });
     const admins = await safeFirst("SELECT COUNT(*) n FROM users WHERE role='admin'", [], { n: 0 });
@@ -600,7 +654,15 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
       <h2>Users</h2><p class="adm-sub">Total ${esc(total.n)} · Pro ${esc(pro.n)} · Admins ${esc(admins.n)} — change the role/plan in each row and press Save.</p>
       <form class="adm-row" method="get" action="/admin/users">
         <div class="grow"><label class="fl">Search</label><input type="search" name="q" value="${esc(q)}" placeholder="Name or email..."></div>
-        <button class="btn">Search</button>
+        <div><label class="fl">Plan</label><select name="plan">
+          <option value="" ${uplan === '' ? 'selected' : ''}>All</option>
+          <option value="free" ${uplan === 'free' ? 'selected' : ''}>Free</option>
+          <option value="pro" ${uplan === 'pro' ? 'selected' : ''}>Pro</option></select></div>
+        <div><label class="fl">Role</label><select name="role">
+          <option value="" ${urole === '' ? 'selected' : ''}>All</option>
+          <option value="user" ${urole === 'user' ? 'selected' : ''}>User</option>
+          <option value="admin" ${urole === 'admin' ? 'selected' : ''}>Admin</option></select></div>
+        <button class="btn">Filter</button>
       </form>
       <div class="adm-tablewrap"><table class="adm-table"><tr><th>User</th><th>Joined</th><th>Role</th><th>Plan</th><th>Actions</th></tr>
       ${users.map(u => {

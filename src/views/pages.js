@@ -1,16 +1,16 @@
 import {layout,esc,card} from './layout.js';
-import {articleSchema,breadcrumbSchema,faqSchema,parseFaqs,itemListSchema,webAppSchema} from '../seo.js';
+import {articleSchema,breadcrumbSchema,faqSchema,parseFaqs,itemListSchema,webAppSchema,webPageSchema} from '../seo.js';
 import {t,toolName,toolDesc} from '../i18n.js';
-export const home=(posts=[],cats=[],user,settings={},msg='',lang='en')=>{posts=Array.isArray(posts)?posts:[];cats=Array.isArray(cats)?cats:[];settings=settings||{};const T=t(lang);return layout({settings,lang,path:'/',title:'Free Visa Guides Pakistan | Neio',desc:'Complete free visa guides and jobs guides for Pakistanis with tables and official sources. UK, Schengen, USA, Canada, UAE, Saudi and more.',user,canonical:'https://neio.pk/',schema:[itemListSchema('Latest Visa and Jobs Guides',posts.slice(0,9).map(p=>({name:p.title,url:'/'+p.slug+'/'})))],body:`
+export const home=(posts=[],cats=[],user,settings={},msg='',lang='en')=>{posts=Array.isArray(posts)?posts:[];cats=Array.isArray(cats)?cats:[];settings=settings||{};const T=t(lang);return layout({settings,lang,path:'/',title:'Free Visa Guides Pakistan | Neio',desc:'Complete free visa guides and jobs guides for Pakistanis with tables and official sources. UK, Schengen, USA, Canada, UAE, Saudi and more.',user,canonical:'https://neio.pk/',schema:[webPageSchema({url:'/',name:'Free Visa Guides Pakistan | Neio',desc:'Complete free visa guides and jobs guides for Pakistanis.'}),itemListSchema('Latest Visa and Jobs Guides',posts.slice(0,9).map(p=>({name:p.title,url:'/'+p.slug+'/'})))],body:`
 ${msg?`<div class="ok" style="margin:18px auto;max-width:760px">${esc(msg)}</div>`:''}<div class="hero"><div class="wrap"><h1>${esc(T.heroTitle)}</h1>
 <p>${esc(T.heroText)}</p>
 <form class="searchbar" action="/search"><input name="q" type="search" aria-label="Search guides" placeholder="${esc(T.searchPh)}"><button class="btn">${esc(T.search)}</button></form>
 <div class="pills"><span>${esc(T.pillOfficial)}</span><span>${esc(T.pillFree)}</span><span>${esc(T.pillNoAgents)}</span><span>${posts.length}+ ${esc(T.guidesWord)}</span></div></div></div>
 <section class="block"><div class="wrap"><h2 class="sec">${esc(T.categories)}</h2><p class="sub">${esc(T.catSub)}</p>
 <div class="grid catgrid">${cats.length?cats.map(c=>catCard(c,lang)).join(''):`<div class="empty"><b>${esc(T.catsComing)}</b>${esc(T.toolsNow)}</div>`}</div></div></section>
-<section class="block" style="padding-top:0"><div class="wrap"><h2 class="sec">${esc(T.latestGuides)}</h2><p class="sub">${esc(T.latestSub)}</p>
-<div class="grid">${posts.length?posts.slice(0,9).map(x=>card(x,lang)).join(''):`<div class="empty"><b>${esc(T.comingSoon)}</b>${esc(T.toolsNow)}</div>`}</div>
-<p style="margin-top:26px"><a class="btn" href="/blog/">${esc(T.allGuides)}</a></p></div></section>
+<section class="block latestwrap" style="padding-top:0"><div class="wrap"><div class="sechead"><div><h2 class="sec">Latest Blog Posts</h2><p class="sub">${esc(T.latestSub)}</p></div><a class="btn ghost" href="/blog/">${esc(T.allGuides)} →</a></div>
+${posts.length?`<div class="latestgrid"><div class="latestfeat">${card(posts[0],lang)}</div><div class="grid latestcards">${posts.slice(1,7).map(x=>card(x,lang)).join('')}</div></div>`:`<div class="empty"><b>${esc(T.comingSoon)}</b>${esc(T.toolsNow)}</div>`}
+</div></section>
 <section class="block" style="padding-top:0"><div class="wrap"><h2 class="sec">${esc(T.freeTools)}</h2><p class="sub">${esc(T.toolsSub)}</p>
 <div class="grid">${toolsList.map(x=>toolCard(x,lang)).join('')}</div></div></section>`})};
 
@@ -91,7 +91,7 @@ export const guide=(p,user,settings={},extra={})=>{
   ${cats.length?`<div class="sidebox"><h2>${esc(T.categories)}</h2><div class="sidecats">${cats.map(c=>`<a href="/category/${esc(c.slug)}/">${esc(c.name)}${c.n!=null?` <span>${Number(c.n)||0}</span>`:''}</a>`).join('')}</div></div>`:''}
  </aside>`;
  return layout({settings,lang,path:'/'+p.slug+'/',title:p.meta_title||p.title,desc:p.meta_description||p.excerpt,user,canonical:url,image:p.featured_image,type:'article',
- schema:[articleSchema(p),breadcrumbSchema([{name:'Home',url:'/'},{name:'Guides',url:'/blog/'},{name:p.title,url:'/'+p.slug+'/'}]),...(faqs.length?[faqSchema(faqs)]:[])],body:`
+ schema:[webPageSchema({url:'/'+p.slug+'/',name:p.title,desc:p.meta_description||p.excerpt}),articleSchema({...p,cat_name:extra.cat_name||p.cat_name}),breadcrumbSchema([{name:'Home',url:'/'},{name:'Guides',url:'/blog/'},{name:p.title,url:'/'+p.slug+'/'}]),...(faqs.length?[faqSchema(faqs)]:[])],body:`
  <div class="wrap"><nav aria-label="Breadcrumb" class="crumb"><a href="/">${esc(T.home)}</a> &rsaquo; <a href="/blog/">${esc(T.guides)}</a> &rsaquo; ${esc(p.title)}</nav>
  <div class="glayout"><article class="guide"><h1>${esc(p.title)}</h1>
  <div class="byline"><span class="avatar" aria-hidden="true">N</span><span><b>Neio editorial team</b><br>${esc(T.reviewedBy)} · ${esc(T.lastChecked)}: ${esc((p.updated_at||p.published_at||'').slice(0,10))}</span></div>
