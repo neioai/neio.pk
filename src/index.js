@@ -299,6 +299,19 @@ $func$`);
       return json({ok:true,statements:stmts.length,chunks,counts:await tableCounts(db)});
     }catch(e){ return json({ok:false,error:String(e.message||e).slice(0,300)},500); }
   }
+  if(path==='/api/admin/publish-turkey'&&req.method==='POST'){
+    // Turkey visit visa guide publish (19 Dec 2026). Admin session ya x-seed-key lazmi.
+    try{
+      const res=await fetch('https://raw.githubusercontent.com/neioai/neio.pk/main/supabase/turkey-guide.sql');
+      if(!res.ok) return json({ok:false,error:'turkey-guide fetch '+res.status},502);
+      const stmts=splitSql(await res.text()); let batch='',chunks=0;
+      const flush=async()=>{ if(!batch.trim())return; await db.raw('do $neio$ begin\n'+batch+'\nend $neio$'); chunks++; batch=''; };
+      for(const st of stmts){ if(batch.length+st.length>180000) await flush(); batch+=st+';\n'; }
+      await flush();
+      const post=await db.prepare("SELECT id,slug,title,status FROM posts WHERE slug='turkey-visit-visa-guide-for-pakistanis'").first().catch(()=>null);
+      return json({ok:!!post,post,url:'https://neio.pk/turkey-visit-visa-guide-for-pakistanis/',statements:stmts.length,chunks,counts:await tableCounts(db)});
+    }catch(e){ return json({ok:false,error:String(e.message||e).slice(0,300)},500); }
+  }
   // ---- JSON auth (CV Maker + app) ----
   if(path==='/api/auth/me') return json({ok:true,user});
   if(['/api/auth/register','/api/auth/login','/api/auth/logout'].includes(path)&&req.method==='POST'){
