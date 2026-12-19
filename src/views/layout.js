@@ -35,7 +35,7 @@ ${canonical?`<meta property="og:url" content="${esc(canonical)}">`:''}
 <meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(img)}">
 ${lang==='en'?jsonLd(schema):''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>${fontCss}
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=20261219-1">
 ${safeUrl(S.favicon_url)?`<link rel="icon" href="${esc(safeUrl(S.favicon_url))}">`:''}<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -43,7 +43,7 @@ ${safeUrl(S.favicon_url)?`<link rel="icon" href="${esc(safeUrl(S.favicon_url))}"
 ${S.gsc_verification?`<meta name="google-site-verification" content="${esc(S.gsc_verification)}">`:''}
 <style>:root{--navy:${col(S.color_primary,'#0B2A4A')};--emerald:${col(S.color_accent,'#059669')}}</style>
 ${/^G-[A-Z0-9]{4,20}$/i.test(S.ga_id||'')?`<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(S.ga_id)}"><\/script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(S.ga_id)}')<\/script>`:''}
-</head><body><a class="skip" href="#main">${esc(T.skip)}</a>
+</head><body data-authenticated="${user?'1':'0'}"><a class="skip" href="#main">${esc(T.skip)}</a>
 ${S.announcement_on==='1'&&S.announcement_text?`<div style="background:var(--emerald);color:#fff;text-align:center;padding:9px 16px;font-weight:700;font-size:14.5px">${esc(S.announcement_text)}</div>`:''}
 <header class="site"><div class="wrap nav"><a class="logo" href="${p}/">${(safeUrl(S.logo_url)||'/images-webp/neio-logo-transparent-300x107.webp')?`<img src="${esc(safeUrl(S.logo_url)||'/images-webp/neio-logo-transparent-300x107.webp')}" alt="${esc(S.site_title||'Neio.pk')}">`:`${esc((S.site_title||'Neio.pk').replace(/\.pk$/,''))}<span>.pk</span>`}</a>
 <nav><a href="/blog/">${esc(T.guides)}</a><a href="/categories/">${esc(T.categories)}</a><a href="/tools/">${esc(T.freeTools)}</a><a href="/cv-maker/">${esc(T.cvMaker)}</a><a href="/about-neio/">${esc(T.about)}</a></nav>
@@ -58,6 +58,14 @@ ${user?`<details class="umenu"><summary aria-label="Account menu"><span class="u
 <div><b style="color:#fff">${esc(T.freeTools)}</b><p><a href="/cv-maker/">${esc(T.cvMaker)}</a><br><a href="/visa-fee-calculator/">${esc(T.feeCalc)}</a><br><a href="/visa-document-checklist-builder/">${esc(T.docChecklist)}</a><br><a href="/all-tools/">${esc(T.allTools)}</a></p></div>
 <div><b style="color:#fff">${esc(T.company)}</b><p><a href="/about-neio/">${esc(T.about)}</a><br><a href="/contact/">${esc(T.contact)}</a><br><a href="/privacy-policy/">${esc(T.privacy)}</a><br><a href="/disclaimer/">${esc(T.disclaimer)}</a></p></div>
 </div><div class="wrap fbottom"><span>© ${new Date().getFullYear()} Neio.pk — ${esc(T.footerNote)}</span><span>${esc(T.footerConfirm)}</span></div></footer>
+<script>(function(){var rendered=document.body.dataset.authenticated==='1',checking=false,last=0;
+function syncAuth(){var now=Date.now();if(checking||now-last<3000)return;checking=true;last=now;
+fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}})
+.then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&!!d.user!==rendered)location.reload()})
+.catch(function(){}).finally(function(){checking=false})}
+addEventListener('pageshow',function(e){if(e.persisted)location.reload();else syncAuth()});
+addEventListener('focus',syncAuth);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)syncAuth()});})();</script>
 </body></html>`;
  return localizeLinks(doc,lang).replaceAll('__EN__','').replaceAll('__UR__','/ur').replaceAll('__AR__','/ar');
 }

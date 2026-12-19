@@ -136,6 +136,32 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   assert('admin cv wrong user 404',cv404.status===404);
   const cvGuest=await worker.fetch(new Request('https://neio.pk/admin/cvs'),env);
   assert('admin cvs guest blocked',cvGuest.status===302);
+  // Remember me + tab login state + cache policy
+  const loginGuest=await worker.fetch(new Request('https://neio.pk/login'),env);
+  const loginGuestT=await loginGuest.text();
+  assert('login remember me checkbox',loginGuestT.includes('name="remember"')&&loginGuestT.includes('Remember me'));
+  assert('login page no-store',(loginGuest.headers.get('cache-control')||'').includes('no-store'));
+  const loginLogged=await worker.fetch(new Request('https://neio.pk/login',{headers:{cookie}}),env);
+  assert('logged-in /login redirects dashboard/admin',loginLogged.status===302&&['/dashboard','/admin'].includes(loginLogged.headers.get('location')));
+  const homeCache=await worker.fetch(new Request('https://neio.pk/'),env);
+  assert('html private no-cache + vary cookie',(homeCache.headers.get('cache-control')||'').includes('private')
+    &&(homeCache.headers.get('cache-control')||'').includes('no-cache')
+    &&(homeCache.headers.get('vary')||'').includes('Cookie'));
+  const apiCacheR=await worker.fetch(new Request('https://neio.pk/api/posts'),env);
+  assert('api no-store',(apiCacheR.headers.get('cache-control')||'').includes('no-store'));
+  const meCache=await worker.fetch(new Request('https://neio.pk/api/auth/me',{headers:{cookie}}),env);
+  assert('auth me no-store + user',(meCache.headers.get('cache-control')||'').includes('no-store')&&(await meCache.json()).user?.email==='test@example.com');
+  const cssCache=await worker.fetch(new Request('https://neio.pk/style.css?v=20261219-1'),env);
+  assert('static css long immutable',(cssCache.headers.get('cache-control')||'').includes('max-age=31536000')
+    &&(cssCache.headers.get('cache-control')||'').includes('immutable'));
+  const shortLogin=await worker.fetch(new Request('https://neio.pk/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({email:'test@example.com',password:'password123',remember:false})}),env);
+  assert('short session 1 day cookie',(shortLogin.headers.get('set-cookie')||'').includes('Max-Age=86400'));
+  const longLogin=await worker.fetch(new Request('https://neio.pk/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({email:'test@example.com',password:'password123',remember:true})}),env);
+  assert('remember session 30 day cookie',(longLogin.headers.get('set-cookie')||'').includes('Max-Age=2592000'));
+  const sessDays=sql.prepare("SELECT CAST(ROUND(julianday(expires_at)-julianday('now')) AS INTEGER) d FROM sessions ORDER BY rowid DESC LIMIT 2").all().map(x=>x.d);
+  assert('session db expiry 30d + 1d',sessDays.includes(30)&&sessDays.includes(1));
   const cvPage=await (await worker.fetch(new Request('https://neio.pk/cv-maker/'),env)).text();
   assert('new cv blank reset',cvPage.includes('Start a new blank CV?')&&cvPage.includes('New blank CV started'));
   // account delete (db.batch crash fix) — test user abhi admin hai, cookie maujood hai

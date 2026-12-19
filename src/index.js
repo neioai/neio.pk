@@ -30,8 +30,31 @@ const SECURITY_HEADERS={
 function withSecurityHeaders(res,path){
   const h=new Headers(res.headers);
   for(const [k,v] of Object.entries(SECURITY_HEADERS)) if(!h.has(k)) h.set(k,v);
-  if(/^(\/admin|\/dashboard|\/login|\/signup|\/forgot-password|\/reset-password|\/api\/auth|\/api\/tool-data|\/api\/admin)/.test(path)
-     &&!h.has('cache-control')) h.set('cache-control','no-store');
+  // Cache policy (19 Dec 2026): login state har tab mein ek jaisa rahe.
+  // - API + auth/private pages: kabhi store nahi.
+  // - HTML: private + har dafa revalidate (header user ke hisab se badalta hai).
+  // - Static assets (versioned CSS/images/fonts): lamba immutable cache.
+  // - sitemap/robots/llms apni public policy khud set karte hain.
+  const type=(h.get('content-type')||'').toLowerCase();
+  const isApi=path.startsWith('/api/');
+  const isPrivate=/^(\/admin|\/dashboard|\/login|\/signup|\/forgot-password|\/reset-password|\/logout|\/auth\/google)(\/|$)/.test(path);
+  const isStatic=/\.(?:css|js|mjs|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf)$/i.test(path)
+    ||path.startsWith('/images-webp/')||path.startsWith('/media/');
+  const isPublicText=['/sitemap.xml','/robots.txt','/llms.txt','/llms-full.txt'].includes(path);
+  if(isApi||isPrivate||h.has('set-cookie')){
+    h.set('cache-control','private, no-store, max-age=0, must-revalidate');
+    h.set('pragma','no-cache');
+  }else if(isStatic){
+    h.set('cache-control','public, max-age=31536000, immutable');
+  }else if(type.includes('text/html')){
+    h.set('cache-control','private, no-cache, max-age=0, must-revalidate');
+  }else if(!isPublicText&&!h.has('cache-control')){
+    h.set('cache-control','private, no-cache, max-age=0, must-revalidate');
+  }
+  if(isApi||isPrivate||type.includes('text/html')){
+    const vary=new Set((h.get('vary')||'').split(',').map(x=>x.trim()).filter(Boolean));
+    vary.add('Cookie'); h.set('vary',[...vary].join(', '));
+  }
   return new Response(res.body,{status:res.status,statusText:res.statusText,headers:h});
 }
 // Owner email: is email se signup/login ho to role hamesha admin (owner order 19 Dec 2026).
@@ -114,7 +137,7 @@ async function handle(req,env,url){
     }catch(e){ return new Response('Not found',{status:404}); }
   }
   const db=createDb(env); // Supabase Postgres (owner order 19 Dec 2026)
-  if(path==='/style.css') return new Response(CSS,{headers:{'content-type':'text/css','cache-control':'public,max-age=3600,stale-while-revalidate=86400'}});
+  if(path==='/style.css') return new Response(CSS,{headers:{'content-type':'text/css','cache-control':'public,max-age=31536000,immutable'}});
   const publicApi=['/api/posts','/api/categories','/api/search','/sitemap.xml','/llms.txt','/llms-full.txt'].includes(path);
   const user=publicApi?null:await currentUser(db,req).catch(()=>null);
   let settings={};
@@ -347,9 +370,9 @@ $func$`);
       return json({ok:false,message:'Email or password is incorrect.'},401);
     if(vfy.legacy){ const ns=randHex(16); await db.prepare('UPDATE users SET pass_hash=?,salt=? WHERE id=?').bind(await hashPassword(pw,ns),ns,u.id).run().catch(()=>{}); }
     if(roleForEmail(email,env)==='admin'&&u.role!=='admin'){ await db.prepare("UPDATE users SET role='admin' WHERE id=?").bind(u.id).run().catch(()=>{}); u.role='admin'; }
-    await touchLogin(db,u.id); const t=await createSession(db,u.id);
+    await touchLogin(db,u.id); const remember=b.remember===true||b.remember===1||b.remember==='1'||b.remember==='true'; const t=await createSession(db,u.id,remember);
     return new Response(JSON.stringify({ok:true,user:{id:u.id,name:u.name,email:u.email,role:u.role,plan:u.plan||'free'}}),
-      {headers:{'content-type':'application/json','set-cookie':sessionCookie(t)}});
+      {headers:{'content-type':'application/json','set-cookie':sessionCookie(t,remember)}});
     }catch(e){
       console.error('auth error',path,String(e&&e.message||e));
       if(/duplicate|unique/i.test(String(e&&e.message||e)))
@@ -363,7 +386,7 @@ $func$`);
     if(!k) return json({error:'Invalid API key'},401);
     await db.prepare("UPDATE api_keys SET last_used_at=datetime('now') WHERE id=?").bind(k.id).run().catch(()=>{});
   }
-  const apiCache={'cache-control':'public,max-age=300,stale-while-revalidate=3600'};
+  const apiCache={}; // API responses central policy se private/no-store hote hain
   if(path==='/api/search'){const q='%'+likeEscape((url.searchParams.get('q')||'').slice(0,80))+'%';
     const posts=await safeArr(()=>postsWithCat(db,"AND (p.title LIKE ? ESCAPE '\\' OR p.excerpt LIKE ? ESCAPE '\\')",[q,q],20));
     return new Response(JSON.stringify({posts:posts.map(slimPost)}),{headers:{'content-type':'application/json',...apiCache}});}
@@ -413,6 +436,8 @@ $func$`);
   // ---- Auth pages ----
   if(['/signup','/login','/forgot-password','/reset-password'].includes(path)){
     const kind=path.slice(1)==='forgot-password'?'forgot':path.slice(1)==='reset-password'?'reset':path.slice(1);
+    if(req.method==='GET'&&user&&(kind==='login'||kind==='signup'))
+      return redirect(user.role==='admin'?'/admin':'/dashboard');
     if(req.method==='GET') return html(authForm(kind,await csrfToken(req),url.searchParams.get('msg')||'',url.searchParams.get('err')||'',googleButton(env),settings,lang,url.searchParams.get('token')||''));
     const form=await req.formData();
     try{
@@ -443,8 +468,8 @@ $func$`);
         return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'ای میل یا پاس ورڈ غلط ہے۔':lang==='ar'?'البريد الإلكتروني أو كلمة المرور غير صحيحة.':'Email or password is incorrect.',googleButton(env),settings,lang),401);
       if(vfy.legacy){ const ns=randHex(16); await db.prepare('UPDATE users SET pass_hash=?,salt=? WHERE id=?').bind(await hashPassword(pw,ns),ns,u.id).run().catch(()=>{}); }
       if(roleForEmail(email,env)==='admin'&&u.role!=='admin'){ await db.prepare("UPDATE users SET role='admin' WHERE id=?").bind(u.id).run().catch(()=>{}); u.role='admin'; }
-      await touchLogin(db,u.id); const t=await createSession(db,u.id);
-      return redirect(u.role==='admin'?'/admin':'/dashboard',{'set-cookie':sessionCookie(t)});
+      await touchLogin(db,u.id); const remember=form.get('remember')==='1'; const t=await createSession(db,u.id,remember);
+      return redirect(u.role==='admin'?'/admin':'/dashboard',{'set-cookie':sessionCookie(t,remember)});
     }
     if(kind==='forgot'){
       const u=await db.prepare('SELECT id FROM users WHERE email=?').bind(email).first();

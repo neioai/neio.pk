@@ -31,9 +31,15 @@ export async function touchLogin(db,userId){
   // last_login_at column migration ke baad aata hai; na ho to login na ruke.
   try{ await db.prepare("UPDATE users SET last_login_at=datetime('now') WHERE id=?").bind(userId).run(); }catch(e){}
 }
-export async function createSession(db,userId){
+// Remember me: tick = 30 din, untick = 1 din. DB expiry aur cookie Max-Age
+// hamesha ek jitne rakho, warna ek tab purani session par atka reh sakta hai.
+export const SESSION_MAX_AGE_REMEMBER=30*24*60*60;
+export const SESSION_MAX_AGE_SHORT=24*60*60;
+export const sessionMaxAge=remember=>remember?SESSION_MAX_AGE_REMEMBER:SESSION_MAX_AGE_SHORT;
+export async function createSession(db,userId,remember=true){
   const token=randHex(32);
-  await db.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+30 days'))")
+  const days=remember?30:1;
+  await db.prepare(`INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+${days} days'))`)
     .bind(await sha256(token),userId).run();
   return token;
 }
@@ -43,8 +49,8 @@ export async function currentUser(db,req){
   return await db.prepare(`SELECT u.id,u.name,u.email,u.role,u.plan,u.photo_url,u.google_id FROM sessions s JOIN users u ON u.id=s.user_id
     WHERE s.token_hash=? AND s.expires_at>datetime('now')`).bind(await sha256(m[1])).first();
 }
-export const sessionCookie=t=>`neio_session=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`;
-export const clearCookie='neio_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
+export const sessionCookie=(t,remember=true)=>`neio_session=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${sessionMaxAge(remember)}`;
+export const clearCookie='neio_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT';
 export async function csrfToken(req){const m=(req.headers.get('cookie')||'').match(/neio_session=([a-f0-9]{64})/);return sha256('csrf:'+(m?m[1]:'guest'));}
 // Guest CSRF token sab ke liye ek hi hota hai (session nahi), is liye asal hifazat
 // Origin check hai: cross-site POST par browser hamesha Origin bhejta hai.

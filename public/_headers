@@ -1,0 +1,17 @@
+# Static assets Cloudflare se direct serve hote hain (Worker bypass),
+# is liye long cache yahan bhi lazmi hai. CSS URL versioned hai
+# (/style.css?v=...) — CSS badlo to layout.js mein version bump karo.
+/style.css
+  Cache-Control: public, max-age=31536000, immutable
+/images-webp/*
+  Cache-Control: public, max-age=31536000, immutable
+/images/*
+  Cache-Control: public, max-age=31536000, immutable
+/favicon-32.png
+  Cache-Control: public, max-age=31536000, immutable
+/favicon-192.png
+  Cache-Control: public, max-age=31536000, immutable
+/favicon-512.png
+  Cache-Control: public, max-age=31536000, immutable
+/apple-touch-icon.png
+  Cache-Control: public, max-age=31536000, immutable
