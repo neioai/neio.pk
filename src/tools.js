@@ -7,6 +7,7 @@
 // and keeping multiple saved sets need a free account.
 
 import {webAppSchema,breadcrumbSchema,faqSchema,parseFaqs} from './seo.js';
+import {t,toolName} from './i18n.js';
 export const TOOL_META = {
   'visa-document-checklist-builder': {
     name: 'Visa Document Checklist',
@@ -438,17 +439,18 @@ function stripDuplicateH1(html, titles) {
     wanted.includes(normTitle(m)) ? '' : m);
 }
 
-export function toolPage({ slug, page, user, layout, esc, toolConfig } = {}) {
+export function toolPage({ slug, page, user, layout, esc, toolConfig, lang = 'en' } = {}) {
+  const T = t(lang), TT = T.tool;
   const meta = TOOL_META[slug] || { name: (page && page.title) || 'Visa Tool', icon: '🧰', desc: '', advanced: [] };
   const title = (page && page.title) || meta.name;
   const desc = (page && page.meta_description) || meta.desc;
   const enabled = !(toolConfig && (toolConfig.enabled === 0 || toolConfig.enabled === '0' || toolConfig.enabled === false));
 
   const hero = `<section class="neio-tool-hero"><div class="wrap">
-    <div class="neio-tool-crumb"><a href="/">Home</a> &rsaquo; <a href="/tools/">Free Tools</a> &rsaquo; ${esc(meta.name)}</div>
+    <div class="neio-tool-crumb"><a href="/">${esc(T.home)}</a> &rsaquo; <a href="/tools/">${esc(T.freeTools)}</a> &rsaquo; ${esc(toolName(lang,slug,meta.name))}</div>
     <div class="neio-tool-hero-row"><div class="neio-tool-ic" aria-hidden="true">${meta.icon}</div>
     <div><h1>${esc(title)}</h1><p>${esc(desc)}</p>
-    <div class="neio-tool-pills"><span>Free to use</span><span>Official sources linked</span><span>No agents</span><span>${user ? 'Save and restore unlocked' : 'Works without an account'}</span></div>
+    <div class="neio-tool-pills"><span>${esc(TT.freeUse)}</span><span>${esc(TT.officialLinked)}</span><span>${esc(TT.noAgents)}</span><span>${esc(user ? TT.saveUnlocked : TT.worksNoAccount)}</span></div>
     </div></div></div></section>`;
 
   if (!enabled) {
@@ -458,51 +460,44 @@ export function toolPage({ slug, page, user, layout, esc, toolConfig } = {}) {
       body: `<div class="neio-tool-page"><style>${CSS}</style>${hero}
       <div class="neio-tool-main"><div class="wrap"><div class="neio-tool-maint">
         <div class="neio-tool-maint-ic" aria-hidden="true">🛠️</div>
-        <h2>This tool is temporarily unavailable</h2>
-        <p>We are updating this tool right now, so it is paused for a short while. Our other free tools and visa guides are open as usual.</p>
+        <h2>${esc(TT.maintH)}</h2>
+        <p>${esc(TT.maintP)}</p>
         <div class="neio-tool-actions" style="justify-content:center">
-          <a class="neio-tool-btn" href="/tools/">See All Free Tools</a>
-          <a class="neio-tool-btn ghost" href="/blog/">Read Visa Guides</a>
+          <a class="neio-tool-btn" href="/tools/">${esc(TT.seeTools)}</a>
+          <a class="neio-tool-btn ghost" href="/blog/">${esc(TT.readGuides)}</a>
         </div>
       </div></div></div></div>`,
     });
   }
 
   const banner = user
-    ? `<div class="neio-tool-banner member"><span aria-hidden="true">🔓</span><div><b>Assalam-o-Alaikum, ${esc(String(user.name || '').split(' ')[0])}.</b> Save, restore and multiple saved sets are unlocked on your account. Everything you save also appears in your <a href="/dashboard">dashboard</a>.</div></div>`
-    : `<div class="neio-tool-banner guest"><span aria-hidden="true">🔒</span><div><b>Guest mode:</b> this tool is fully usable right now, with nothing held back. A <a href="/signup">free account</a> adds saving your work, restoring it later and keeping multiple saved sets. <a href="/login">Already have an account? Login</a>.</div></div>`;
+    ? `<div class="neio-tool-banner member"><span aria-hidden="true">🔓</span><div>${TT.memberBanner(esc(String(user.name || '').split(' ')[0]))}</div></div>`
+    : `<div class="neio-tool-banner guest"><span aria-hidden="true">🔒</span><div>${TT.guestBanner}</div></div>`;
 
   const savePanel = `<div class="neio-tool-panel" id="neio-tool-save-panel">
-    <h2>💾 Save Your Work</h2>
-    <p>${user
-      ? 'Save this set under a name and restore it here anytime, on any device where you login.'
-      : 'Saving and restoring need a free account. Creating one takes a minute, and the tool above stays free either way.'}</p>
+    <h2>${esc(TT.saveH)}</h2>
+    <p>${esc(user ? TT.saveMember : TT.saveGuest)}</p>
     <ul class="neio-tool-adv">${meta.advanced.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
     <div class="neio-tool-actions">
-      <button type="button" class="neio-tool-btn" data-neio-save>💾 Save</button>
-      <button type="button" class="neio-tool-btn ghost" data-neio-print>🖨️ Print</button>
-      <button type="button" class="neio-tool-btn ghost" data-neio-share>🔗 Share</button>
-      ${user ? '' : '<a class="neio-tool-btn ghost" href="/signup">Create Free Account</a>'}
+      <button type="button" class="neio-tool-btn" data-neio-save>${esc(TT.save)}</button>
+      <button type="button" class="neio-tool-btn ghost" data-neio-print>${esc(TT.print)}</button>
+      <button type="button" class="neio-tool-btn ghost" data-neio-share>${esc(TT.shareBtn)}</button>
+      ${user ? '' : `<a class="neio-tool-btn ghost" href="/signup">${esc(T.freeAccount)}</a>`}
     </div>
   </div>`;
 
   const savedPanel = `<div class="neio-tool-panel" id="neio-tool-saved-panel">
-    <h2>📂 My Saved</h2>
+    <h2>${esc(TT.savedH)}</h2>
     ${user
-      ? `<p>Your saved sets for this tool. Load one to put every field back exactly as you left it.</p>
-         <div id="neio-tool-saved-list"><div class="neio-tool-empty">Loading your saved sets…</div></div>`
-      : `<div class="neio-tool-lock">🔒<br><b>Saved sets live in your free account.</b><br>
-         Login to see, load and delete everything you have saved with this tool.
-         <div class="neio-tool-actions">
-           <a class="neio-tool-btn" href="/signup">Create Free Account</a>
-           <a class="neio-tool-btn ghost" href="/login">Login</a>
-         </div></div>`}
+      ? `<p>${esc(TT.savedMember)}</p>
+         <div id="neio-tool-saved-list"><div class="neio-tool-empty">${esc(TT.loadingSaved)}</div></div>`
+      : `<div class="neio-tool-lock">🔒<br>${TT.savedGuest}<div class="neio-tool-actions"><a class="neio-tool-btn" href="/signup">${esc(T.freeAccount)}</a><a class="neio-tool-btn ghost" href="/login">${esc(T.login)}</a></div></div>`}
   </div>`;
 
   const related = Object.entries(TOOL_META).filter(([s]) => s !== slug);
-  const relatedHtml = `<div class="neio-tool-related"><h2>More Free Visa Tools</h2>
+  const relatedHtml = `<div class="neio-tool-related"><h2>${esc(TT.moreTools)}</h2>
     <div class="neio-tool-related-grid">${related.map(([s, m]) =>
-      `<a class="neio-tool-related-card" href="/${s}/"><span class="neio-tool-related-ic" aria-hidden="true">${m.icon}</span><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></a>`).join('')}
+      `<a class="neio-tool-related-card" href="/${s}/"><span class="neio-tool-related-ic" aria-hidden="true">${m.icon}</span><b>${esc(toolName(lang,s,m.name))}</b><span>${esc(m.desc)}</span></a>`).join('')}
     </div></div>`;
 
   const content = stripDuplicateH1(page && page.content_html, [title, meta.name]);
@@ -522,10 +517,10 @@ export function toolPage({ slug, page, user, layout, esc, toolConfig } = {}) {
       ${relatedHtml}
     </div></div>
     <div class="neio-tool-sticky">
-      <button type="button" class="neio-tool-btn" data-neio-save>💾 Save</button>
-      <button type="button" class="neio-tool-btn ghost" data-neio-saved>📂 Saved</button>
-      <button type="button" class="neio-tool-btn ghost" data-neio-print>🖨️ Print</button>
-      <button type="button" class="neio-tool-btn ghost" data-neio-share>🔗 Share</button>
+      <button type="button" class="neio-tool-btn" data-neio-save>${esc(TT.save)}</button>
+      <button type="button" class="neio-tool-btn ghost" data-neio-saved>${esc(TT.saved)}</button>
+      <button type="button" class="neio-tool-btn ghost" data-neio-print>${esc(TT.print)}</button>
+      <button type="button" class="neio-tool-btn ghost" data-neio-share>${esc(TT.shareBtn)}</button>
     </div>
     <div class="neio-tool-toast" id="neio-tool-toast" role="status" aria-live="polite"></div>
     <script>window.NEIO_USER=${userCfg};window.NEIO_TOOL=${toolCfg};<\/script>

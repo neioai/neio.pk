@@ -24,15 +24,15 @@ export function passwordResetEmail(env, email, token) {
   return sendEmail(env, {
     to: email,
     subject: 'Neio.pk password reset',
-    text: `Assalam o Alaikum,\n\nPassword reset link (1 ghanta valid hai):\n${link}\n\nAgar aap ne ye request nahi ki to is email ko ignore karen.\n\nNeio.pk team`,
+    text: `Hello,\n\nHere is your password reset link (valid for 1 hour):\n${link}\n\nIf you did not request this, please ignore this email.\n\nNeio.pk team`,
   });
 }
 
 export function welcomeEmail(env, email, name) {
   return sendEmail(env, {
     to: email,
-    subject: 'Welcome to Neio.pk — account ready hai',
-    text: `Assalam o Alaikum ${name || ''},\n\nAap ka Neio.pk free account ban gaya hai. Ab saare 22 CV templates, advanced tools aur database save unlock hain:\n${env.SITE_URL || 'https://neio.pk'}/dashboard\n\nNeio.pk team`,
+    subject: 'Welcome to Neio.pk — your account is ready',
+    text: `Hello ${name || ''},\n\nYour free Neio.pk account is ready. All 22 CV templates, advanced tools and database saving are now unlocked:\n${env.SITE_URL || 'https://neio.pk'}/dashboard\n\nNeio.pk team`,
   });
 }
 
@@ -41,6 +41,6 @@ export function adminNewUserEmail(env, email, name) {
   return sendEmail(env, {
     to: env.ADMIN_EMAIL,
     subject: 'Neio.pk new user signup',
-    text: `Naya user signup: ${name || ''} <${email}>`,
+    text: `New user signup: ${name || ''} <${email}>`,
   });
 }

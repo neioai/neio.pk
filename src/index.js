@@ -9,6 +9,7 @@ import {toolPage,TOOL_META} from './tools.js';
 import {createDb} from './supabase.js';
 import {passwordResetEmail,welcomeEmail,adminNewUserEmail} from './email.js';
 import {breadcrumbSchema,itemListSchema,webAppSchema,faqSchema,parseFaqs} from './seo.js';
+import {t,langFromPath} from './i18n.js';
 
 const html=(body,status=200,headers={})=>new Response(body,{status,headers:{'content-type':'text/html;charset=utf-8',...headers}});
 const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json'}});
@@ -49,6 +50,11 @@ const safeArr=async(fn)=>{ try{ const r=await fn(); return Array.isArray(r)?r:[]
 
 export default{async fetch(req,env){
   const url=new URL(req.url); let path=url.pathname;
+  if(url.hostname==='www.neio.pk'||(url.hostname==='neio.paighammarketing.workers.dev'&&!url.pathname.startsWith('/api/'))){
+    url.hostname='neio.pk'; url.protocol='https:';
+    return new Response(null,{status:301,headers:{location:url.toString()}});
+  }
+  const _lp=langFromPath(path); const lang=_lp.lang; path=_lp.path; const T=t(lang);
   // Images: GitHub push binary nahi leta, is liye WebP base64 .txt assets mein hain; yahan decode karke serve.
   if(['/favicon-32.png','/favicon-192.png','/favicon-512.png','/apple-touch-icon.png','/favicon.ico'].includes(path)){
     const name=path==='/favicon.ico'?'favicon-32.png':path.slice(1);
@@ -79,12 +85,38 @@ export default{async fetch(req,env){
   if(path==='/style.css') return new Response(CSS,{headers:{'content-type':'text/css','cache-control':'public,max-age=86400,stale-while-revalidate=604800'}});
   const user=await currentUser(db,req).catch(()=>null);
   let settings={}; try{const sr=await db.prepare('SELECT key,value FROM settings').all(); for(const r of sr.results)settings[r.key]=r.value;}catch(e){}
-  const L=o=>layout({settings,...o});
+  const L=o=>layout({settings,lang,path,...o});
 
 
   // ---- Status + self-seed (no manual SQL paste) ----
   if(path==='/api/admin/status'&&req.method==='GET'){
     return json({ok:true,counts:await tableCounts(db)});
+  }
+  if(path==='/api/admin/debug-auth'&&req.method==='POST'){
+    // Temporary signup debug: asal DB error surface karta hai. Users 0 hon to bina
+    // key, warna x-seed-key lazmi. Test user bana kar delete kar deta hai.
+    const counts=await tableCounts(db);
+    if(counts.users>0&&(req.headers.get('x-seed-key')||'')!==env.SUPABASE_SERVICE_ROLE_KEY)
+      return json({ok:false,error:'Unauthorized'},401);
+    const steps={};
+    try{
+      const cols=await db.prepare("SELECT column_name,data_type FROM information_schema.columns WHERE table_name='users' ORDER BY ordinal_position").all();
+      steps.users_columns=cols.results;
+    }catch(e){ steps.users_columns_error=String(e.message||e); }
+    const email='debug-'+Date.now()+'@neio.pk'; let uid=null;
+    try{
+      const salt=randHex(16);
+      const r=await db.prepare('INSERT INTO users(name,email,pass_hash,salt) VALUES(?,?,?,?)')
+        .bind('Debug User',email,await hashPassword('Debug12345',salt),salt).run();
+      uid=r.meta.last_row_id; steps.insert_user={ok:true,id:uid};
+    }catch(e){ steps.insert_user={ok:false,error:String(e.message||e)}; }
+    if(uid){
+      try{ const tok=await createSession(db,uid); steps.session={ok:true,token_len:tok.length}; }
+      catch(e){ steps.session={ok:false,error:String(e.message||e)}; }
+      try{ await db.prepare('DELETE FROM users WHERE id=?').bind(uid).run(); steps.cleanup='deleted'; }
+      catch(e){ steps.cleanup_error=String(e.message||e); }
+    }
+    return json({ok:!!steps.insert_user?.ok,steps,counts:await tableCounts(db)});
   }
   if(path==='/api/admin/seed'&&req.method==='POST'){
     const given=req.headers.get('x-seed-key')||'';
@@ -147,9 +179,9 @@ export default{async fetch(req,env){
     try{
     if(path==='/api/auth/register'){
       if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||pw.length<8)
-        return json({ok:false,message:'Name, sahi email aur minimum 8 characters password lazmi hai.'},400);
+        return json({ok:false,message:'Name, a valid email and a password of at least 8 characters are required.'},400);
       const exists=await db.prepare('SELECT id FROM users WHERE email=?').bind(email).first().catch(()=>null);
-      if(exists) return json({ok:false,message:'Is email se account pehle se hai, login karen.'},400);
+      if(exists) return json({ok:false,message:'An account with this email already exists. Please login.'},400);
       const salt=randHex(16);
       const r=await db.prepare('INSERT INTO users(name,email,pass_hash,salt) VALUES(?,?,?,?)')
         .bind(name,email,await hashPassword(pw,salt),salt).run();
@@ -160,15 +192,15 @@ export default{async fetch(req,env){
     }
     const u=await db.prepare('SELECT * FROM users WHERE email=?').bind(email).first().catch(()=>null);
     if(!u||await hashPassword(pw,u.salt)!==u.pass_hash)
-      return json({ok:false,message:'Email ya password ghalat hai.'},401);
+      return json({ok:false,message:'Email or password is incorrect.'},401);
     const t=await createSession(db,u.id);
     return new Response(JSON.stringify({ok:true,user:{id:u.id,name:u.name,email:u.email,role:u.role,plan:u.plan||'free'}}),
       {headers:{'content-type':'application/json','set-cookie':sessionCookie(t)}});
     }catch(e){
       console.error('auth error',path,String(e&&e.message||e));
       if(/duplicate|unique/i.test(String(e&&e.message||e)))
-        return json({ok:false,message:'Is email se account pehle se hai, login karen.'},400);
-      return json({ok:false,message:'Server error, thodi der baad dobara try karen.'},500);
+        return json({ok:false,message:'An account with this email already exists. Please login.'},400);
+      return json({ok:false,message:'Server error. Please try again shortly.'},500);
     }
   }
   // ---- API (app + tools) ----
@@ -220,17 +252,18 @@ export default{async fetch(req,env){
   // ---- Auth pages ----
   if(['/signup','/login','/forgot-password','/reset-password'].includes(path)){
     const kind=path.slice(1)==='forgot-password'?'forgot':path.slice(1)==='reset-password'?'reset':path.slice(1);
-    if(req.method==='GET') return html(authForm(kind,await csrfToken(req),url.searchParams.get('msg')||'',url.searchParams.get('err')||'',googleButton(env),settings));
+    if(req.method==='GET') return html(authForm(kind,await csrfToken(req),url.searchParams.get('msg')||'',url.searchParams.get('err')||'',googleButton(env),settings,lang));
     const form=await req.formData();
-    if(!await checkCsrf(req,form)) return html(authForm(kind,await csrfToken(req),'','Security check fail, dobara try karen.'),400);
+    try{
+    if(!await checkCsrf(req,form)) return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'سیکیورٹی جانچ ناکام، دوبارہ کوشش کریں۔':lang==='ar'?'فشل فحص الأمان، حاول مرة أخرى.':'Security check failed. Please try again.',googleButton(env),settings,lang),400);
     const email=String(form.get('email')||'').trim().toLowerCase();
     const pw=String(form.get('password')||'');
     if(kind==='signup'){
       const name=String(form.get('name')||'').trim();
       if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||pw.length<8)
-        return html(authForm(kind,await csrfToken(req),'','Name, sahi email aur minimum 8 characters password lazmi hai.'),400);
+        return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'نام، درست ای میل اور کم از کم 8 حروف کا پاس ورڈ لازمی ہے۔':lang==='ar'?'الاسم وبريد إلكتروني صحيح وكلمة مرور من 8 أحرف على الأقل مطلوبة.':'Name, a valid email and a password of at least 8 characters are required.',googleButton(env),settings,lang),400);
       const exists=await db.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
-      if(exists) return html(authForm(kind,await csrfToken(req),'','Is email se account pehle se hai, login karen.'),400);
+      if(exists) return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'اس ای میل سے اکاؤنٹ پہلے سے موجود ہے، لاگ اِن کریں۔':lang==='ar'?'يوجد حساب بهذا البريد الإلكتروني بالفعل. سجّل الدخول.':'An account with this email already exists. Please login.',googleButton(env),settings,lang),400);
       const salt=randHex(16);
       const r=await db.prepare('INSERT INTO users(name,email,pass_hash,salt) VALUES(?,?,?,?)')
         .bind(name,email,await hashPassword(pw,salt),salt).run();
@@ -241,7 +274,7 @@ export default{async fetch(req,env){
     if(kind==='login'){
       const u=await db.prepare('SELECT * FROM users WHERE email=?').bind(email).first();
       if(!u||await hashPassword(pw,u.salt)!==u.pass_hash)
-        return html(authForm(kind,await csrfToken(req),'','Email ya password ghalat hai.'),401);
+        return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'ای میل یا پاس ورڈ غلط ہے۔':lang==='ar'?'البريد الإلكتروني أو كلمة المرور غير صحيحة.':'Email or password is incorrect.',googleButton(env),settings,lang),401);
       const t=await createSession(db,u.id);
       return redirect(u.role==='admin'?'/admin':'/dashboard',{'set-cookie':sessionCookie(t)});
     }
@@ -253,17 +286,21 @@ export default{async fetch(req,env){
           .bind(await sha256(token),u.id).run();
         await passwordResetEmail(env,email,token).catch(()=>{}); // Resend, link kabhi response mein nahi
       }
-      return redirect('/forgot-password?msg='+encodeURIComponent('Agar is email se account hai to reset link bhej diya gaya hai.'));
+      return redirect('/forgot-password?msg='+encodeURIComponent(lang==='ur'?'اگر اس ای میل سے اکاؤنٹ موجود ہے تو ری سیٹ لنک بھیج دیا گیا ہے۔':lang==='ar'?'إذا كان هناك حساب بهذا البريد الإلكتروني فقد تم إرسال رابط إعادة التعيين.':'If an account exists with this email, a reset link has been sent.'));
     }
     if(kind==='reset'){
       const token=url.searchParams.get('token')||String(form.get('token')||'');
       const row=await db.prepare("SELECT * FROM password_resets WHERE token_hash=? AND used=0 AND expires_at>datetime('now')")
         .bind(await sha256(token)).first();
-      if(!row||pw.length<8) return html(authForm(kind,await csrfToken(req),'','Link expire ho gaya ya password chhota hai.'),400);
+      if(!row||pw.length<8) return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'لنک ختم ہو گیا ہے یا پاس ورڈ چھوٹا ہے۔':lang==='ar'?'انتهت صلاحية الرابط أو كلمة المرور قصيرة.':'The link has expired or the password is too short.',googleButton(env),settings,lang),400);
       const salt=randHex(16);
       await db.prepare('UPDATE users SET pass_hash=?,salt=? WHERE id=?').bind(await hashPassword(pw,salt),salt,row.user_id).run();
       await db.prepare('UPDATE password_resets SET used=1 WHERE token_hash=?').bind(await sha256(token)).run();
-      return redirect('/login?msg='+encodeURIComponent('Password change ho gaya, login karen.'));
+      return redirect('/login?msg='+encodeURIComponent(lang==='ur'?'پاس ورڈ تبدیل ہو گیا، لاگ اِن کریں۔':lang==='ar'?'تم تغيير كلمة المرور، سجّل الدخول.':'Password changed. Please login.'));
+    }
+    }catch(e){
+      console.error('auth form error',kind,String(e&&e.message||e));
+      return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'سرور میں خرابی، کچھ دیر بعد دوبارہ کوشش کریں۔':lang==='ar'?'خطأ في الخادم. حاول مرة أخرى بعد قليل.':'Server error. Please try again shortly.',googleButton(env),settings,lang),500);
     }
   }
   if(path==='/logout'){
@@ -289,31 +326,31 @@ export default{async fetch(req,env){
   if(path==='/' ){
     const posts=await safeArr(()=>postsWithCat(db,'',[],37));
     const cats=await safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC').all()).results);
-    return html(home(posts,cats,user,settings||{},url.searchParams.get('msg')||''));
+    return html(home(posts,cats,user,settings||{},url.searchParams.get('msg')||'',lang));
   }
-  if(path==='/blog'||path==='/blog/') return html(blog(await safeArr(()=>postsWithCat(db)),user,settings||{},'All Visa & Jobs Guides','Free visa and jobs guides for Pakistanis.'));
+  if(path==='/blog'||path==='/blog/') return html(blog(await safeArr(()=>postsWithCat(db)),user,settings||{},lang==='ur'?'تمام ویزا اور نوکریوں کی گائیڈز':lang==='ar'?'كل أدلة التأشيرات والوظائف':'All Visa & Jobs Guides','Free visa and jobs guides for Pakistanis.','https://neio.pk/blog/',lang));
   if(path==='/categories'||path==='/categories/'){
     const cats=await safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id ORDER BY n DESC').all()).results);
-    return html(categoriesPage(cats,user,settings));
+    return html(categoriesPage(cats,user,settings,lang));
   }
   const catM=path.match(/^\/category\/([a-z0-9-]+)\/?$/);
   if(catM){
     const c=await db.prepare('SELECT * FROM categories WHERE slug=?').bind(catM[1]).first();
-    if(!c) return html(L({title:'Not Found | Neio',user,body:'<section class="block"><div class="wrap"><h2 class="sec">Category nahi mili</h2></div></section>'}),404);
+    if(!c) return html(L({title:'Not Found | Neio',user,body:`<section class="block"><div class="wrap"><h2 class="sec">${lang==='ur'?'زمرہ نہیں ملا':lang==='ar'?'التصنيف غير موجود':'Category not found'}</h2></div></section>`}),404);
     const posts=await postsWithCat(db,'AND p.id IN (SELECT post_id FROM post_categories WHERE category_id=?)',[c.id]);
-    return html(blog(posts,user,settings,c.name+' Guides',c.description||('Free '+c.name+' guides for Pakistanis with fees, documents and official sources.'),'https://neio.pk/category/'+c.slug+'/'));
+    return html(blog(posts,user,settings,c.name+' '+T.guidesWord,c.description||('Free '+c.name+' guides for Pakistanis with fees, documents and official sources.'),'https://neio.pk/category/'+c.slug+'/',lang));
   }
-  if(path==='/tools'||path==='/tools/'||path==='/all-tools'||path==='/all-tools/') return html(toolsHub(user,settings));
+  if(path==='/tools'||path==='/tools/'||path==='/all-tools'||path==='/all-tools/') return html(toolsHub(user,settings,lang));
   if(path==='/search'){
     const raw=(url.searchParams.get('q')||'').slice(0,80);
     const q='%'+raw+'%';
     const results=await safeArr(()=>postsWithCat(db,'AND (p.title LIKE ? OR p.excerpt LIKE ?)',[q,q]));
-    return html(blog(results,user,settings||{},raw?('Search: '+raw):'Search Results',results.length?results.length+' guides mili.':'Koi guide nahi mili, doosra word try karen.','https://neio.pk/search'));
+    return html(blog(results,user,settings||{},raw?(T.search+': '+raw):T.search,'','https://neio.pk/search',lang));
   }
   if(path==='/cv-maker'||path==='/cv-maker/'){
     // Guest: 2 templates; login: saare unlock — v4 tool /api/auth/me se check karta hai, save /api/tool-data?tool=cv-maker
     return html(L({title:'CV Maker Pakistan: Free Online CV Builder | Neio',
-      desc:'Free CV maker Pakistan tool. 22 templates, guest 2 free, free account se saare unlock. PDF download.',
+      desc:'Free CV maker Pakistan tool. 22 templates, 2 free for guests, all unlocked with a free account. PDF download.',
       user,canonical:'https://neio.pk/cv-maker/',schema:[webAppSchema({slug:'cv-maker',name:'CV Maker Pakistan',desc:'Free online CV builder with 22 templates and PDF download.'}),breadcrumbSchema([{name:'Home',url:'/'},{name:'Free Tools',url:'/all-tools/'},{name:'CV Maker',url:'/cv-maker/'}])],
       body:`<style>${cvCss}</style><script>window.NEIO_USER=${JSON.stringify(user)};<\/script>${cvBody}`}));
   }
@@ -333,8 +370,8 @@ export default{async fetch(req,env){
   if(path==='/robots.txt'){
     if(settings.indexing_on==='0') return new Response('User-agent: *\nDisallow: /\n',{headers:{'content-type':'text/plain'}});
     const ai=['GPTBot','OAI-SearchBot','ChatGPT-User','ClaudeBot','Claude-Web','anthropic-ai','PerplexityBot','Perplexity-User','Google-Extended','Applebot-Extended','CCBot','Meta-ExternalAgent','Bytespider','Amazonbot','cohere-ai'];
-    const body=['User-agent: *','Allow: /','Disallow: /admin','Disallow: /dashboard','Disallow: /api/','',
-      ...ai.flatMap(b=>['User-agent: '+b,'Allow: /','']),
+    const body=['User-agent: *','Allow: /','Disallow: /admin','Disallow: /dashboard','Disallow: /api/','Disallow: /ur/','Disallow: /ar/','',
+      ...ai.flatMap(b=>['User-agent: '+b,'Allow: /','Disallow: /ur/','Disallow: /ar/','']),
       'Sitemap: https://neio.pk/sitemap.xml',''].join('\n');
     return new Response(body,{headers:{'content-type':'text/plain','cache-control':'public,max-age=86400,stale-while-revalidate=604800'}});
   }
@@ -360,13 +397,13 @@ export default{async fetch(req,env){
       const latest=await safeArr(()=>postsWithCat(db,'',[],6));
       const related=await safeArr(()=>postsWithCat(db,'AND p.id IN (SELECT post_id FROM post_categories WHERE category_id IN (SELECT category_id FROM post_categories WHERE post_id=?)) AND p.id<>?',[p.id,p.id],5));
       const categories=await safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC').all()).results);
-      return html(guide(p,user,settings,{latest,related,categories}));
+      return html(guide(p,user,settings,{latest,related,categories,lang}));
     }
     const pg=await db.prepare("SELECT * FROM pages WHERE slug=? AND COALESCE(status,'publish')='publish'").bind(slug).first();
     if(pg){
       if(TOOL_META[slug]){
         const cfg=await db.prepare('SELECT * FROM tools_config WHERE slug=?').bind(slug).first().catch(()=>null);
-        return html(toolPage({slug,page:pg,user,layout:L,esc,toolConfig:cfg||{enabled:1}}));
+        return html(toolPage({slug,page:pg,user,layout:L,esc,toolConfig:cfg||{enabled:1},lang}));
       }
       const faqs=parseFaqs(pg.faq_json);
       const hasH1=/<h1[\s>]/i.test(pg.content_html||'');
@@ -375,6 +412,6 @@ export default{async fetch(req,env){
         body:`<div class="wrap"><article class="guide">${hasH1?'':`<h1>${esc(pg.title)}</h1>`}${pg.content_html}</article></div>`}));
     }
   }
-  return html(L({title:'Page Not Found | Neio',user,noindex:true,body:`<section class="block"><div class="wrap notfound"><div class="code">4<span>0</span>4</div><h1 class="sec">Page nahi mila</h1><p class="sub">Ye page move ho gaya hai ya link ghalat hai. Guide search karen:</p><form class="searchbar" action="/search"><input name="q" type="search" aria-label="Search guides" placeholder="Search: UK visa, jobs in UAE..."><button class="btn">Search</button></form><p style="margin-top:24px"><a class="btn" href="/blog/">Saari Guides</a> <a class="btn ghost" href="/">Home</a></p></div></section>`}),404);
+  return html(L({title:'Page Not Found | Neio',user,noindex:true,body:`<section class="block"><div class="wrap notfound"><div class="code">4<span>0</span>4</div><h1 class="sec">${esc(T.notFound)}</h1><p class="sub">${esc(T.notFoundText)}</p><form class="searchbar" action="/search"><input name="q" type="search" aria-label="Search guides" placeholder="${esc(T.searchPh2)}"><button class="btn">${esc(T.search)}</button></form><p style="margin-top:24px"><a class="btn" href="/blog/">${esc(T.allGuides)}</a> <a class="btn ghost" href="/">${esc(T.home)}</a></p></div></section>`}),404);
 }};
 import CSS from './views/style.js';

@@ -16,7 +16,7 @@ const G_SVG = `<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true
 export function googleButton(env) {
   if (!env || !env.GOOGLE_CLIENT_ID) return '';
   return `<a href="/auth/google" style="display:flex;align-items:center;justify-content:center;gap:11px;width:100%;box-sizing:border-box;padding:13px 18px;margin:0 0 18px;background:#fff;color:#0B2A4A;border:1.5px solid #d7e0ea;border-radius:12px;font:700 15.5px Inter,system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(11,42,74,.07)">${G_SVG}Continue with Google</a>
-<div style="display:flex;align-items:center;gap:12px;margin:0 0 18px;color:#7d8ea3;font-size:13px"><span style="flex:1;height:1px;background:#e2e9f1"></span>ya email se<span style="flex:1;height:1px;background:#e2e9f1"></span></div>`;
+<div style="display:flex;align-items:center;gap:12px;margin:0 0 18px;color:#7d8ea3;font-size:13px"><span style="flex:1;height:1px;background:#e2e9f1"></span>or with email<span style="flex:1;height:1px;background:#e2e9f1"></span></div>`;
 }
 
 const STATE_COOKIE = 'neio_gstate';
@@ -37,7 +37,7 @@ export async function handleGoogle(req, env, url, helpers) {
   if (path !== '/auth/google' && path !== '/auth/google/callback') return null;
 
   const errTo = msg => redirect('/login?err=' + encodeURIComponent(msg));
-  if (!googleConfigured(env)) return errTo('Google login abhi setup nahi hua.');
+  if (!googleConfigured(env)) return errTo('Google login is not set up yet.');
 
   const base = (env.SITE_URL || url.origin).replace(/\/+$/, '');
   const redirectUri = base + '/auth/google/callback';
@@ -60,13 +60,13 @@ export async function handleGoogle(req, env, url, helpers) {
   const fail = msg => redirectCookies('/login?err=' + encodeURIComponent(msg), [clearStateCookie]);
 
   if (url.searchParams.get('error'))
-    return fail('Google login cancel ho gaya. Dobara try karen ya email se login karen.');
+    return fail('Google login was cancelled. Please try again or log in with email.');
 
   const code = url.searchParams.get('code') || '';
   const state = url.searchParams.get('state') || '';
   const cookieState = ((req.headers.get('cookie') || '').match(new RegExp(STATE_COOKIE + '=([a-f0-9]{64})')) || [])[1] || '';
   if (!code || !state || state !== cookieState)
-    return fail('Google login security check fail ho gaya. Dobara try karen.');
+    return fail('Google login security check failed. Please try again.');
 
   // Code -> access token
   let token;
@@ -85,7 +85,7 @@ export async function handleGoogle(req, env, url, helpers) {
     token = await r.json().catch(() => null);
     if (!r.ok || !token || !token.access_token) throw new Error('token');
   } catch {
-    return fail('Google se rabta nahi ho saka. Thodi dair baad dobara try karen.');
+    return fail('Could not connect to Google. Please try again in a little while.');
   }
 
   // Token -> profile
@@ -97,10 +97,10 @@ export async function handleGoogle(req, env, url, helpers) {
     prof = await r.json().catch(() => null);
     if (!r.ok || !prof || !prof.sub || !prof.email) throw new Error('userinfo');
   } catch {
-    return fail('Google profile nahi mil saka. Dobara try karen.');
+    return fail('Could not load your Google profile. Please try again.');
   }
   if (prof.email_verified === false)
-    return fail('Is Google account ka email verified nahi hai. Pehle Google mein email verify karen.');
+    return fail('This Google account email is not verified. Please verify your email in Google first.');
 
   const googleId = String(prof.sub);
   const email = String(prof.email).trim().toLowerCase();

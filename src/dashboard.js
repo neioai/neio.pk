@@ -110,24 +110,24 @@ export async function handleDashboard(req, env, url, user, helpers) {
   if (path === '/dashboard/delete-save') {
     if (req.method !== 'POST') return redirect('/dashboard');
     const form = await req.formData();
-    if (!await checkCsrf(req, form)) return redirect('/dashboard?err=' + encodeURIComponent('Security check fail, dobara try karen.'));
+    if (!await checkCsrf(req, form)) return redirect('/dashboard?err=' + encodeURIComponent('Security check failed. Please try again.'));
     const id = parseInt(form.get('id'), 10);
     if (id > 0) await db.prepare('DELETE FROM tool_data WHERE id=? AND user_id=?').bind(id, me.id).run();
-    return redirect('/dashboard?msg=' + encodeURIComponent('Saved item delete ho gaya.'));
+    return redirect('/dashboard?msg=' + encodeURIComponent('Saved item deleted.'));
   }
 
   // ---------- POST: account delete ----------
   if (path === '/dashboard/delete-account') {
     if (req.method !== 'POST') return redirect('/dashboard/profile');
     const form = await req.formData();
-    if (!await checkCsrf(req, form)) return redirect('/dashboard/profile?err=' + encodeURIComponent('Security check fail, dobara try karen.'));
+    if (!await checkCsrf(req, form)) return redirect('/dashboard/profile?err=' + encodeURIComponent('Security check failed. Please try again.'));
     const pw = String(form.get('password') || '');
     const typed = String(form.get('confirm_text') || '').trim();
     const pwOk = pw !== '' && me.pass_hash && me.salt && (await hashPassword(pw, me.salt)) === me.pass_hash;
     const googleOk = googleLinked && typed === 'DELETE';
     if (!pwOk && !googleOk)
       return redirect('/dashboard/profile?err=' + encodeURIComponent(
-        googleLinked ? 'Confirm karne ke liye password likhen ya DELETE type karen.' : 'Account delete karne ke liye apna password likhen.'));
+        googleLinked ? 'Enter your password or type DELETE to confirm.' : 'Enter your password to delete your account.'));
     // Cascade par bharosa karne ke bajaye har table se khud delete (FK pragma har jagah on nahi hota)
     await db.batch([
       db.prepare('DELETE FROM sessions WHERE user_id=?').bind(me.id),
@@ -137,26 +137,26 @@ export async function handleDashboard(req, env, url, user, helpers) {
       db.prepare('DELETE FROM tools_usage WHERE user_id=?').bind(me.id),
       db.prepare('DELETE FROM users WHERE id=?').bind(me.id),
     ]);
-    return redirect('/?msg=' + encodeURIComponent('Aapka account delete ho gaya hai. Allah Hafiz!'), { 'set-cookie': clear });
+    return redirect('/?msg=' + encodeURIComponent('Your account has been deleted.'), { 'set-cookie': clear });
   }
 
   // ---------- Profile ----------
   if (path === '/dashboard/profile') {
     if (req.method === 'POST') {
       const form = await req.formData();
-      if (!await checkCsrf(req, form)) return redirect('/dashboard/profile?err=' + encodeURIComponent('Security check fail, dobara try karen.'));
+      if (!await checkCsrf(req, form)) return redirect('/dashboard/profile?err=' + encodeURIComponent('Security check failed. Please try again.'));
       const action = String(form.get('action') || '');
 
       if (action === 'profile') {
         const name = String(form.get('name') || '').trim().slice(0, 60);
         const photo = String(form.get('photo_url') || '').trim().slice(0, 500);
         if (name.length < 2)
-          return redirect('/dashboard/profile?err=' + encodeURIComponent('Name kam az kam 2 characters ka hona chahiye.'));
+          return redirect('/dashboard/profile?err=' + encodeURIComponent('Name must be at least 2 characters.'));
         if (photo && !/^https:\/\/[^\s]+$/.test(photo))
-          return redirect('/dashboard/profile?err=' + encodeURIComponent('Photo link https:// se shuru hona chahiye, ya khali chhor den.'));
+          return redirect('/dashboard/profile?err=' + encodeURIComponent('Photo link must start with https://, or leave it empty.'));
         await db.prepare('UPDATE users SET name=?, photo_url=? WHERE id=?').bind(name, photo, me.id).run()
           .catch(async () => { await db.prepare('UPDATE users SET name=? WHERE id=?').bind(name, me.id).run(); });
-        return redirect('/dashboard/profile?msg=' + encodeURIComponent('Profile update ho gaya.'));
+        return redirect('/dashboard/profile?msg=' + encodeURIComponent('Profile updated.'));
       }
 
       if (action === 'password') {
@@ -164,21 +164,21 @@ export async function handleDashboard(req, env, url, user, helpers) {
         const next = String(form.get('new_password') || '');
         const confirm = String(form.get('confirm_password') || '');
         if (next.length < 8)
-          return redirect('/dashboard/profile?err=' + encodeURIComponent('Naya password minimum 8 characters ka hona chahiye.'));
+          return redirect('/dashboard/profile?err=' + encodeURIComponent('New password must be at least 8 characters.'));
         if (next !== confirm)
-          return redirect('/dashboard/profile?err=' + encodeURIComponent('Naya password dono jagah ek jaisa likhen.'));
+          return redirect('/dashboard/profile?err=' + encodeURIComponent('Enter the same new password in both fields.'));
         // Google linked account: current password optional (Google login hi pehchan hai,
         // aur Google se bane account ka password user ko maloom hi nahi hota).
         // Lekin agar current likha hai to sahi hona lazmi hai.
         // Bina Google wale account par current password lazmi + verify.
         if (!googleLinked || current !== '') {
           if (!me.pass_hash || !me.salt || (await hashPassword(current, me.salt)) !== me.pass_hash)
-            return redirect('/dashboard/profile?err=' + encodeURIComponent('Current password ghalat hai.'));
+            return redirect('/dashboard/profile?err=' + encodeURIComponent('Current password is incorrect.'));
         }
         const salt = randHex(16);
         await db.prepare('UPDATE users SET pass_hash=?, salt=? WHERE id=?')
           .bind(await hashPassword(next, salt), salt, me.id).run();
-        return redirect('/dashboard/profile?msg=' + encodeURIComponent('Password change ho gaya. Ab email + naye password se bhi login kar sakte hain.'));
+        return redirect('/dashboard/profile?msg=' + encodeURIComponent('Password changed. You can now also log in with your email and new password.'));
       }
       return redirect('/dashboard/profile');
     }
@@ -188,53 +188,53 @@ export async function handleDashboard(req, env, url, user, helpers) {
       <p class="nd-sub">${esc(me.email)} · ${isAdmin ? 'Admin' : isPro ? 'Pro Plan' : 'Free Plan'}${me.created_at ? ' · Member since ' + esc(String(me.created_at).slice(0, 10)) : ''}</p>
 
       <div class="nd-card">
-        <h3>Apni Maloomat</h3><p class="hint">Name aur photo dashboard aur tools mein nazar aata hai.</p>
+        <h3>Your Information</h3><p class="hint">Your name and photo appear on the dashboard and in tools.</p>
         <form method="post" action="/dashboard/profile">
           <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="action" value="profile">
           <label class="fl">Full name</label>
           <input type="text" name="name" value="${esc(me.name)}" required maxlength="60">
           <label class="fl">Photo link (https://...)</label>
-          <input type="url" name="photo_url" value="${esc(me.photo_url || '')}" maxlength="500" placeholder="https://example.com/meri-photo.jpg">
+          <input type="url" name="photo_url" value="${esc(me.photo_url || '')}" maxlength="500" placeholder="https://example.com/my-photo.jpg">
           <p style="margin-top:18px"><button class="btn">Save Profile</button></p>
         </form>
       </div>
 
       <div class="nd-card">
         <h3>Google Account</h3>
-        <p class="hint">Google connect ho to ek click mein login ho jata hai, password yaad rakhne ki tension nahi.</p>
+        <p class="hint">Connect Google to log in with one click — no password to remember.</p>
         <div class="nd-g">${googleLinked
-          ? '<span class="ok">✓ Connected</span><span>Is account ke sath Google linked hai (' + esc(me.email) + ').</span>'
+          ? '<span class="ok">✓ Connected</span><span>Google is linked to this account (' + esc(me.email) + ').</span>'
           : '<span class="no">Not connected</span><a class="nd-open" href="/auth/google">Connect Google</a>'}</div>
       </div>
 
       <div class="nd-card">
-        <h3>Password Change Karna</h3>
+        <h3>Change Password</h3>
         <p class="hint">${googleLinked
-          ? 'Google linked hai, is liye current password khali chhor sakte hain. Naya password set karne ke baad email se bhi login ho jayega.'
-          : 'Pehle current password likhen, phir naya password (minimum 8 characters).'}</p>
+          ? 'Google is linked, so you can leave the current password empty. After setting a new password, you can also log in with email.'
+          : 'Enter your current password first, then a new password (minimum 8 characters).'}</p>
         <form method="post" action="/dashboard/profile">
           <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="action" value="password">
           <label class="fl">Current password${googleLinked ? ' (optional)' : ''}</label>
           <input type="password" name="current_password" autocomplete="current-password">
-          <label class="fl">Naya password</label>
+          <label class="fl">New password</label>
           <input type="password" name="new_password" required minlength="8" autocomplete="new-password" placeholder="Minimum 8 characters">
-          <label class="fl">Naya password dobara</label>
+          <label class="fl">Repeat new password</label>
           <input type="password" name="confirm_password" required minlength="8" autocomplete="new-password">
           <p style="margin-top:18px"><button class="btn">Change Password</button></p>
         </form>
       </div>
 
       <div class="nd-card nd-danger">
-        <h3>Account Delete Karna</h3>
-        <p class="hint">Ye action wapas nahi hoga. Aapke saved CV, checklists aur saara tool data hamesha ke liye delete ho jayega.
-        Confirm karne ke liye ${googleLinked ? 'apna password likhen <b>ya</b> neeche DELETE type karen' : 'apna password likhen'}.</p>
+        <h3>Delete Account</h3>
+        <p class="hint">This action cannot be undone. Your saved CVs, checklists and all tool data will be deleted permanently.
+        To confirm, ${googleLinked ? 'enter your password <b>or</b> type DELETE below' : 'enter your password'}.</p>
         <form method="post" action="/dashboard/delete-account"
-              onsubmit="return confirm('Pakka account delete karna hai? Saved data wapas nahi ayega.')">
+              onsubmit="return confirm('Are you sure you want to delete your account? Saved data cannot be recovered.')">
           <input type="hidden" name="_csrf" value="${csrf}">
           <label class="fl">Password</label>
           <input type="password" name="password" autocomplete="current-password">
-          ${googleLinked ? '<label class="fl">Ya DELETE type karen</label><input type="text" name="confirm_text" placeholder="DELETE" autocomplete="off">' : ''}
-          <p style="margin-top:18px"><button class="nd-btn-danger">Mera Account Delete Karen</button></p>
+          ${googleLinked ? '<label class="fl">Or type DELETE</label><input type="text" name="confirm_text" placeholder="DELETE" autocomplete="off">' : ''}
+          <p style="margin-top:18px"><button class="nd-btn-danger">Delete My Account</button></p>
         </form>
       </div>`);
   }
@@ -255,24 +255,24 @@ export async function handleDashboard(req, env, url, user, helpers) {
   const savedSections = orderedSlugs.length ? orderedSlugs.map(slug => `
     <div class="nd-card">
       <h3>${esc(toolName(slug))}</h3>
-      <p class="hint">${byTool[slug].length} saved item${byTool[slug].length === 1 ? '' : 's'} · <a href="/${esc(slug)}/">Tool kholen</a></p>
+      <p class="hint">${byTool[slug].length} saved item${byTool[slug].length === 1 ? '' : 's'} · <a href="/${esc(slug)}/">Open tool</a></p>
       <ul class="nd-saved">${byTool[slug].map(s => `<li>
         <span class="nm">${esc(s.name)}</span>
         <span class="dt">${esc(String(s.updated_at || '').slice(0, 16))}</span>
         <a class="nd-open" href="/${esc(slug)}/">Open</a>
         <form method="post" action="/dashboard/delete-save" style="margin:0"
-              onsubmit="return confirm('Ye saved item delete kar den?')">
+              onsubmit="return confirm('Delete this saved item?')">
           <input type="hidden" name="_csrf" value="${csrf}">
           <input type="hidden" name="id" value="${s.id}">
           <button class="nd-del">Delete</button>
         </form></li>`).join('')}
       </ul>
     </div>`).join('')
-    : `<div class="nd-card"><div class="nd-empty">Abhi kuch save nahi hua. Neeche koi tool kholen, apna kaam banayen aur save karen — yahan nazar ayega.</div></div>`;
+    : `<div class="nd-card"><div class="nd-empty">Nothing saved yet. Open a tool below, create your work and save it — it will appear here.</div></div>`;
 
   return shell('dash', 'My Dashboard | Neio', `
-    <h1 class="nd-h">Assalam-o-Alaikum, ${esc(String(me.name).split(' ')[0])}</h1>
-    <p class="nd-sub">Aapka saved kaam, tools aur account — sab ek jagah.</p>
+    <h1 class="nd-h">Hello, ${esc(String(me.name).split(' ')[0])}</h1>
+    <p class="nd-sub">Your saved work, tools and account — all in one place.</p>
 
     <div class="nd-stats">
       <div class="nd-stat"><b>${saved.length}</b><span><i class="dot"></i>Total saved items</span></div>
@@ -282,13 +282,13 @@ export async function handleDashboard(req, env, url, user, helpers) {
     </div>
 
     ${googleLinked ? '' : `<div class="nd-card"><div class="nd-g">
-      <span><b>Google connect karen</b> — agli dafa ek click mein login.</span>
+      <span><b>Connect Google</b> — log in with one click next time.</span>
       <a class="nd-open" href="/auth/google">Connect Google</a></div></div>`}
 
-    <h2 class="nd-h" style="font-size:22px;margin:8px 0 16px">Mera Saved Kaam</h2>
+    <h2 class="nd-h" style="font-size:22px;margin:8px 0 16px">My Saved Work</h2>
     ${savedSections}
 
-    <h2 class="nd-h" style="font-size:22px;margin:26px 0 16px">Tools — Jaldi Shuru Karen</h2>
+    <h2 class="nd-h" style="font-size:22px;margin:26px 0 16px">Tools — Get Started Quickly</h2>
     <div class="nd-tools">${toolsList.map(t => `
       <div class="nd-tool"><div class="ic">${t.icon}</div><b>${esc(t.name)}</b>
       <p>${esc(t.desc)}${(byTool[t.slug] || []).length ? `<br><b style="color:#059669">${byTool[t.slug].length} saved</b>` : ''}</p>
