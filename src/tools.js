@@ -275,7 +275,7 @@ function primaryButton(){
   }
   return null;
 }
-function restore(data){
+function restore(data,opts){
   var map=(data&&data.fields&&typeof data.fields==='object')?data.fields:(data||{});
   applyFields(map);
   // Tools build their result on a button press, so press it once the inputs
@@ -289,7 +289,7 @@ function restore(data){
     if(cbtn)cbtn.click();
   }
   applyFields(map);
-  if(shell)shell.scrollIntoView({behavior:'smooth',block:'start'});
+  if(shell&&!(opts&&opts.noScroll))shell.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function apiError(res){
   return res.json().catch(function(){return{};}).then(function(b){
@@ -421,6 +421,46 @@ if(shell){
     });
   });
 }
+/* Guest browser auto-save: without login, tool data saves in this browser
+   and restores on refresh / return. Logged-in users keep database saving. */
+var GUEST_KEY='neio_tool_guest_'+slug;
+var guestTimer=null,guestRestoring=false;
+function guestSave(){
+  if(window.NEIO_USER||!shell)return;
+  clearTimeout(guestTimer);
+  guestTimer=setTimeout(function(){
+    try{localStorage.setItem(GUEST_KEY,JSON.stringify(serialize()));}catch(e){}
+  },350);
+}
+function guestRestore(){
+  if(window.NEIO_USER||!shell)return;
+  var raw=null;
+  try{raw=localStorage.getItem(GUEST_KEY);}catch(e){}
+  if(!raw)return;
+  try{
+    var data=JSON.parse(raw);
+    if(data&&data.fields&&Object.keys(data.fields).length){
+      guestRestoring=true;
+      restore(data,{noScroll:true});
+      guestRestoring=false;
+      toast('Welcome back — your work was restored from this browser.');
+    }
+  }catch(e){guestRestoring=false;}
+}
+if(shell){
+  shell.addEventListener('input',function(){if(!guestRestoring)guestSave();});
+  shell.addEventListener('change',function(){if(!guestRestoring)guestSave();});
+  shell.addEventListener('click',function(){if(!guestRestoring)guestSave();});
+}
+document.querySelectorAll('[data-neio-clear-browser]').forEach(function(b){
+  b.addEventListener('click',function(){
+    if(!window.confirm('Clear this tool data saved in this browser?'))return;
+    try{localStorage.removeItem(GUEST_KEY);}catch(e){}
+    toast('Browser data cleared. Reloading a fresh tool…');
+    setTimeout(function(){location.reload();},500);
+  });
+});
+guestRestore();
 refreshSaved();
 })();
 `;
@@ -482,7 +522,7 @@ export function toolPage({ slug, page, user, layout, esc, toolConfig, lang = 'en
       <button type="button" class="neio-tool-btn" data-neio-save>${esc(TT.save)}</button>
       <button type="button" class="neio-tool-btn ghost" data-neio-print>${esc(TT.print)}</button>
       <button type="button" class="neio-tool-btn ghost" data-neio-share>${esc(TT.shareBtn)}</button>
-      ${user ? '' : `<a class="neio-tool-btn ghost" href="/signup">${esc(T.freeAccount)}</a>`}
+      ${user ? '' : `<a class="neio-tool-btn ghost" href="/signup">${esc(T.freeAccount)}</a><button type="button" class="neio-tool-btn ghost" data-neio-clear-browser>Clear browser data</button>`}
     </div>
   </div>`;
 
