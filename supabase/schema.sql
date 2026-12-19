@@ -119,7 +119,11 @@ begin
            when jsonb_typeof(p) = 'boolean' then p::text
            else quote_literal(p #>> '{}') end);
   end loop;
-  if sql_text ~* '^\s*(select|with)\s' or sql_text ~* 'returning\s' then
+  if sql_text ~* '^\s*insert\s' and sql_text ~* 'returning\s' then
+    -- INSERT FROM-subquery mein valid nahi; CTE form lazmi hai.
+    execute 'with _r as (' || sql_text || ') select coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from _r t' into rows;
+    return jsonb_build_object('rows', rows, 'changes', jsonb_array_length(rows));
+  elsif sql_text ~* '^\s*(select|with)\s' then
     execute 'select coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from (' || sql_text || ') t' into rows;
     return jsonb_build_object('rows', rows, 'changes', jsonb_array_length(rows));
   else

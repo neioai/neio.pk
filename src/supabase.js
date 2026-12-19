@@ -23,7 +23,12 @@ export function translateSql(sql) {
 function withReturning(s) {
   const m = s.match(/^INSERT INTO\s+"?(\w+)"?/i);
   if (!m || NO_ID.has(m[1].toLowerCase()) || /RETURNING/i.test(s)) return s;
-  return s + ' RETURNING id';
+  // Postgres: INSERT FROM-subquery mein nahi chal sakta, is liye RPC ka
+  // `SELECT ... FROM (INSERT ... RETURNING id) t` syntax error deta tha
+  // (signup 500 ki asal wajah). CTE form dono taraf valid hai:
+  // RPC use `FROM (WITH _ins AS (INSERT ... RETURNING id) SELECT id FROM _ins) t`
+  // mein wrap karega, jo Postgres accept karta hai.
+  return `WITH _ins AS (${s} RETURNING id) SELECT id FROM _ins`;
 }
 
 export function createDb(env, fetchFn = fetch) {

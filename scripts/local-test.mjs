@@ -18,6 +18,9 @@ globalThis.fetch=async(url,opts={})=>{
     let sql=q.replace(/now\(\) \+ interval '(\d+) (hours|days)'/g,"datetime('now','+$1 $2')")
              .replace(/now\(\)/g,"datetime('now')").replace(/\bILIKE\b/g,'LIKE')
              .replace(/\s+RETURNING id$/i,'');
+    // PG CTE insert form (signup fix): sqlite data-modifying CTE nahi leta, unwrap karo
+    const cte=sql.match(/^WITH _ins AS \(([\s\S]+) RETURNING id\) SELECT id FROM _ins$/i);
+    if(cte) sql=cte[1];
     try{
       if(/^\s*(select|with)/i.test(sql)||/RETURNING/i.test(q)){
         const rows=/^\s*(select|with)/i.test(sql)?sqlPrepareAll(sql,params):null;

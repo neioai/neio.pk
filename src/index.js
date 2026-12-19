@@ -144,6 +144,7 @@ export default{async fetch(req,env){
     }
     const b=await req.json().catch(()=>({}));
     const email=String(b.email||'').trim().toLowerCase(), pw=String(b.password||''), name=String(b.name||'').trim();
+    try{
     if(path==='/api/auth/register'){
       if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||pw.length<8)
         return json({ok:false,message:'Name, sahi email aur minimum 8 characters password lazmi hai.'},400);
@@ -163,6 +164,12 @@ export default{async fetch(req,env){
     const t=await createSession(db,u.id);
     return new Response(JSON.stringify({ok:true,user:{id:u.id,name:u.name,email:u.email,role:u.role,plan:u.plan||'free'}}),
       {headers:{'content-type':'application/json','set-cookie':sessionCookie(t)}});
+    }catch(e){
+      console.error('auth error',path,String(e&&e.message||e));
+      if(/duplicate|unique/i.test(String(e&&e.message||e)))
+        return json({ok:false,message:'Is email se account pehle se hai, login karen.'},400);
+      return json({ok:false,message:'Server error, thodi der baad dobara try karen.'},500);
+    }
   }
   // ---- API (app + tools) ----
   if(path.startsWith('/api/')&&req.headers.get('x-api-key')){
