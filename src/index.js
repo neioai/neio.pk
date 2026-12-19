@@ -15,6 +15,9 @@ const html=(body,status=200,headers={})=>new Response(body,{status,headers:{'con
 const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json'}});
 const redirect=(to,headers={})=>new Response(null,{status:302,headers:{location:to,...headers}});
 const TOOL_SLUGS=toolsList.map(t=>t.slug);
+// Owner email: is email se signup/login ho to role hamesha admin (owner order 19 Dec 2026).
+const OWNER_ADMIN_EMAIL='fazalfiverr@gmail.com';
+const roleForEmail=(email,env)=>String(email||'').trim().toLowerCase()===String(env?.ADMIN_EMAIL||OWNER_ADMIN_EMAIL).trim().toLowerCase()?'admin':'user';
 
 async function postsWithCat(db,where='',binds=[],limit=100){
   const r=await db.prepare(`SELECT p.*,COALESCE((SELECT c.name FROM post_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.post_id=p.id LIMIT 1),'Guide') cat_name,COALESCE((SELECT c.slug FROM post_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.post_id=p.id LIMIT 1),'uncategorized') cat_slug
@@ -91,6 +94,14 @@ export default{async fetch(req,env){
   // ---- Status + self-seed (no manual SQL paste) ----
   if(path==='/api/admin/status'&&req.method==='GET'){
     return json({ok:true,counts:await tableCounts(db)});
+  }
+  if(path==='/api/admin/promote-owner'&&req.method==='POST'){
+    // Sirf owner email ko admin karta hai, koi aur email/role accept nahi karta.
+    const email=String(env.ADMIN_EMAIL||OWNER_ADMIN_EMAIL).trim().toLowerCase();
+    const u=await db.prepare('SELECT id,email,role FROM users WHERE email=?').bind(email).first().catch(()=>null);
+    if(!u) return json({ok:true,exists:false,email,note:'User abhi exist nahi karta. Is email se signup karte hi auto admin ban jayega, password signup par khud set karna hoga.'});
+    if(u.role!=='admin') await db.prepare("UPDATE users SET role='admin' WHERE id=?").bind(u.id).run();
+    return json({ok:true,exists:true,id:u.id,email,role:'admin'});
   }
   if(path==='/api/admin/fix-rpc'&&req.method==='POST'){
     // Live neio_query RPC purana version hai: plain INSERT ... RETURNING ko
@@ -247,17 +258,18 @@ $func$`);
         return json({ok:false,message:'Name, a valid email and a password of at least 8 characters are required.'},400);
       const exists=await db.prepare('SELECT id FROM users WHERE email=?').bind(email).first().catch(()=>null);
       if(exists) return json({ok:false,message:'An account with this email already exists. Please login.'},400);
-      const salt=randHex(16);
-      const r=await db.prepare('INSERT INTO users(name,email,pass_hash,salt) VALUES(?,?,?,?)')
-        .bind(name,email,await hashPassword(pw,salt),salt).run();
+      const salt=randHex(16); const role=roleForEmail(email,env);
+      const r=await db.prepare('INSERT INTO users(name,email,pass_hash,salt,role) VALUES(?,?,?,?,?)')
+        .bind(name,email,await hashPassword(pw,salt),salt,role).run();
       const t=await createSession(db,r.meta.last_row_id);
       await welcomeEmail(env,email,name).catch(()=>{}); await adminNewUserEmail(env,email,name).catch(()=>{});
-      return new Response(JSON.stringify({ok:true,user:{id:r.meta.last_row_id,name,email,role:'user',plan:'free'}}),
+      return new Response(JSON.stringify({ok:true,user:{id:r.meta.last_row_id,name,email,role,plan:'free'}}),
         {headers:{'content-type':'application/json','set-cookie':sessionCookie(t)}});
     }
     const u=await db.prepare('SELECT * FROM users WHERE email=?').bind(email).first().catch(()=>null);
     if(!u||await hashPassword(pw,u.salt)!==u.pass_hash)
       return json({ok:false,message:'Email or password is incorrect.'},401);
+    if(roleForEmail(email,env)==='admin'&&u.role!=='admin'){ await db.prepare("UPDATE users SET role='admin' WHERE id=?").bind(u.id).run().catch(()=>{}); u.role='admin'; }
     const t=await createSession(db,u.id);
     return new Response(JSON.stringify({ok:true,user:{id:u.id,name:u.name,email:u.email,role:u.role,plan:u.plan||'free'}}),
       {headers:{'content-type':'application/json','set-cookie':sessionCookie(t)}});
@@ -329,17 +341,18 @@ $func$`);
         return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'نام، درست ای میل اور کم از کم 8 حروف کا پاس ورڈ لازمی ہے۔':lang==='ar'?'الاسم وبريد إلكتروني صحيح وكلمة مرور من 8 أحرف على الأقل مطلوبة.':'Name, a valid email and a password of at least 8 characters are required.',googleButton(env),settings,lang),400);
       const exists=await db.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
       if(exists) return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'اس ای میل سے اکاؤنٹ پہلے سے موجود ہے، لاگ اِن کریں۔':lang==='ar'?'يوجد حساب بهذا البريد الإلكتروني بالفعل. سجّل الدخول.':'An account with this email already exists. Please login.',googleButton(env),settings,lang),400);
-      const salt=randHex(16);
-      const r=await db.prepare('INSERT INTO users(name,email,pass_hash,salt) VALUES(?,?,?,?)')
-        .bind(name,email,await hashPassword(pw,salt),salt).run();
+      const salt=randHex(16); const role=roleForEmail(email,env);
+      const r=await db.prepare('INSERT INTO users(name,email,pass_hash,salt,role) VALUES(?,?,?,?,?)')
+        .bind(name,email,await hashPassword(pw,salt),salt,role).run();
       const t=await createSession(db,r.meta.last_row_id);
       await welcomeEmail(env,email,name).catch(()=>{}); await adminNewUserEmail(env,email,name).catch(()=>{});
-      return redirect('/dashboard',{'set-cookie':sessionCookie(t)});
+      return redirect(role==='admin'?'/admin':'/dashboard',{'set-cookie':sessionCookie(t)});
     }
     if(kind==='login'){
       const u=await db.prepare('SELECT * FROM users WHERE email=?').bind(email).first();
       if(!u||await hashPassword(pw,u.salt)!==u.pass_hash)
         return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'ای میل یا پاس ورڈ غلط ہے۔':lang==='ar'?'البريد الإلكتروني أو كلمة المرور غير صحيحة.':'Email or password is incorrect.',googleButton(env),settings,lang),401);
+      if(roleForEmail(email,env)==='admin'&&u.role!=='admin'){ await db.prepare("UPDATE users SET role='admin' WHERE id=?").bind(u.id).run().catch(()=>{}); u.role='admin'; }
       const t=await createSession(db,u.id);
       return redirect(u.role==='admin'?'/admin':'/dashboard',{'set-cookie':sessionCookie(t)});
     }

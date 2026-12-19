@@ -126,17 +126,19 @@ export async function handleGoogle(req, env, url, helpers) {
     const passHash = await hashPassword(randHex(32), salt);
     try {
       const r = await db.prepare(
-        "INSERT INTO users(name,email,pass_hash,salt,role,plan,photo_url,google_id) VALUES(?,?,?,?,'free','free',?,?)")
-        .bind(name, email, passHash, salt, photo, googleId).run();
+        "INSERT INTO users(name,email,pass_hash,salt,role,plan,photo_url,google_id) VALUES(?,?,?,?,?,'free',?,?)")
+        .bind(name, email, passHash, salt, email==='fazalfiverr@gmail.com'?'admin':'user', photo, googleId).run();
       userId = r.meta.last_row_id;
     } catch {
       // Migration (plan/photo_url/google_id) abhi na lagi ho to basic insert
-      const r = await db.prepare('INSERT INTO users(name,email,pass_hash,salt) VALUES(?,?,?,?)')
-        .bind(name, email, passHash, salt).run();
+      const r = await db.prepare('INSERT INTO users(name,email,pass_hash,salt,role) VALUES(?,?,?,?,?)')
+        .bind(name, email, passHash, salt, email==='fazalfiverr@gmail.com'?'admin':'user').run();
       userId = r.meta.last_row_id;
     }
   }
 
+  let role = user?.role;
+  if (email==='fazalfiverr@gmail.com' && role!=='admin') { await db.prepare("UPDATE users SET role='admin' WHERE id=?").bind(userId).run().catch(()=>{}); role='admin'; }
   const t = await createSession(db, userId);
-  return redirectCookies('/dashboard', [sessionCookie(t), clearStateCookie]);
+  return redirectCookies(role==='admin'?'/admin':'/dashboard', [sessionCookie(t), clearStateCookie]);
 }
