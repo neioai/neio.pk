@@ -27,6 +27,10 @@ export async function verifyPassword(pw,salt,expected){
   if(timingSafeEqual(await hashPassword(pw,salt,LEGACY_ITERATIONS),expected)) return {ok:true,legacy:true};
   return {ok:false,legacy:false};
 }
+export async function touchLogin(db,userId){
+  // last_login_at column migration ke baad aata hai; na ho to login na ruke.
+  try{ await db.prepare("UPDATE users SET last_login_at=datetime('now') WHERE id=?").bind(userId).run(); }catch(e){}
+}
 export async function createSession(db,userId){
   const token=randHex(32);
   await db.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+30 days'))")

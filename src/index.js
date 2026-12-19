@@ -1,7 +1,7 @@
 import {layout,esc} from './views/layout.js';
 import {home,blog,guide,toolsHub,toolsList,authForm,categoriesPage,sanitizeContent} from './views/pages.js';
 import {cvCss,cvBody,cvSeoCss,cvSeoHtml,cvFaqs} from './views/cv-body.js';
-import {hashPassword,verifyPassword,randHex,sha256,createSession,currentUser,sessionCookie,clearCookie,csrfToken,checkCsrf,originOk,rateLimit,rateLimitKey,timingSafeEqual} from './lib/auth.js';
+import {hashPassword,verifyPassword,randHex,sha256,createSession,touchLogin,currentUser,sessionCookie,clearCookie,csrfToken,checkCsrf,originOk,rateLimit,rateLimitKey,timingSafeEqual} from './lib/auth.js';
 import {handleAdmin} from './admin.js';
 import {handleGoogle,googleButton} from './google.js';
 import {handleDashboard} from './dashboard.js';
@@ -217,6 +217,8 @@ $func$`);
       await db.raw('revoke all on function public.neio_query(text, jsonb) from public, anon, authenticated');
       await db.raw('grant execute on function public.neio_query(text, jsonb) to service_role');
       steps.grants={ok:true};
+      await db.raw('alter table public.users add column if not exists last_login_at timestamptz');
+      steps.last_login_migration={ok:true};
     }catch(e){ steps.replace_function={ok:false,error:String(e.message||e)}; }
     if(steps.replace_function.ok){
       // Proof: asal INSERT ... RETURNING id chala kar test user delete kar do.
@@ -321,7 +323,7 @@ $func$`);
       const salt=randHex(16); const role=roleForEmail(email,env);
       const r=await db.prepare('INSERT INTO users(name,email,pass_hash,salt,role) VALUES(?,?,?,?,?)')
         .bind(name,email,await hashPassword(pw,salt),salt,role).run();
-      const t=await createSession(db,r.meta.last_row_id);
+      await touchLogin(db,r.meta.last_row_id); const t=await createSession(db,r.meta.last_row_id);
       await welcomeEmail(env,email,name).catch(()=>{}); await adminNewUserEmail(env,email,name).catch(()=>{});
       return new Response(JSON.stringify({ok:true,user:{id:r.meta.last_row_id,name,email,role,plan:'free'}}),
         {headers:{'content-type':'application/json','set-cookie':sessionCookie(t)}});
@@ -332,7 +334,7 @@ $func$`);
       return json({ok:false,message:'Email or password is incorrect.'},401);
     if(vfy.legacy){ const ns=randHex(16); await db.prepare('UPDATE users SET pass_hash=?,salt=? WHERE id=?').bind(await hashPassword(pw,ns),ns,u.id).run().catch(()=>{}); }
     if(roleForEmail(email,env)==='admin'&&u.role!=='admin'){ await db.prepare("UPDATE users SET role='admin' WHERE id=?").bind(u.id).run().catch(()=>{}); u.role='admin'; }
-    const t=await createSession(db,u.id);
+    await touchLogin(db,u.id); const t=await createSession(db,u.id);
     return new Response(JSON.stringify({ok:true,user:{id:u.id,name:u.name,email:u.email,role:u.role,plan:u.plan||'free'}}),
       {headers:{'content-type':'application/json','set-cookie':sessionCookie(t)}});
     }catch(e){
@@ -394,7 +396,7 @@ $func$`);
     return json({note:'Use /api/tool-data?tool=cv-maker'});
   }
 
-  if(path.startsWith('/auth/google')) return handleGoogle(req,env,url,{redirect,sha256,randHex,hashPassword,createSession,sessionCookie,esc,layout:L});
+  if(path.startsWith('/auth/google')) return handleGoogle(req,env,url,{redirect,sha256,randHex,hashPassword,createSession,touchLogin,sessionCookie,esc,layout:L});
   // ---- Auth pages ----
   if(['/signup','/login','/forgot-password','/reset-password'].includes(path)){
     const kind=path.slice(1)==='forgot-password'?'forgot':path.slice(1)==='reset-password'?'reset':path.slice(1);
@@ -417,7 +419,7 @@ $func$`);
       const salt=randHex(16); const role=roleForEmail(email,env);
       const r=await db.prepare('INSERT INTO users(name,email,pass_hash,salt,role) VALUES(?,?,?,?,?)')
         .bind(name,email,await hashPassword(pw,salt),salt,role).run();
-      const t=await createSession(db,r.meta.last_row_id);
+      await touchLogin(db,r.meta.last_row_id); const t=await createSession(db,r.meta.last_row_id);
       await welcomeEmail(env,email,name).catch(()=>{}); await adminNewUserEmail(env,email,name).catch(()=>{});
       return redirect(role==='admin'?'/admin':'/dashboard',{'set-cookie':sessionCookie(t)});
     }
@@ -428,7 +430,7 @@ $func$`);
         return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'ای میل یا پاس ورڈ غلط ہے۔':lang==='ar'?'البريد الإلكتروني أو كلمة المرور غير صحيحة.':'Email or password is incorrect.',googleButton(env),settings,lang),401);
       if(vfy.legacy){ const ns=randHex(16); await db.prepare('UPDATE users SET pass_hash=?,salt=? WHERE id=?').bind(await hashPassword(pw,ns),ns,u.id).run().catch(()=>{}); }
       if(roleForEmail(email,env)==='admin'&&u.role!=='admin'){ await db.prepare("UPDATE users SET role='admin' WHERE id=?").bind(u.id).run().catch(()=>{}); u.role='admin'; }
-      const t=await createSession(db,u.id);
+      await touchLogin(db,u.id); const t=await createSession(db,u.id);
       return redirect(u.role==='admin'?'/admin':'/dashboard',{'set-cookie':sessionCookie(t)});
     }
     if(kind==='forgot'){
@@ -438,7 +440,7 @@ $func$`);
         const token=randHex(32);
         await db.prepare("INSERT INTO password_resets(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+1 hour'))")
           .bind(await sha256(token),u.id).run();
-        await passwordResetEmail(env,email,token).catch(()=>{}); // Resend, link kabhi response mein nahi
+        const sentReset=await passwordResetEmail(env,email,token).catch(e=>({ok:false,error:String(e&&e.message||e)})); if(!sentReset.ok) console.error('password reset email not sent:',sentReset.error||sentReset.status||'unknown'); // link kabhi response mein nahi
       }
       return redirect('/forgot-password?msg='+encodeURIComponent(lang==='ur'?'اگر اس ای میل سے اکاؤنٹ موجود ہے تو ری سیٹ لنک بھیج دیا گیا ہے۔':lang==='ar'?'إذا كان هناك حساب بهذا البريد الإلكتروني فقد تم إرسال رابط إعادة التعيين.':'If an account exists with this email, a reset link has been sent.'));
     }

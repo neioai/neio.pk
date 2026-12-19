@@ -32,7 +32,7 @@ function redirectCookies(to, cookies) {
 
 // helpers = {redirect, sha256, randHex, hashPassword, createSession, sessionCookie, esc, layout}
 export async function handleGoogle(req, env, url, helpers) {
-  const { redirect, randHex, hashPassword, createSession, sessionCookie } = helpers;
+  const { redirect, randHex, hashPassword, createSession, touchLogin, sessionCookie } = helpers;
   const path = url.pathname;
   if (path !== '/auth/google' && path !== '/auth/google/callback') return null;
 
@@ -139,6 +139,6 @@ export async function handleGoogle(req, env, url, helpers) {
 
   let role = user?.role;
   if (email===String(env.ADMIN_EMAIL||'fazalfiverr@gmail.com').trim().toLowerCase() && role!=='admin') { await db.prepare("UPDATE users SET role='admin' WHERE id=?").bind(userId).run().catch(()=>{}); role='admin'; }
-  const t = await createSession(db, userId);
+  if (touchLogin) await touchLogin(db, userId); const t = await createSession(db, userId);
   return redirectCookies(role==='admin'?'/admin':'/dashboard', [sessionCookie(t), clearStateCookie]);
 }

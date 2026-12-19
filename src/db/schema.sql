@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS users(
  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
  pass_hash TEXT NOT NULL, salt TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'user', plan TEXT NOT NULL DEFAULT 'free',
  photo_url TEXT DEFAULT '', google_id TEXT DEFAULT '',
- created_at TEXT NOT NULL DEFAULT (datetime('now')));
+ created_at TEXT NOT NULL DEFAULT (datetime('now')), last_login_at TEXT);
 CREATE TABLE IF NOT EXISTS sessions(
  token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  expires_at TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')));

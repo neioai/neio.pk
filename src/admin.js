@@ -1,4 +1,5 @@
 import {createDb} from './supabase.js';
+import {emailHealth, testEmail, passwordResetEmail} from './email.js';
 // Neio.pk Admin Panel module.
 // Parent integration: import {handleAdmin} from './admin.js';
 //   const r = await handleAdmin(req, env, url, user, helpers);
@@ -81,6 +82,14 @@ table.adm-table td{padding:10px 14px;border-bottom:1px solid #dce8df;vertical-al
 .adm-health .h b{display:block;font-size:26px;color:#0B2A4A}
 .adm-health .h span{color:#5b6b78;font-weight:700;font-size:13.5px}
 .adm-health .h.warn b{color:#b45309}.adm-health .h.good b{color:#047857}
+.adm-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.adm-kv .kv{border:1px solid #dce8df;border-radius:14px;padding:14px;background:#fbfdfc}
+.adm-kv .kv span{display:block;color:#5b6b78;font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+.adm-kv .kv b{color:#0B2A4A;font-size:16px;word-break:break-word}
+.adm-ava{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#059669,#0B2A4A);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;vertical-align:middle}
+.adm-ava img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+.adm-danger{border:1.5px solid #f3d2d2;background:#fdf7f7}
+.adm-ok-dot{color:#047857;font-weight:900}.adm-bad-dot{color:#b91c1c;font-weight:900}
 @media(max-width:900px){.adm{grid-template-columns:1fr}.adm-side{position:static}.adm-side nav{display:flex;flex-wrap:wrap;gap:4px}.adm-side a{min-height:44px}.adm-tablewrap{border-radius:12px}table.adm-table{min-width:560px}.adm-stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.adm-two{grid-template-columns:1fr}}
 </style>`;
 
@@ -178,6 +187,22 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
         : '<p class="adm-muted">No data yet.</p>';
     };
     const healthCard = (n, label) => `<div class="h ${Number(n) > 0 ? 'warn' : 'good'}"><b>${esc(n ?? 0)}</b><span>${label}</span></div>`;
+    const extra = await safeFirst(`SELECT
+      (SELECT COUNT(*) FROM users WHERE created_at > datetime('now','-7 days')) users7,
+      (SELECT COUNT(*) FROM users WHERE created_at > datetime('now','-30 days')) users30,
+      (SELECT COUNT(*) FROM sessions WHERE expires_at > datetime('now')) active_sessions,
+      (SELECT COUNT(*) FROM tool_data WHERE tool='cv-maker') cv_saves,
+      (SELECT COUNT(*) FROM users WHERE plan='free') free_users`,
+      [], { users7: 0, users30: 0, active_sessions: 0, cv_saves: 0, free_users: 0 });
+    const recentSaves = await safeAll(`SELECT td.tool,td.name,td.updated_at,u.name user_name,u.email user_email
+      FROM tool_data td JOIN users u ON u.id=td.user_id ORDER BY td.updated_at DESC LIMIT 6`);
+    const signupRows = await safeAll("SELECT created_at FROM users WHERE created_at > datetime('now','-7 days')");
+    const dayBuckets = [...Array(7)].map((_, i) => {
+      const d = new Date(Date.now() - (6 - i) * 864e5);
+      const key = d.toISOString().slice(0, 10);
+      return { label: d.toLocaleDateString('en-GB', { weekday: 'short' }), n: signupRows.filter(r => String(r.created_at || '').slice(0, 10) === key).length };
+    });
+    const eh = emailHealth(env);
     const recent = await safeAll('SELECT id,slug,title,status,published_at,updated_at FROM posts ORDER BY COALESCE(updated_at,published_at) DESC LIMIT 5');
     const stat = (n, label) => `<div class="adm-stat"><b>${esc(n ?? 0)}</b><span>${label}</span></div>`;
     return shell('Dashboard', '/admin', `
@@ -186,7 +211,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
       <div class="adm-stats">
         ${stat(c.pub, 'Published Guides')}${stat(c.draft, 'Draft Guides')}${stat(c.pages, 'Pages')}
         ${stat(c.users, 'Total Users')}${stat(pro.n, 'Pro Users')}${stat(c.saves, 'Tool Saves')}
-        ${stat(c.cats, 'Categories')}${stat(mediaN.n, 'Media Files')}
+        ${stat(c.cats, 'Categories')}${stat(mediaN.n, 'Media Files')}${stat(extra.users7, 'New Users (7 days)')}${stat(extra.users30, 'New Users (30 days)')}${stat(extra.active_sessions, 'Active Sessions')}${stat(extra.cv_saves, 'Saved CVs')}
       </div>
       <div class="adm-quick">
         <a class="btn adm-btn-small" href="/admin/posts/new">+ New Guide</a>
@@ -210,6 +235,24 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
         </div>
         <p style="margin-top:14px"><a href="/admin/seo">SEO settings →</a> · <a href="/sitemap.xml" target="_blank" rel="noopener">Sitemap ↗</a> · <a href="/llms.txt" target="_blank" rel="noopener">llms.txt ↗</a> · <a href="/robots.txt" target="_blank" rel="noopener">robots.txt ↗</a></p>
       </div>
+      <div class="adm-two">
+        <div class="adm-box"><h3>📈 Signups — Last 7 Days</h3>${barChart(dayBuckets, r => r.label)}
+          <p class="adm-muted">Free users: ${esc(extra.free_users)} · Pro users: ${esc(pro.n)}</p></div>
+        <div class="adm-box"><h3>✉️ Email Health (Password Reset)</h3>
+          <p>${eh.resendKeySet ? '<span class="adm-ok-dot">● Resend API key is set</span>' : '<span class="adm-bad-dot">● Resend API key is NOT set — reset emails cannot go out</span>'}</p>
+          <p class="adm-muted">From: ${esc(eh.from)}<br>Site URL: ${esc(eh.siteUrl)}${eh.adminEmail ? `<br>Admin email: ${esc(eh.adminEmail)}` : '<br>ADMIN_EMAIL is not set (new-user notices off)'}</p>
+          <form method="post" action="/admin/email-test">${csrfField}<button class="btn adm-btn-small">Send Test Email to Me</button></form>
+          <p class="adm-muted">Test goes to your admin email (${esc(user.email)}). If it fails, the exact Resend error will show here.</p></div>
+      </div>
+      <div class="adm-box"><h3>🧰 Recent Tool Saves</h3>
+        ${recentSaves.length ? recentSaves.map(r => `<p>• <b>${esc(r.name || 'Saved')}</b> <span class="adm-muted">${esc((toolsList.find(t => t.slug === r.tool) || {}).name || r.tool)} · ${esc(r.user_name)} (${esc(r.user_email)}) · ${esc(String(r.updated_at || '').slice(0, 16))}</span></p>`).join('') : '<p class="adm-muted">No tool saves yet.</p>'}
+      </div>
+      <div class="adm-box"><h3>🩺 System Health</h3><div class="adm-kv">
+        <div class="kv"><span>Database (Supabase)</span><b>${env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY ? 'Connected' : 'Not configured'}</b></div>
+        <div class="kv"><span>Email (Resend)</span><b>${eh.resendKeySet ? 'Key set' : 'Key missing'}</b></div>
+        <div class="kv"><span>Google Login</span><b>${env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? 'Configured' : 'Not configured'}</b></div>
+        <div class="kv"><span>Media Upload (R2)</span><b>${env.MEDIA ? 'On' : 'Off — add by URL'}</b></div>
+      </div></div>
       <div class="adm-cards">
         <div class="adm-card"><h3>📝 New Guide</h3><p>Write and publish a visa or jobs guide.</p><a class="btn adm-btn-small" href="/admin/posts/new">Create Guide</a></div>
         <div class="adm-card"><h3>🖼️ Media</h3><p>Upload images or add them by URL.</p><a class="btn ghost adm-btn-small" href="/admin/media">Open Media</a></div>
@@ -220,7 +263,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
       </div>
       <div class="adm-two">
         <div class="adm-box"><h3>Recent Signups</h3>
-          ${signups.length ? signups.map(u => `<p>• <b>${esc(u.name)}</b> <span class="adm-muted">${esc(u.email)} · ${esc(String(u.created_at || '').slice(0, 10))}</span></p>`).join('') : '<p class="adm-muted">No users yet.</p>'}
+          ${signups.length ? signups.map(u => `<p>• <a href="/admin/users/${u.id}"><b>${esc(u.name)}</b></a> <span class="adm-muted">${esc(u.email)} · ${esc(String(u.created_at || '').slice(0, 10))}</span></p>`).join('') : '<p class="adm-muted">No users yet.</p>'}
           <p><a href="/admin/users">All users →</a></p></div>
         <div class="adm-box"><h3>Recent Guides</h3>
           ${recent.length ? recent.map(p => `<p>• <a href="/admin/posts/${p.id}/edit">${esc(p.title)}</a> <span class="adm-badge ${p.status === 'publish' ? '' : 'draft'}">${esc(p.status)}</span></p>`).join('') : '<p class="adm-muted">No guides yet.</p>'}
@@ -640,18 +683,38 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
     return redirect('/admin/media?msg=' + encodeURIComponent('Media deleted.'));
   }
 
+  // ================= Email test =================
+  if (path === '/admin/email-test' && isPost) {
+    const r = await testEmail(env, user.email).catch(e => ({ ok: false, error: String(e?.message || e) }));
+    if (r.ok) return redirect('/admin?msg=' + encodeURIComponent(`Test email sent to ${user.email}. Check inbox and spam folder.`));
+    return redirect('/admin?err=' + encodeURIComponent(`Email test failed: ${r.error || ('Resend HTTP ' + r.status)}. Fix this and password reset emails will work.`));
+  }
+
   // ================= Users =================
+  const userCounts = async id => safeFirst(`SELECT
+    (SELECT COUNT(*) FROM tool_data WHERE user_id=? AND tool='cv-maker') cv_saves,
+    (SELECT COUNT(*) FROM tool_data WHERE user_id=?) tool_saves,
+    (SELECT COUNT(*) FROM sessions WHERE user_id=? AND expires_at > datetime('now')) active_sessions`,
+    [id, id, id], { cv_saves: 0, tool_saves: 0, active_sessions: 0 });
+  const fmtDate = v => v ? String(v).slice(0, 16).replace('T', ' ') : '—';
+  const initials = name => String(name || 'N').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'N';
+
   if (path === '/admin/users' && !isPost) {
     const q = (url.searchParams.get('q') || '').slice(0, 80);
     const like = '%' + q + '%';
     const uplan = url.searchParams.get('plan') || '';
     const urole = url.searchParams.get('role') || '';
-    const users = await safeAll(`SELECT * FROM users WHERE (?='' OR name LIKE ? OR email LIKE ?) AND (?='' OR plan=?) AND (?='' OR role=?) ORDER BY id DESC LIMIT 200`, [q, like, like, uplan, uplan, urole, urole]);
+    const users = await safeAll(`SELECT u.*,
+      (SELECT COUNT(*) FROM tool_data td WHERE td.user_id=u.id AND td.tool='cv-maker') cv_saves,
+      (SELECT COUNT(*) FROM tool_data td WHERE td.user_id=u.id) tool_saves
+      FROM users u WHERE (?='' OR u.name LIKE ? OR u.email LIKE ?) AND (?='' OR u.plan=?) AND (?='' OR u.role=?) ORDER BY u.id DESC LIMIT 200`,
+      [q, like, like, uplan, uplan, urole, urole]);
     const total = await safeFirst('SELECT COUNT(*) n FROM users', [], { n: 0 });
     const pro = await safeFirst("SELECT COUNT(*) n FROM users WHERE plan='pro'", [], { n: 0 });
     const admins = await safeFirst("SELECT COUNT(*) n FROM users WHERE role='admin'", [], { n: 0 });
+    const new7 = await safeFirst("SELECT COUNT(*) n FROM users WHERE created_at > datetime('now','-7 days')", [], { n: 0 });
     return shell('Users', '/admin/users', `
-      <h2>Users</h2><p class="adm-sub">Total ${esc(total.n)} · Pro ${esc(pro.n)} · Admins ${esc(admins.n)} — change the role/plan in each row and press Save.</p>
+      <h2>Users</h2><p class="adm-sub">Total ${esc(total.n)} · Pro ${esc(pro.n)} · Admins ${esc(admins.n)} · New this week ${esc(new7.n)} — click a name or View for full information and editing.</p>
       <form class="adm-row" method="get" action="/admin/users">
         <div class="grow"><label class="fl">Search</label><input type="search" name="q" value="${esc(q)}" placeholder="Name or email..."></div>
         <div><label class="fl">Plan</label><select name="plan">
@@ -664,14 +727,16 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
           <option value="admin" ${urole === 'admin' ? 'selected' : ''}>Admin</option></select></div>
         <button class="btn">Filter</button>
       </form>
-      <div class="adm-tablewrap"><table class="adm-table"><tr><th>User</th><th>Joined</th><th>Role</th><th>Plan</th><th>Actions</th></tr>
+      <div class="adm-tablewrap"><table class="adm-table"><tr><th>User</th><th>Joined</th><th>Last Login</th><th>Saved CVs</th><th>Tool Saves</th><th>Role / Plan</th><th>Actions</th></tr>
       ${users.map(u => {
         const role = u.role === 'admin' ? 'admin' : 'user';
         const plan = u.plan === 'pro' ? 'pro' : 'free';
         return `<tr><td>${u.photo_url ? `<img src="${esc(u.photo_url)}" alt="" style="width:34px;height:34px;border-radius:50%;vertical-align:middle;margin-right:8px">` : ''}
-          <b>${esc(u.name)}</b>${u.id === user.id ? ' <span class="adm-badge">You</span>' : ''}<br><span class="adm-muted">${esc(u.email)}</span></td>
+          <a href="/admin/users/${u.id}"><b>${esc(u.name)}</b></a>${u.id === user.id ? ' <span class="adm-badge">You</span>' : ''}${u.google_id ? ' <span class="adm-badge">Google</span>' : ''}<br><span class="adm-muted">${esc(u.email)}</span></td>
           <td>${esc(String(u.created_at || '').slice(0, 10))}</td>
-          <td colspan="2"><form class="adm-inline" method="post" action="/admin/users/${u.id}/save">${csrfField}
+          <td>${esc(u.last_login_at ? String(u.last_login_at).slice(0, 16).replace('T', ' ') : 'Never / not recorded')}</td>
+          <td><b>${esc(u.cv_saves ?? 0)}</b></td><td>${esc(u.tool_saves ?? 0)}</td>
+          <td><form class="adm-inline" method="post" action="/admin/users/${u.id}/save">${csrfField}
             <select name="role" style="width:auto;display:inline-block">
               <option value="user" ${role === 'user' ? 'selected' : ''}>User</option>
               <option value="admin" ${role === 'admin' ? 'selected' : ''}>Admin</option></select>
@@ -680,18 +745,119 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
               <option value="pro" ${plan === 'pro' ? 'selected' : ''}>Pro</option></select>
             ${plan === 'pro' ? '<span class="adm-badge pro">PRO</span>' : ''}
             <button class="btn adm-btn-small">Save</button></form></td>
-          <td>${u.id === user.id ? '<span class="adm-muted">You cannot delete your own account</span>' : deleteForm(`/admin/users/${u.id}/delete`)}</td></tr>`;
-      }).join('') || '<tr><td colspan="5">No users found.</td></tr>'}
+          <td><a class="btn ghost adm-btn-small" href="/admin/users/${u.id}">View</a>
+          ${u.id === user.id ? '' : deleteForm(`/admin/users/${u.id}/delete`)}</td></tr>`;
+      }).join('') || '<tr><td colspan="7">No users found.</td></tr>'}
       </table></div>`);
+  }
+
+  // ---- User detail / edit ----
+  m = path.match(/^\/admin\/users\/(\d+)$/);
+  if (m && !isPost) {
+    const u = await safeFirst('SELECT * FROM users WHERE id=?', [+m[1]]);
+    if (!u) return shell('User Not Found', '/admin/users', '<h2>User not found</h2><p class="adm-sub"><a href="/admin/users">Back to users</a></p>', 404);
+    const counts = await userCounts(u.id);
+    const breakdown = await safeAll('SELECT tool,COUNT(*) n,MAX(updated_at) last_at FROM tool_data WHERE user_id=? GROUP BY tool ORDER BY n DESC', [u.id]);
+    const recentItems = await safeAll('SELECT tool,name,updated_at FROM tool_data WHERE user_id=? ORDER BY updated_at DESC LIMIT 10', [u.id]);
+    const role = u.role === 'admin' ? 'admin' : 'user';
+    const plan = u.plan === 'pro' ? 'pro' : 'free';
+    return shell('User: ' + u.name, '/admin/users', `
+      <p><a href="/admin/users">← All Users</a></p>
+      <h2><span class="adm-ava">${u.photo_url ? `<img src="${esc(u.photo_url)}" alt="">` : esc(initials(u.name))}</span>
+      ${esc(u.name)} ${u.id === user.id ? '<span class="adm-badge">You</span>' : ''}
+      ${plan === 'pro' ? '<span class="adm-badge pro">PRO</span>' : '<span class="adm-badge">FREE</span>'}
+      ${role === 'admin' ? '<span class="adm-badge draft">ADMIN</span>' : ''}</h2>
+      <p class="adm-sub">${esc(u.email)}</p>
+      <div class="adm-box"><h3>Full Information</h3><div class="adm-kv">
+        <div class="kv"><span>User ID</span><b>#${esc(u.id)}</b></div>
+        <div class="kv"><span>Signup Date</span><b>${esc(fmtDate(u.created_at))}</b></div>
+        <div class="kv"><span>Last Login</span><b>${esc(u.last_login_at ? fmtDate(u.last_login_at) : 'Never / not recorded yet')}</b></div>
+        <div class="kv"><span>Login Method</span><b>${u.google_id ? 'Google + Email' : 'Email + Password'}</b></div>
+        <div class="kv"><span>Saved CVs</span><b>${esc(counts.cv_saves)}</b></div>
+        <div class="kv"><span>Total Tool Saves</span><b>${esc(counts.tool_saves)}</b></div>
+        <div class="kv"><span>Active Sessions</span><b>${esc(counts.active_sessions)}</b></div>
+        <div class="kv"><span>Plan / Role</span><b>${esc(plan)} / ${esc(role)}</b></div>
+      </div></div>
+      <div class="adm-two">
+        <div class="adm-box"><h3>Saves by Tool</h3>
+          ${breakdown.length ? breakdown.map(r => `<p>• <b>${esc((toolsList.find(t => t.slug === r.tool) || {}).name || r.tool)}</b> — ${esc(r.n)} saved <span class="adm-muted">(last ${esc(fmtDate(r.last_at))})</span></p>`).join('') : '<p class="adm-muted">Nothing saved yet.</p>'}</div>
+        <div class="adm-box"><h3>Recent Saved Items</h3>
+          ${recentItems.length ? recentItems.map(r => `<p>• <b>${esc(r.name || 'Saved')}</b> <span class="adm-muted">${esc((toolsList.find(t => t.slug === r.tool) || {}).name || r.tool)} · ${esc(fmtDate(r.updated_at))}</span></p>`).join('') : '<p class="adm-muted">No saved items.</p>'}
+          <p class="adm-muted">Only names and dates are shown here, never the user's private CV data.</p></div>
+      </div>
+      <form method="post" action="/admin/users/${u.id}/save">${csrfField}
+      <div class="adm-box"><h3>Edit User</h3>
+        <label class="fl">Name *</label><input type="text" name="name" value="${esc(u.name)}" required maxlength="60">
+        <label class="fl">Email *</label><input type="email" name="email" value="${esc(u.email)}" required maxlength="254">
+        <label class="fl">Photo URL</label><input type="url" name="photo_url" value="${esc(u.photo_url || '')}" maxlength="500" placeholder="https://...">
+        <div class="adm-two">
+          <div><label class="fl">Role</label><select name="role">
+            <option value="user" ${role === 'user' ? 'selected' : ''}>User</option>
+            <option value="admin" ${role === 'admin' ? 'selected' : ''}>Admin</option></select></div>
+          <div><label class="fl">Plan</label><select name="plan">
+            <option value="free" ${plan === 'free' ? 'selected' : ''}>Free</option>
+            <option value="pro" ${plan === 'pro' ? 'selected' : ''}>Pro</option></select></div>
+        </div>
+        <p style="margin-top:16px"><button class="btn">Save Changes</button></p>
+      </div></form>
+      <div class="adm-box"><h3>Account Actions</h3>
+        <div class="adm-quick" style="margin:0">
+          <form class="adm-inline" method="post" action="/admin/users/${u.id}/send-reset">${csrfField}
+            <button class="btn ghost adm-btn-small">✉️ Send Password Reset Email</button></form>
+          <form class="adm-inline" method="post" action="/admin/users/${u.id}/logout-all" onsubmit="return confirm('Log this user out from all devices?')">${csrfField}
+            <button class="btn ghost adm-btn-small">🚪 Logout All Devices</button></form>
+        </div>
+        <p class="adm-muted">Reset email goes to ${esc(u.email)} and the link stays valid for 1 hour.</p>
+      </div>
+      ${u.id === user.id ? '<div class="adm-box"><h3>Danger Zone</h3><p class="adm-muted">You cannot delete your own admin account.</p></div>'
+        : `<div class="adm-box adm-danger"><h3>Danger Zone</h3>
+          <p class="adm-muted">Deleting removes the account, sessions and all saved CVs/tools permanently.</p>
+          ${deleteForm(`/admin/users/${u.id}/delete`, 'Delete This User')}</div>`}`);
+  }
+  m = path.match(/^\/admin\/users\/(\d+)\/send-reset$/);
+  if (m && isPost) {
+    const u = await safeFirst('SELECT id,email FROM users WHERE id=?', [+m[1]]);
+    if (!u) return redirect('/admin/users?err=' + encodeURIComponent('User not found.'));
+    await db.prepare('DELETE FROM password_resets WHERE user_id=?').bind(u.id).run().catch(() => {});
+    const token = randHex(32);
+    await db.prepare("INSERT INTO password_resets(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+1 hour'))")
+      .bind(await sha256(token), u.id).run();
+    const sent = await passwordResetEmail(env, u.email, token).catch(e => ({ ok: false, error: String(e?.message || e) }));
+    if (sent.ok) return redirect(`/admin/users/${u.id}?msg=` + encodeURIComponent(`Password reset email sent to ${u.email}.`));
+    return redirect(`/admin/users/${u.id}?err=` + encodeURIComponent(`Reset email could not be sent: ${sent.error || ('Resend HTTP ' + sent.status)}`));
+  }
+  m = path.match(/^\/admin\/users\/(\d+)\/logout-all$/);
+  if (m && isPost) {
+    await db.prepare('DELETE FROM sessions WHERE user_id=?').bind(+m[1]).run().catch(() => {});
+    return redirect(`/admin/users/${+m[1]}?msg=` + encodeURIComponent('User logged out from all devices.'));
   }
   m = path.match(/^\/admin\/users\/(\d+)\/save$/);
   if (m && isPost) {
     const id = +m[1];
+    const existing = await safeFirst('SELECT * FROM users WHERE id=?', [id]);
+    if (!existing) return redirect('/admin/users?err=' + encodeURIComponent('User not found.'));
     let role = field(form, 'role') === 'admin' ? 'admin' : 'user';
     const plan = field(form, 'plan') === 'pro' ? 'pro' : 'free';
     if (id === user.id) role = 'admin'; // apna admin access galti se khatam na ho
-    await db.prepare('UPDATE users SET role=?,plan=? WHERE id=?').bind(role, plan, id).run();
-    return redirect('/admin/users?msg=' + encodeURIComponent('User updated.'));
+    const name = field(form, 'name').slice(0, 60) || existing.name;
+    const email = (field(form, 'email') || existing.email).toLowerCase().slice(0, 254);
+    const photo = field(form, 'photo_url').slice(0, 500);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+      return redirect(`/admin/users/${id}?err=` + encodeURIComponent('Enter a valid email address.'));
+    if (photo && !/^https:\/\/[^\s]+$/.test(photo))
+      return redirect(`/admin/users/${id}?err=` + encodeURIComponent('Photo URL must start with https://'));
+    const clash = await safeFirst('SELECT id FROM users WHERE email=? AND id<>?', [email, id]);
+    if (clash) return redirect(`/admin/users/${id}?err=` + encodeURIComponent('Another account already uses this email.'));
+    try {
+      await db.prepare('UPDATE users SET name=?,email=?,photo_url=?,role=?,plan=? WHERE id=?')
+        .bind(name, email, photo, role, plan, id).run();
+    } catch {
+      // photo_url column migration na lagi ho to basic update
+      await db.prepare('UPDATE users SET name=?,email=?,role=?,plan=? WHERE id=?')
+        .bind(name, email, role, plan, id).run();
+    }
+    const back = form.get('name') ? `/admin/users/${id}` : '/admin/users';
+    return redirect(back + '?msg=' + encodeURIComponent('User updated.'));
   }
   m = path.match(/^\/admin\/users\/(\d+)\/delete$/);
   if (m && isPost) {

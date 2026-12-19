@@ -10,7 +10,7 @@ create table if not exists public.users(
   pass_hash text not null, salt text not null,
   role text not null default 'user', plan text not null default 'free',
   photo_url text default '', google_id text default '',
-  created_at timestamptz not null default now());
+  created_at timestamptz not null default now(), last_login_at timestamptz);
 create table if not exists public.sessions(
   token_hash text primary key,
   user_id bigint not null references public.users(id) on delete cascade,
@@ -97,6 +97,8 @@ insert into public.tools_config(slug,enabled,guest_limit) values
  ('visa-fee-calculator',1,'Guest basic'),('visa-refusal-self-audit',1,'Guest basic'),
  ('visa-timeline-planner',1,'Guest basic'),('cover-letter-outline-builder',1,'Guest basic')
 on conflict (slug) do nothing;
+
+alter table public.users add column if not exists last_login_at timestamptz;
 
 -- Worker query RPC. Params quote_literal()-escaped hain, raw concat kabhi nahi.
 -- Substitution SINGLE PASS hai original SQL par: pehle wala regexp_replace loop

@@ -15,7 +15,7 @@ const realFetch=globalThis.fetch;
 globalThis.fetch=async(url,opts={})=>{
   if(String(url).includes('/rest/v1/rpc/neio_query')){
     const {q,params}=JSON.parse(opts.body);
-    let sql=q.replace(/now\(\) \+ interval '(\d+) (hours|days)'/g,"datetime('now','+$1 $2')")
+    let sql=q.replace(/now\(\) ([+-]) interval '(\d+) (hours|days)'/g,"datetime('now','$1$2 $3')")
              .replace(/now\(\)/g,"datetime('now')").replace(/\bILIKE\b/g,'LIKE')
              .replace(/string_agg\(([^,()]+),\s*('[^']*')\)/gi,'GROUP_CONCAT($1,$2)')
              .replace(/\s+RETURNING id$/i,'');
@@ -95,6 +95,23 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   const cf=new FormData();cf.set('_csrf',csrfC);cf.set('name','Test');cf.set('email','t@example.com');cf.set('message','Hello this is a test message');
   const cr=await worker.fetch(new Request('https://neio.pk/contact/',{method:'POST',body:cf}),env);
   assert('contact submit redirects msg',cr.status===302&&(cr.headers.get('location')||'').includes('msg='));
+  const adm=await (await worker.fetch(new Request('https://neio.pk/admin',{headers:{cookie}}),env)).text();
+  assert('overview email health + system health',adm.includes('Email Health')&&adm.includes('System Health')&&adm.includes('Signups'));
+  const ul=await (await worker.fetch(new Request('https://neio.pk/admin/users',{headers:{cookie}}),env)).text();
+  assert('users list counts + last login',ul.includes('Saved CVs')&&ul.includes('Last Login'));
+  const uid=sql.prepare("SELECT id FROM users WHERE email='test@example.com'").get().id;
+  const ud=await (await worker.fetch(new Request('https://neio.pk/admin/users/'+uid,{headers:{cookie}}),env)).text();
+  assert('user detail full info + edit',ud.includes('Full Information')&&ud.includes('Edit User')&&ud.includes('Signup Date'));
+  const csrfU=ud.match(/name="_csrf" value="([a-f0-9]+)"/)[1];
+  const uf=new FormData();uf.set('_csrf',csrfU);uf.set('name','Test User Edited');uf.set('email','test@example.com');uf.set('photo_url','');uf.set('role','admin');uf.set('plan','pro');
+  const ur=await worker.fetch(new Request('https://neio.pk/admin/users/'+uid+'/save',{method:'POST',headers:{cookie},body:uf}),env);
+  assert('user edit saves',ur.status===302&&sql.prepare('SELECT name FROM users WHERE id=?').get(uid).name==='Test User Edited');
+  const ef=new FormData();ef.set('_csrf',csrfU);
+  const er=await worker.fetch(new Request('https://neio.pk/admin/email-test',{method:'POST',headers:{cookie},body:ef}),env);
+  assert('email test sends (mock)',er.status===302&&(er.headers.get('location')||'').includes('msg='));
+  const rf=new FormData();rf.set('_csrf',csrfU);
+  const rr=await worker.fetch(new Request('https://neio.pk/admin/users/'+uid+'/send-reset',{method:'POST',headers:{cookie},body:rf}),env);
+  assert('admin send reset email',rr.status===302&&(rr.headers.get('location')||'').includes('msg='));
   // account delete (db.batch crash fix) — test user abhi admin hai, cookie maujood hai
   const prof=await (await worker.fetch(new Request('https://neio.pk/dashboard/profile',{headers:{cookie}}),env)).text();
   const csrfD=prof.match(/name="_csrf" value="([a-f0-9]+)"/)[1];

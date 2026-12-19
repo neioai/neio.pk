@@ -8,8 +8,8 @@ const NO_ID = new Set(['sessions', 'password_resets', 'settings', 'tools_config'
 
 export function translateSql(sql) {
   let s = String(sql).trim().replace(/;+\s*$/, '');
-  s = s.replace(/datetime\('now','\+(\d+) (hour|hours|day|days)'\)/g,
-    (_, n, u) => `now() + interval '${n} ${u.startsWith('hour') ? 'hours' : 'days'}'`);
+  s = s.replace(/datetime\('now','([+-])(\d+) (hour|hours|day|days)'\)/g,
+    (_, sign, n, u) => `now() ${sign} interval '${n} ${u.startsWith('hour') ? 'hours' : 'days'}'`);
   s = s.replace(/datetime\('now'\)/g, 'now()');
   s = s.replace(/\bLIKE\b/g, 'ILIKE'); // SQLite LIKE is case-insensitive (ASCII), Postgres ILIKE matches
   // SQLite GROUP_CONCAT(x,', ') Postgres mein nahi hota — string_agg equivalent hai.
