@@ -3,12 +3,12 @@ import {articleSchema,breadcrumbSchema,faqSchema,parseFaqs,itemListSchema,webApp
 export const home=(posts=[],cats=[],user,settings={},msg='')=>{posts=Array.isArray(posts)?posts:[];cats=Array.isArray(cats)?cats:[];settings=settings||{};return layout({settings,title:'Free Visa Guides Pakistan | Neio',desc:'Complete free visa guides and jobs guides for Pakistanis with tables and official sources. UK, Schengen, USA, Canada, UAE, Saudi and more.',user,canonical:'https://neio.pk/',schema:[itemListSchema('Latest Visa and Jobs Guides',posts.slice(0,9).map(p=>({name:p.title,url:'/'+p.slug+'/'})))],body:`
 ${msg?`<div class="ok" style="margin:18px auto;max-width:760px">${esc(msg)}</div>`:''}<div class="hero"><div class="wrap"><h1>Free Visa Guides for Pakistanis</h1>
 <p>Complete guides for the UK, Schengen, USA, Canada, Australia, UAE and Saudi — with tables, fees and official sources. 100% free, no agents.</p>
-<form class="searchbar" action="/search"><input name="q" placeholder="Search: UK visa, jobs in UAE, CV maker..."><button class="btn">Search</button></form>
+<form class="searchbar" action="/search"><input name="q" type="search" aria-label="Search guides" placeholder="Search: UK visa, jobs in UAE, CV maker..."><button class="btn">Search</button></form>
 <div class="pills"><span>Official sources</span><span>Always free</span><span>No agents</span><span>${posts.length}+ guides</span></div></div></div>
 <section class="block"><div class="wrap"><h2 class="sec">Categories</h2><p class="sub">Apni manzil chunen, guide parhen, sahi tayyari karen.</p>
-<div class="grid">${cats.length?cats.map(c=>`<div class="card"><div class="pad"><h3><a href="/category/${c.slug}/">${esc(c.name)}</a></h3><p>${c.n} guides</p></div></div>`).join(''):'<p class="sub">Categories jald aa rahi hain.</p>'}</div></div></section>
+<div class="grid">${cats.length?cats.map(c=>`<div class="card catcard"><div class="pad"><h3><a href="/category/${c.slug}/">${esc(c.name)}</a></h3><span class="count">${c.n} guides</span></div></div>`).join(''):'<div class="empty"><b>Categories jald aa rahi hain</b>Tools abhi use karen.</div>'}</div></div></section>
 <section class="block" style="padding-top:0"><div class="wrap"><h2 class="sec">Latest Guides</h2><p class="sub">Newest visa and jobs guides for Pakistanis.</p>
-<div class="grid">${posts.length?posts.slice(0,9).map(card).join(''):'<p class="sub">Guides jald aa rahi hain. Tools abhi use karen.</p>'}</div>
+<div class="grid">${posts.length?posts.slice(0,9).map(card).join(''):'<div class="empty"><b>Guides jald aa rahi hain</b>Tools abhi use karen.</div>'}</div>
 <p style="margin-top:26px"><a class="btn" href="/blog/">All Guides Dekhen</a></p></div></section>
 <section class="block" style="padding-top:0"><div class="wrap"><h2 class="sec">Free Tools</h2><p class="sub">CV banayen, fees check karen, documents tayyar karen — sab free.</p>
 <div class="grid">${toolsList.map(t=>toolCard(t)).join('')}</div></div></section>`})};
@@ -24,11 +24,11 @@ export const toolCard=t=>`<div class="card"><div class="tool-ic">${t.icon}</div>
 
 export const blog=(posts=[],user,settings={},title='All Visa & Jobs Guides',desc='',canonical='https://neio.pk/blog/')=>{posts=Array.isArray(posts)?posts:[];settings=settings||{};return layout({title:title+' | Neio',desc:desc||'Free visa guides and jobs guides for Pakistanis, with fees, documents and official sources.',user,settings,canonical,schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:title,url:canonical}]),itemListSchema(title,posts.map(p=>({name:p.title,url:'/'+p.slug+'/'})))],body:`
 <section class="block"><div class="wrap"><h1 class="sec">${esc(title)}</h1><p class="sub">${posts.length} guides — free, official sources ke sath.</p>
-<div class="grid">${posts.length?posts.map(card).join(''):'<p class="sub">Guides jald aa rahi hain.</p>'}</div></div></section>`})};
+<div class="grid">${posts.length?posts.map(card).join(''):'<div class="empty"><b>Koi guide nahi mili</b>Search badal kar try karen, ya <a href="/blog/">saari guides dekhen</a>.</div>'}</div></div></section>`})};
 
 export const guide=(p,user,settings={})=>{const faqs=parseFaqs(p.faq_json);return layout({settings,title:p.meta_title||p.title,desc:p.meta_description||p.excerpt,user,canonical:'https://neio.pk/'+p.slug+'/',image:p.featured_image,type:'article',
 schema:[articleSchema(p),breadcrumbSchema([{name:'Home',url:'/'},{name:'Guides',url:'/blog/'},{name:p.title,url:'/'+p.slug+'/'}]),...(faqs.length?[faqSchema(faqs)]:[])],body:`
-<div class="wrap"><nav aria-label="Breadcrumb" style="padding:16px 0 0;font-size:14px"><a href="/">Home</a> &rsaquo; <a href="/blog/">Guides</a> &rsaquo; ${esc(p.title)}</nav><article class="guide"><h1>${esc(p.title)}</h1>
+<div class="wrap"><nav aria-label="Breadcrumb" class="crumb"><a href="/">Home</a> &rsaquo; <a href="/blog/">Guides</a> &rsaquo; ${esc(p.title)}</nav><article class="guide"><h1>${esc(p.title)}</h1>
 <div class="byline">Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: ${esc((p.updated_at||p.published_at||'').slice(0,10))}</div>
 ${p.featured_image?`<img src="${esc(p.featured_image)}" alt="${esc(p.title)}">`:''}
 ${p.content_html}

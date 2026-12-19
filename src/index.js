@@ -60,6 +60,8 @@ export default{async fetch(req,env){
       return new Response(bytes,{headers:{'content-type':'image/png','cache-control':'public,max-age=31536000,immutable'}});
     }catch(e){ return new Response('Not found',{status:404}); }
   }
+  const imgM=path.match(/^\/images\/(.+)\.(png|jpe?g)$/i);
+  if(imgM) return redirect('/images-webp/'+imgM[1]+'.webp');
   if(path.startsWith('/images-webp/')&&path.endsWith('.webp')){
     const name=decodeURIComponent(path.slice('/images-webp/'.length));
     if(!/^[A-Za-z0-9._-]+\.webp$/.test(name)) return new Response('Not found',{status:404});
@@ -74,7 +76,7 @@ export default{async fetch(req,env){
     }catch(e){ return new Response('Not found',{status:404}); }
   }
   const db=createDb(env); // Supabase Postgres (owner order 19 Dec 2026)
-  if(path==='/style.css') return new Response(CSS,{headers:{'content-type':'text/css','cache-control':'public,max-age=86400'}});
+  if(path==='/style.css') return new Response(CSS,{headers:{'content-type':'text/css','cache-control':'public,max-age=86400,stale-while-revalidate=604800'}});
   const user=await currentUser(db,req).catch(()=>null);
   let settings={}; try{const sr=await db.prepare('SELECT key,value FROM settings').all(); for(const r of sr.results)settings[r.key]=r.value;}catch(e){}
   const L=o=>layout({settings,...o});
@@ -275,6 +277,7 @@ export default{async fetch(req,env){
     if(!obj) return html('Not found',404);
     return new Response(obj.body,{headers:{'content-type':obj.httpMetadata?.contentType||'application/octet-stream','cache-control':'public,max-age=31536000,immutable'}});
   }
+  if(path==='/wp-login.php'||path==='/wp-admin'||path.startsWith('/wp-admin/')) return redirect('/login');
   // ---- Public pages ----
   if(path==='/' ){
     const posts=await safeArr(()=>postsWithCat(db,'',[],37));
@@ -285,7 +288,7 @@ export default{async fetch(req,env){
   if(path==='/categories'||path==='/categories/'){
     const cats=await safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id ORDER BY n DESC').all()).results);
     return html(L({title:'Visa & Jobs Categories | Neio',desc:'Browse free visa guides and jobs guides for Pakistanis by country and topic.',user,canonical:'https://neio.pk/categories/',schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:'Categories',url:'/categories/'}]),itemListSchema('Categories',cats.map(c=>({name:c.name,url:'/category/'+c.slug+'/'})))],body:`<section class="block"><div class="wrap"><h1 class="sec">Categories</h1>
-      <div class="grid">${cats.map(c=>`<div class="card"><div class="pad"><h3><a href="/category/${c.slug}/">${esc(c.name)}</a></h3><p>${c.n} guides</p></div></div>`).join('')}</div></div></section>`}));
+      <div class="grid">${cats.map(c=>`<div class="card catcard"><div class="pad"><h3><a href="/category/${c.slug}/">${esc(c.name)}</a></h3><span class="count">${c.n} guides</span></div></div>`).join('')}</div></div></section>`}));
   }
   const catM=path.match(/^\/category\/([a-z0-9-]+)\/?$/);
   if(catM){
@@ -296,8 +299,10 @@ export default{async fetch(req,env){
   }
   if(path==='/tools'||path==='/tools/'||path==='/all-tools'||path==='/all-tools/') return html(toolsHub(user,settings));
   if(path==='/search'){
-    const q='%'+(url.searchParams.get('q')||'').slice(0,80)+'%';
-    return html(blog(await safeArr(()=>postsWithCat(db,'AND (p.title LIKE ? OR p.excerpt LIKE ?)',[q,q])),user,settings||{},'Search Results','','https://neio.pk/search'));
+    const raw=(url.searchParams.get('q')||'').slice(0,80);
+    const q='%'+raw+'%';
+    const results=await safeArr(()=>postsWithCat(db,'AND (p.title LIKE ? OR p.excerpt LIKE ?)',[q,q]));
+    return html(blog(results,user,settings||{},raw?('Search: '+raw):'Search Results',results.length?results.length+' guides mili.':'Koi guide nahi mili, doosra word try karen.','https://neio.pk/search'));
   }
   if(path==='/cv-maker'||path==='/cv-maker/'){
     // Guest: 2 templates; login: saare unlock — v4 tool /api/auth/me se check karta hai, save /api/tool-data?tool=cv-maker
@@ -325,7 +330,7 @@ export default{async fetch(req,env){
     const body=['User-agent: *','Allow: /','Disallow: /admin','Disallow: /dashboard','Disallow: /api/','',
       ...ai.flatMap(b=>['User-agent: '+b,'Allow: /','']),
       'Sitemap: https://neio.pk/sitemap.xml',''].join('\n');
-    return new Response(body,{headers:{'content-type':'text/plain','cache-control':'public,max-age=86400'}});
+    return new Response(body,{headers:{'content-type':'text/plain','cache-control':'public,max-age=86400,stale-while-revalidate=604800'}});
   }
   if(path==='/llms.txt'){
     const posts=await safeArr(()=>postsWithCat(db,'',[],100));
@@ -359,6 +364,6 @@ export default{async fetch(req,env){
         body:`<div class="wrap"><article class="guide">${hasH1?'':`<h1>${esc(pg.title)}</h1>`}${pg.content_html}</article></div>`}));
     }
   }
-  return html(L({title:'Page Not Found | Neio',user,body:'<section class="block"><div class="wrap"><h2 class="sec">Page nahi mila</h2><p class="sub"><a href="/">Home par jayen</a></p></div></section>'}),404);
+  return html(L({title:'Page Not Found | Neio',user,noindex:true,body:`<section class="block"><div class="wrap notfound"><div class="code">4<span>0</span>4</div><h1 class="sec">Page nahi mila</h1><p class="sub">Ye page move ho gaya hai ya link ghalat hai. Guide search karen:</p><form class="searchbar" action="/search"><input name="q" type="search" aria-label="Search guides" placeholder="Search: UK visa, jobs in UAE..."><button class="btn">Search</button></form><p style="margin-top:24px"><a class="btn" href="/blog/">Saari Guides</a> <a class="btn ghost" href="/">Home</a></p></div></section>`}),404);
 }};
 import CSS from './views/style.js';

@@ -15,7 +15,7 @@ ${canonical?`<meta property="og:url" content="${esc(canonical)}">`:''}
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(img)}">
 ${jsonLd(schema)}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
@@ -24,21 +24,22 @@ ${jsonLd(schema)}
 ${S.gsc_verification?`<meta name="google-site-verification" content="${esc(S.gsc_verification)}">`:''}
 <style>:root{--navy:${col(S.color_primary,'#0B2A4A')};--emerald:${col(S.color_accent,'#059669')}}</style>
 ${S.ga_id?`<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(S.ga_id)}"><\/script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(S.ga_id)}')<\/script>`:''}
-</head><body>
+</head><body><a class="skip" href="#main">Skip to content</a>
 ${S.announcement_on==='1'&&S.announcement_text?`<div style="background:var(--emerald);color:#fff;text-align:center;padding:9px 16px;font-weight:700;font-size:14.5px">${esc(S.announcement_text)}</div>`:''}
 <header class="site"><div class="wrap nav"><a class="logo" href="/">${(S.logo_url||'/images-webp/neio-logo-transparent-300x107.webp')?`<img src="${esc(S.logo_url||'/images-webp/neio-logo-transparent-300x107.webp')}" alt="${esc(S.site_title||'Neio.pk')}" style="height:38px;vertical-align:middle">`:`${esc((S.site_title||'Neio.pk').replace(/\.pk$/,''))}<span>.pk</span>`}</a>
 <nav><a href="/blog/">Visa Guides</a><a href="/categories/">Categories</a><a href="/tools/">Free Tools</a><a href="/cv-maker/">CV Maker</a><a href="/about-neio/">About</a></nav>
 ${user?`<a class="btn" href="/dashboard">${esc(user.name.split(' ')[0])} Dashboard</a>`:`<a class="btn ghost" href="/login">Login</a><a class="btn" href="/signup">Free Account</a>`}
+<details class="mnav"><summary aria-label="Menu">☰</summary><div class="mpanel"><a href="/blog/">Visa Guides</a><a href="/categories/">Categories</a><a href="/tools/">Free Tools</a><a href="/cv-maker/">CV Maker</a><a href="/about-neio/">About</a><a href="/contact/">Contact</a>${user?'<a class="btn" href="/dashboard">My Dashboard</a>':'<a class="btn" href="/login">Login</a><a class="btn" href="/signup">Free Account</a>'}</div></details>
 </div></header>
-${body}
+<main id="main">${body}</main>
 <footer class="site"><div class="wrap fgrid">
 <div><b style="color:#fff;font-size:20px">${esc(S.site_title||'Neio.pk')}</b><p>${esc(S.tagline||'Free visa guides, jobs guides and tools for Pakistanis. Official sources, no agents.')}</p>
 <p>${S.facebook_url?`<a href="${esc(S.facebook_url)}">Facebook</a> `:''}${S.youtube_url?`<a href="${esc(S.youtube_url)}">YouTube</a> `:''}${S.instagram_url?`<a href="${esc(S.instagram_url)}">Instagram</a>`:''}</p></div>
 <div><b style="color:#fff">Guides</b><p><a href="/blog/">Blog — All Guides</a><br><a href="/categories/">Categories</a><br><a href="/category/jobs/">Jobs Guides</a><br><a href="/stay-safe-from-fake-agents/">Stay Safe from Fake Agents</a></p></div>
 <div><b style="color:#fff">Free Tools</b><p><a href="/cv-maker/">CV Maker</a><br><a href="/visa-fee-calculator/">Visa Fee Calculator</a><br><a href="/visa-document-checklist-builder/">Document Checklist</a><br><a href="/all-tools/">All Tools</a></p></div>
 <div><b style="color:#fff">Company</b><p><a href="/about-neio/">About</a><br><a href="/contact/">Contact</a><br><a href="/privacy-policy/">Privacy Policy</a><br><a href="/disclaimer/">Disclaimer</a></p></div>
-</div><div class="wrap" style="margin-top:28px;font-size:13.5px">© ${new Date().getFullYear()} Neio.pk — Always confirm visa rules from official sources before applying.</div></footer>
+</div><div class="wrap fbottom"><span>© ${new Date().getFullYear()} Neio.pk — Free guides for Pakistanis, official sources only.</span><span>Always confirm visa rules from official sources before applying.</span></div></footer>
 </body></html>`;
 }
 export const card=p=>`<div class="card">${p.featured_image?`<a href="/${p.slug}/"><img src="${esc(p.featured_image)}" alt="${esc(p.title)}" loading="lazy"></a>`:''}
-<div class="pad"><span class="chip">${esc(p.cat_name||'Guide')}</span><h3><a href="/${p.slug}/">${esc(p.title)}</a></h3><p>${esc(p.excerpt||'')}</p></div></div>`;
+<div class="pad"><span class="chip">${esc(p.cat_name||'Guide')}</span><h3><a href="/${p.slug}/">${esc(p.title)}</a></h3><p>${esc((p.excerpt||'').replace(/^Written by Neio editorial team[^.]*\|\s*/i,''))}</p><a class="readmore" href="/${p.slug}/">Guide parhen →</a></div></div>`;
