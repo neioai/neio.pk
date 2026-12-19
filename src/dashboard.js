@@ -73,7 +73,7 @@ const CSS = `<style>
 </style>`;
 
 export async function handleDashboard(req, env, url, user, helpers) {
-  const { html, redirect, layout, esc, csrfToken, checkCsrf, hashPassword, randHex, toolsList, clearCookie } = helpers;
+  const { html, redirect, layout, esc, csrfToken, checkCsrf, hashPassword, verifyPassword, randHex, toolsList, clearCookie, sha256 } = helpers;
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const ROUTES = ['/dashboard', '/dashboard/profile', '/dashboard/delete-save', '/dashboard/delete-account'];
   if (!ROUTES.includes(path)) return null;
@@ -100,7 +100,7 @@ export async function handleDashboard(req, env, url, user, helpers) {
     : isPro ? '<span class="nd-badge pro">Pro Plan</span>' : '<span class="nd-badge free">Free Plan</span>';
 
   const shell = (active, title, inner) => html(layout({
-    title, user: me,
+    title, user: me, noindex: true,
     body: `${CSS}<div class="wrap"><div class="nd">
       <aside class="nd-side">
         <div class="nd-me">${avatar}<b>${esc(me.name)}</b><span>${esc(me.email)}</span>${badge}</div>
@@ -137,20 +137,19 @@ export async function handleDashboard(req, env, url, user, helpers) {
     if (!await checkCsrf(req, form)) return redirect('/dashboard/profile?err=' + encodeURIComponent('Security check failed. Please try again.'));
     const pw = String(form.get('password') || '');
     const typed = String(form.get('confirm_text') || '').trim();
-    const pwOk = pw !== '' && me.pass_hash && me.salt && (await hashPassword(pw, me.salt)) === me.pass_hash;
+    const pwOk = pw !== '' && me.pass_hash && me.salt && verifyPassword && (await verifyPassword(pw, me.salt, me.pass_hash)).ok;
     const googleOk = googleLinked && typed === 'DELETE';
     if (!pwOk && !googleOk)
       return redirect('/dashboard/profile?err=' + encodeURIComponent(
         googleLinked ? 'Enter your password or type DELETE to confirm.' : 'Enter your password to delete your account.'));
-    // Cascade par bharosa karne ke bajaye har table se khud delete (FK pragma har jagah on nahi hota)
-    await db.batch([
-      db.prepare('DELETE FROM sessions WHERE user_id=?').bind(me.id),
-      db.prepare('DELETE FROM password_resets WHERE user_id=?').bind(me.id),
-      db.prepare('DELETE FROM tool_data WHERE user_id=?').bind(me.id),
-      db.prepare('DELETE FROM cv_data WHERE user_id=?').bind(me.id),
-      db.prepare('DELETE FROM tools_usage WHERE user_id=?').bind(me.id),
-      db.prepare('DELETE FROM users WHERE id=?').bind(me.id),
-    ]);
+    // Cascade par bharosa karne ke bajaye har table se khud delete.
+    // (Pehle db.batch() tha jo Supabase adapter mein exist hi nahi karta tha — delete crash hota tha.)
+    for (const sql of ['DELETE FROM sessions WHERE user_id=?', 'DELETE FROM password_resets WHERE user_id=?',
+      'DELETE FROM tool_data WHERE user_id=?', 'DELETE FROM cv_data WHERE user_id=?',
+      'DELETE FROM tools_usage WHERE user_id=?']) {
+      await db.prepare(sql).bind(me.id).run().catch(() => {});
+    }
+    await db.prepare('DELETE FROM users WHERE id=?').bind(me.id).run();
     return redirect('/?msg=' + encodeURIComponent('Your account has been deleted.'), { 'set-cookie': clear });
   }
 
@@ -186,12 +185,16 @@ export async function handleDashboard(req, env, url, user, helpers) {
         // Lekin agar current likha hai to sahi hona lazmi hai.
         // Bina Google wale account par current password lazmi + verify.
         if (!googleLinked || current !== '') {
-          if (!me.pass_hash || !me.salt || (await hashPassword(current, me.salt)) !== me.pass_hash)
+          if (!me.pass_hash || !me.salt || !verifyPassword || !(await verifyPassword(current, me.salt, me.pass_hash)).ok)
             return redirect('/dashboard/profile?err=' + encodeURIComponent('Current password is incorrect.'));
         }
         const salt = randHex(16);
         await db.prepare('UPDATE users SET pass_hash=?, salt=? WHERE id=?')
           .bind(await hashPassword(next, salt), salt, me.id).run();
+        // Baaki devices ke sessions band (current session chalta rahe)
+        const m = (req.headers.get('cookie') || '').match(/neio_session=([a-f0-9]{64})/);
+        if (m && sha256) await db.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?')
+          .bind(me.id, await sha256(m[1])).run().catch(() => {});
         return redirect('/dashboard/profile?msg=' + encodeURIComponent('Password changed. You can now also log in with your email and new password.'));
       }
       return redirect('/dashboard/profile');

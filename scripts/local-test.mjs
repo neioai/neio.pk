@@ -17,6 +17,7 @@ globalThis.fetch=async(url,opts={})=>{
     const {q,params}=JSON.parse(opts.body);
     let sql=q.replace(/now\(\) \+ interval '(\d+) (hours|days)'/g,"datetime('now','+$1 $2')")
              .replace(/now\(\)/g,"datetime('now')").replace(/\bILIKE\b/g,'LIKE')
+             .replace(/string_agg\(([^,()]+),\s*('[^']*')\)/gi,'GROUP_CONCAT($1,$2)')
              .replace(/\s+RETURNING id$/i,'');
     // PG CTE insert form (signup fix): sqlite data-modifying CTE nahi leta, unwrap karo
     const cte=sql.match(/^WITH _ins AS \(([\s\S]+) RETURNING id\) SELECT id FROM _ins$/i);
@@ -69,3 +70,37 @@ for(const p of ['/admin','/admin/posts','/admin/posts/new','/admin/pages','/admi
   await get(p,{cookie});
 console.log('media/settings/tools_config:',sql.prepare('SELECT COUNT(*) n FROM media').get().n,
  sql.prepare('SELECT COUNT(*) n FROM settings').get().n,sql.prepare('SELECT COUNT(*) n FROM tools_config').get().n);
+
+// ---- Security / fix assertions ----
+const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) process.exitCode=1;};
+{
+  const r=await worker.fetch(new Request('https://neio.pk/'),env);
+  assert('security headers',r.headers.get('x-frame-options')==='DENY'&&!!r.headers.get('content-security-policy')&&r.headers.get('x-content-type-options')==='nosniff');
+  const st=await worker.fetch(new Request('https://neio.pk/api/admin/status'),env);
+  assert('admin status locked unauth',st.status===401);
+  const st2=await worker.fetch(new Request('https://neio.pk/api/admin/status',{headers:{'x-seed-key':'mock-service-key'}}),env);
+  assert('admin status with seed key',st2.status===200);
+  const ap=await (await worker.fetch(new Request('https://neio.pk/api/posts'),env)).json();
+  assert('api posts slim (no content_html)',ap.posts.length>0&&!('content_html' in ap.posts[0]));
+  const rp=await (await worker.fetch(new Request('https://neio.pk/reset-password?token=abc123token'),env)).text();
+  assert('reset form carries token',rp.includes('name="token" value="abc123token"'));
+  const ct=await (await worker.fetch(new Request('https://neio.pk/contact/'),env)).text();
+  assert('contact real form, no wp-json',ct.includes('action="/contact/"')&&!ct.includes('wp-json'));
+  const xo=await worker.fetch(new Request('https://neio.pk/api/auth/login',{method:'POST',headers:{'content-type':'application/json',origin:'https://evil.example'},body:JSON.stringify({email:'test@example.com',password:'password123'})}),env);
+  assert('cross-origin POST blocked',xo.status===403);
+  const sr=await (await worker.fetch(new Request('https://neio.pk/search?q=UK'),env)).text();
+  assert('search noindex',sr.includes('noindex'));
+  // contact form submit (Resend mock)
+  const csrfC=ct.match(/name="_csrf" value="([a-f0-9]+)"/)[1];
+  const cf=new FormData();cf.set('_csrf',csrfC);cf.set('name','Test');cf.set('email','t@example.com');cf.set('message','Hello this is a test message');
+  const cr=await worker.fetch(new Request('https://neio.pk/contact/',{method:'POST',body:cf}),env);
+  assert('contact submit redirects msg',cr.status===302&&(cr.headers.get('location')||'').includes('msg='));
+  // account delete (db.batch crash fix) — test user abhi admin hai, cookie maujood hai
+  const prof=await (await worker.fetch(new Request('https://neio.pk/dashboard/profile',{headers:{cookie}}),env)).text();
+  const csrfD=prof.match(/name="_csrf" value="([a-f0-9]+)"/)[1];
+  const df=new FormData();df.set('_csrf',csrfD);df.set('password','password123');
+  const dr=await worker.fetch(new Request('https://neio.pk/dashboard/delete-account',{method:'POST',headers:{cookie},body:df}),env);
+  const usersLeft=sql.prepare('SELECT COUNT(*) n FROM users').get().n;
+  assert('delete account works',dr.status===302&&usersLeft===0);
+}
+console.log('ALL ASSERTIONS DONE');

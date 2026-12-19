@@ -98,7 +98,10 @@ insert into public.tools_config(slug,enabled,guest_limit) values
  ('visa-timeline-planner',1,'Guest basic'),('cover-letter-outline-builder',1,'Guest basic')
 on conflict (slug) do nothing;
 
--- Worker query RPC. Params are quote_literal()-escaped, never string-concatenated raw.
+-- Worker query RPC. Params quote_literal()-escaped hain, raw concat kabhi nahi.
+-- Substitution SINGLE PASS hai original SQL par: pehle wala regexp_replace loop
+-- param value ke andar ke '?' ko agle param se badal deta tha (CV/tool data
+-- corrupt) aur backslash sequences bhi kharab karta tha.
 -- EXECUTE only for service_role: the Worker secret key is the single door.
 create or replace function public.neio_query(q text, params jsonb default '[]'::jsonb)
 returns jsonb
@@ -108,17 +111,52 @@ set search_path = public
 as $$
 declare
   sql_text text := q;
+  out_text text := '';
+  params_arr jsonb := coalesce(params, '[]'::jsonb);
   p jsonb;
   rows jsonb;
   n integer;
+  i integer := 1;
+  pidx integer := 1;
+  ch text;
+  in_q boolean := false;
 begin
-  for p in select value from jsonb_array_elements(coalesce(params, '[]'::jsonb)) loop
-    sql_text := regexp_replace(sql_text, '\?',
-      case when p = 'null'::jsonb then 'NULL'
-           when jsonb_typeof(p) = 'number' then p::text
-           when jsonb_typeof(p) = 'boolean' then p::text
-           else quote_literal(p #>> '{}') end);
+  while i <= length(sql_text) loop
+    ch := substr(sql_text, i, 1);
+    if in_q then
+      out_text := out_text || ch;
+      if ch = '''' then
+        if substr(sql_text, i + 1, 1) = '''' then
+          out_text := out_text || '''';
+          i := i + 2;
+          continue;
+        end if;
+        in_q := false;
+      end if;
+      i := i + 1;
+      continue;
+    end if;
+    if ch = '''' then
+      in_q := true;
+      out_text := out_text || ch;
+      i := i + 1;
+      continue;
+    end if;
+    if ch = '?' and pidx <= jsonb_array_length(params_arr) then
+      p := params_arr -> (pidx - 1);
+      pidx := pidx + 1;
+      out_text := out_text || case
+        when p = 'null'::jsonb then 'NULL'
+        when jsonb_typeof(p) = 'number' then p::text
+        when jsonb_typeof(p) = 'boolean' then p::text
+        else quote_literal(p #>> '{}') end;
+      i := i + 1;
+      continue;
+    end if;
+    out_text := out_text || ch;
+    i := i + 1;
   end loop;
+  sql_text := out_text;
   if sql_text ~* '^\s*insert\s' and sql_text ~* 'returning\s' then
     -- INSERT FROM-subquery mein valid nahi; CTE form lazmi hai.
     execute 'with _r as (' || sql_text || ') select coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from _r t' into rows;

@@ -1,13 +1,13 @@
 import {layout,esc} from './views/layout.js';
-import {home,blog,guide,toolsHub,toolsList,authForm,categoriesPage} from './views/pages.js';
-import {cvCss,cvBody} from './views/cv-body.js';
-import {hashPassword,randHex,sha256,createSession,currentUser,sessionCookie,clearCookie,csrfToken,checkCsrf} from './lib/auth.js';
+import {home,blog,guide,toolsHub,toolsList,authForm,categoriesPage,sanitizeContent} from './views/pages.js';
+import {cvCss,cvBody,cvSeoCss,cvSeoHtml,cvFaqs} from './views/cv-body.js';
+import {hashPassword,verifyPassword,randHex,sha256,createSession,currentUser,sessionCookie,clearCookie,csrfToken,checkCsrf,originOk,rateLimit,rateLimitKey,timingSafeEqual} from './lib/auth.js';
 import {handleAdmin} from './admin.js';
 import {handleGoogle,googleButton} from './google.js';
 import {handleDashboard} from './dashboard.js';
 import {toolPage,TOOL_META} from './tools.js';
 import {createDb} from './supabase.js';
-import {passwordResetEmail,welcomeEmail,adminNewUserEmail} from './email.js';
+import {passwordResetEmail,welcomeEmail,adminNewUserEmail,contactFormEmail} from './email.js';
 import {breadcrumbSchema,itemListSchema,webAppSchema,faqSchema,parseFaqs} from './seo.js';
 import {t,langFromPath} from './i18n.js';
 
@@ -15,13 +15,32 @@ const html=(body,status=200,headers={})=>new Response(body,{status,headers:{'con
 const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json'}});
 const redirect=(to,headers={})=>new Response(null,{status:302,headers:{location:to,...headers}});
 const TOOL_SLUGS=toolsList.map(t=>t.slug);
+const likeEscape=q=>String(q).replace(/[\\%_]/g,c=>'\\'+c);
+const slimPost=p=>({id:p.id,slug:p.slug,title:p.title,excerpt:p.excerpt,featured_image:p.featured_image,
+  meta_description:p.meta_description,published_at:p.published_at,updated_at:p.updated_at,
+  cat_name:p.cat_name,cat_slug:p.cat_slug,url:'https://neio.pk/'+p.slug+'/'});
+const SECURITY_HEADERS={
+  'x-content-type-options':'nosniff',
+  'x-frame-options':'DENY',
+  'referrer-policy':'strict-origin-when-cross-origin',
+  'permissions-policy':'camera=(), microphone=(), geolocation=(), payment=()',
+  'strict-transport-security':'max-age=31536000',
+  'content-security-policy':"default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com; frame-src 'self' about:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+};
+function withSecurityHeaders(res,path){
+  const h=new Headers(res.headers);
+  for(const [k,v] of Object.entries(SECURITY_HEADERS)) if(!h.has(k)) h.set(k,v);
+  if(/^(\/admin|\/dashboard|\/login|\/signup|\/forgot-password|\/reset-password|\/api\/auth|\/api\/tool-data|\/api\/admin)/.test(path)
+     &&!h.has('cache-control')) h.set('cache-control','no-store');
+  return new Response(res.body,{status:res.status,statusText:res.statusText,headers:h});
+}
 // Owner email: is email se signup/login ho to role hamesha admin (owner order 19 Dec 2026).
 const OWNER_ADMIN_EMAIL='fazalfiverr@gmail.com';
 const roleForEmail=(email,env)=>String(email||'').trim().toLowerCase()===String(env?.ADMIN_EMAIL||OWNER_ADMIN_EMAIL).trim().toLowerCase()?'admin':'user';
 
 async function postsWithCat(db,where='',binds=[],limit=100){
   const r=await db.prepare(`SELECT p.*,COALESCE((SELECT c.name FROM post_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.post_id=p.id LIMIT 1),'Guide') cat_name,COALESCE((SELECT c.slug FROM post_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.post_id=p.id LIMIT 1),'uncategorized') cat_slug
-    FROM posts p WHERE p.status='publish' ${where} ORDER BY p.published_at DESC LIMIT ${limit}`).bind(...binds).all();
+    FROM posts p WHERE p.status='publish' ${where} ORDER BY p.published_at DESC LIMIT ${Math.max(1,Math.min(200,parseInt(limit,10)||100))}`).bind(...binds).all();
   return r.results||[];
 }
 
@@ -52,7 +71,14 @@ async function tableCounts(db){
 const safeArr=async(fn)=>{ try{ const r=await fn(); return Array.isArray(r)?r:[]; }catch(e){ return []; } };
 
 export default{async fetch(req,env){
-  const url=new URL(req.url); let path=url.pathname;
+  const url=new URL(req.url);
+  if(!['GET','HEAD','OPTIONS'].includes(req.method)&&!originOk(req))
+    return withSecurityHeaders(json({ok:false,error:'Cross-site request blocked'},403),url.pathname);
+  const res=await handle(req,env,url);
+  return withSecurityHeaders(res,url.pathname);
+}};
+async function handle(req,env,url){
+  let path=url.pathname;
   if(url.hostname==='www.neio.pk'||(url.hostname==='neio.paighammarketing.workers.dev'&&!url.pathname.startsWith('/api/'))){
     url.hostname='neio.pk'; url.protocol='https:';
     return new Response(null,{status:301,headers:{location:url.toString()}});
@@ -88,13 +114,18 @@ export default{async fetch(req,env){
     }catch(e){ return new Response('Not found',{status:404}); }
   }
   const db=createDb(env); // Supabase Postgres (owner order 19 Dec 2026)
-  if(path==='/style.css') return new Response(CSS,{headers:{'content-type':'text/css','cache-control':'public,max-age=86400,stale-while-revalidate=604800'}});
-  const user=await currentUser(db,req).catch(()=>null);
-  let settings={}; try{const sr=await db.prepare('SELECT key,value FROM settings').all(); for(const r of sr.results)settings[r.key]=r.value;}catch(e){}
+  if(path==='/style.css') return new Response(CSS,{headers:{'content-type':'text/css','cache-control':'public,max-age=3600,stale-while-revalidate=86400'}});
+  const publicApi=['/api/posts','/api/categories','/api/search','/sitemap.xml','/llms.txt','/llms-full.txt'].includes(path);
+  const user=publicApi?null:await currentUser(db,req).catch(()=>null);
+  let settings={};
+  if(!publicApi){ try{const sr=await db.prepare('SELECT key,value FROM settings').all(); for(const r of sr.results)settings[r.key]=r.value;}catch(e){} }
   const L=o=>layout({settings,lang,path,...o});
 
 
   // ---- Status + self-seed (no manual SQL paste) ----
+  // Sab /api/admin/* locked: admin session ya x-seed-key header (SUPABASE_SERVICE_ROLE_KEY).
+  const adminApiOk=()=>user?.role==='admin'||(!!env.SUPABASE_SERVICE_ROLE_KEY&&timingSafeEqual(req.headers.get('x-seed-key')||'',env.SUPABASE_SERVICE_ROLE_KEY));
+  if(path.startsWith('/api/admin/')&&!adminApiOk()) return json({ok:false,error:'Unauthorized'},401);
   if(path==='/api/admin/status'&&req.method==='GET'){
     return json({ok:true,counts:await tableCounts(db)});
   }
@@ -112,10 +143,7 @@ export default{async fetch(req,env){
     // deta hai, is liye signup fail tha. Ye endpoint function ko schema.sql
     // wale sahi version se CREATE OR REPLACE kar deta hai (DDL else-branch se
     // execute hota hai, owner ko kuch paste nahi karna). Users 0 hon to ek
-    // dafa bina key, baad mein x-seed-key lazmi.
-    const counts=await tableCounts(db);
-    if(counts.users>0&&(!env.SUPABASE_SERVICE_ROLE_KEY||(req.headers.get('x-seed-key')||'')!==env.SUPABASE_SERVICE_ROLE_KEY))
-      return json({ok:false,error:'Unauthorized'},401);
+    // Admin session ya x-seed-key lazmi (upar /api/admin/* lock).
     const steps={};
     try{
       await db.raw(`create or replace function public.neio_query(q text, params jsonb default '[]'::jsonb)
@@ -126,21 +154,56 @@ set search_path = public
 as $func$
 declare
   sql_text text := q;
+  out_text text := '';
+  params_arr jsonb := coalesce(params, '[]'::jsonb);
   p jsonb;
   rows jsonb;
   n integer;
+  i integer := 1;
+  pidx integer := 1;
+  ch text;
+  in_q boolean := false;
 begin
-  for p in select value from jsonb_array_elements(coalesce(params, '[]'::jsonb)) loop
-    sql_text := regexp_replace(sql_text, '\\?',
-      case when p = 'null'::jsonb then 'NULL'
-           when jsonb_typeof(p) = 'number' then p::text
-           when jsonb_typeof(p) = 'boolean' then p::text
-           else quote_literal(p #>> '{}') end);
+  while i <= length(sql_text) loop
+    ch := substr(sql_text, i, 1);
+    if in_q then
+      out_text := out_text || ch;
+      if ch = '''' then
+        if substr(sql_text, i + 1, 1) = '''' then
+          out_text := out_text || '''';
+          i := i + 2;
+          continue;
+        end if;
+        in_q := false;
+      end if;
+      i := i + 1;
+      continue;
+    end if;
+    if ch = '''' then
+      in_q := true;
+      out_text := out_text || ch;
+      i := i + 1;
+      continue;
+    end if;
+    if ch = '?' and pidx <= jsonb_array_length(params_arr) then
+      p := params_arr -> (pidx - 1);
+      pidx := pidx + 1;
+      out_text := out_text || case
+        when p = 'null'::jsonb then 'NULL'
+        when jsonb_typeof(p) = 'number' then p::text
+        when jsonb_typeof(p) = 'boolean' then p::text
+        else quote_literal(p #>> '{}') end;
+      i := i + 1;
+      continue;
+    end if;
+    out_text := out_text || ch;
+    i := i + 1;
   end loop;
-  if sql_text ~* '^\\s*insert\\s' and sql_text ~* 'returning\\s' then
+  sql_text := out_text;
+  if sql_text ~* '^\s*insert\s' and sql_text ~* 'returning\s' then
     execute 'with _r as (' || sql_text || ') select coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from _r t' into rows;
     return jsonb_build_object('rows', rows, 'changes', jsonb_array_length(rows));
-  elsif sql_text ~* '^\\s*(select|with)\\s' then
+  elsif sql_text ~* '^\s*(select|with)\s' then
     execute 'select coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) from (' || sql_text || ') t' into rows;
     return jsonb_build_object('rows', rows, 'changes', jsonb_array_length(rows));
   else
@@ -172,11 +235,8 @@ $func$`);
     return json({ok:!!steps.test_insert?.ok,steps,counts:await tableCounts(db)});
   }
   if(path==='/api/admin/debug-auth'&&req.method==='POST'){
-    // Temporary signup debug: asal DB error surface karta hai. Users 0 hon to bina
-    // key, warna x-seed-key lazmi. Test user bana kar delete kar deta hai.
-    const counts=await tableCounts(db);
-    if(counts.users>0&&(req.headers.get('x-seed-key')||'')!==env.SUPABASE_SERVICE_ROLE_KEY)
-      return json({ok:false,error:'Unauthorized'},401);
+    // Temporary signup debug: asal DB error surface karta hai. Admin session ya
+    // x-seed-key lazmi. Test user bana kar delete kar deta hai.
     const steps={};
     try{
       const cols=await db.prepare("SELECT column_name,data_type FROM information_schema.columns WHERE table_name='users' ORDER BY ordinal_position").all();
@@ -198,11 +258,7 @@ $func$`);
     return json({ok:!!steps.insert_user?.ok,steps,counts:await tableCounts(db)});
   }
   if(path==='/api/admin/seed'&&req.method==='POST'){
-    const given=req.headers.get('x-seed-key')||'';
     const before=await tableCounts(db);
-    // First seed on an empty DB is allowed once; after that the key is required.
-    if(before.posts>0&&(!env.SUPABASE_SERVICE_ROLE_KEY||given!==env.SUPABASE_SERVICE_ROLE_KEY))
-      return json({ok:false,error:'Unauthorized'},401);
     if(before.posts>0&&url.searchParams.get('force')!=='1')
       return json({ok:true,already_seeded:true,counts:before});
     let statements=0, chunks=0;
@@ -230,11 +286,7 @@ $func$`);
     return json({ok:true,seeded:true,statements,chunks,counts:await tableCounts(db)});
   }
   if(path==='/api/admin/seo-seed'&&req.method==='POST'){
-    // SEO meta/FAQ copy + missing pages. Ek dafa bina key (jab tak about page/FAQ na hon), phir key lazmi.
-    const about=await db.prepare("SELECT id FROM pages WHERE slug='about-neio'").first().catch(()=>null);
-    let faqN=0; try{ faqN=Number((await db.prepare("SELECT COUNT(*) n FROM posts WHERE faq_json IS NOT NULL AND faq_json<>'' AND faq_json<>'[]'").first())?.n||0); }catch(e){}
-    const given=req.headers.get('x-seed-key')||'';
-    if(about&&faqN>0&&given!==env.SUPABASE_SERVICE_ROLE_KEY) return json({ok:false,error:'Unauthorized'},401);
+    // SEO meta/FAQ copy + missing pages. Admin session ya x-seed-key lazmi.
     try{
       const res=await fetch('https://raw.githubusercontent.com/neioai/neio.pk/main/supabase/seo-update.sql');
       if(!res.ok) return json({ok:false,error:'seo-update fetch '+res.status},502);
@@ -254,7 +306,12 @@ $func$`);
       return new Response(JSON.stringify({ok:true}),{headers:{'content-type':'application/json','set-cookie':clearCookie}});
     }
     const b=await req.json().catch(()=>({}));
-    const email=String(b.email||'').trim().toLowerCase(), pw=String(b.password||''), name=String(b.name||'').trim();
+    const email=String(b.email||'').trim().toLowerCase().slice(0,254), pw=String(b.password||''), name=String(b.name||'').trim().slice(0,60);
+    if(path==='/api/auth/register'&&!rateLimit(req,'register',10))
+      return json({ok:false,message:'Too many attempts. Please try again later.'},429);
+    if(path==='/api/auth/login'&&(!rateLimit(req,'login',20)||!rateLimitKey('login-email:'+email,10)))
+      return json({ok:false,message:'Too many attempts. Please try again later.'},429);
+    if(pw.length>200) return json({ok:false,message:'Password is too long.'},400);
     try{
     if(path==='/api/auth/register'){
       if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||pw.length<8)
@@ -270,8 +327,10 @@ $func$`);
         {headers:{'content-type':'application/json','set-cookie':sessionCookie(t)}});
     }
     const u=await db.prepare('SELECT * FROM users WHERE email=?').bind(email).first().catch(()=>null);
-    if(!u||await hashPassword(pw,u.salt)!==u.pass_hash)
+    const vfy=u?await verifyPassword(pw,u.salt,u.pass_hash):{ok:false};
+    if(!u||!vfy.ok)
       return json({ok:false,message:'Email or password is incorrect.'},401);
+    if(vfy.legacy){ const ns=randHex(16); await db.prepare('UPDATE users SET pass_hash=?,salt=? WHERE id=?').bind(await hashPassword(pw,ns),ns,u.id).run().catch(()=>{}); }
     if(roleForEmail(email,env)==='admin'&&u.role!=='admin'){ await db.prepare("UPDATE users SET role='admin' WHERE id=?").bind(u.id).run().catch(()=>{}); u.role='admin'; }
     const t=await createSession(db,u.id);
     return new Response(JSON.stringify({ok:true,user:{id:u.id,name:u.name,email:u.email,role:u.role,plan:u.plan||'free'}}),
@@ -289,12 +348,16 @@ $func$`);
     if(!k) return json({error:'Invalid API key'},401);
     await db.prepare("UPDATE api_keys SET last_used_at=datetime('now') WHERE id=?").bind(k.id).run().catch(()=>{});
   }
-  if(path==='/api/search'){const q='%'+(url.searchParams.get('q')||'').slice(0,80)+'%';
-    return json({posts:await safeArr(()=>postsWithCat(db,'AND (p.title LIKE ? OR p.excerpt LIKE ?)',[q,q],20))});}
-  if(path==='/api/posts') return json({posts:await safeArr(()=>postsWithCat(db,'',[],50))});
+  const apiCache={'cache-control':'public,max-age=300,stale-while-revalidate=3600'};
+  if(path==='/api/search'){const q='%'+likeEscape((url.searchParams.get('q')||'').slice(0,80))+'%';
+    const posts=await safeArr(()=>postsWithCat(db,"AND (p.title LIKE ? ESCAPE '\\' OR p.excerpt LIKE ? ESCAPE '\\')",[q,q],20));
+    return new Response(JSON.stringify({posts:posts.map(slimPost)}),{headers:{'content-type':'application/json',...apiCache}});}
+  if(path==='/api/posts'){
+    const posts=await safeArr(()=>postsWithCat(db,'',[],50));
+    return new Response(JSON.stringify({posts:posts.map(slimPost)}),{headers:{'content-type':'application/json',...apiCache}});}
   if(path==='/api/categories'){
     const r=await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id ORDER BY n DESC').all();
-    return json({categories:r.results});
+    return new Response(JSON.stringify({categories:r.results}),{headers:{'content-type':'application/json',...apiCache}});
   }
   if(path==='/api/tool-data'||path.startsWith('/api/tool-data/')){
     if(!user) return json({error:'Login required'},401);
@@ -311,8 +374,11 @@ $func$`);
       const cnt=await db.prepare('SELECT COUNT(*) n FROM tool_data WHERE user_id=? AND tool=?').bind(user.id,b.tool).first();
       if(!b.id&&cnt.n>=20) return json({error:'Max 20 saved per tool'},400);
       if(b.id){
-        await db.prepare("UPDATE tool_data SET name=?,data_json=?,updated_at=datetime('now') WHERE id=? AND user_id=?").bind(String(b.name||'Saved').slice(0,80),data,b.id,user.id).run();
-        return json({ok:true,id:b.id});
+        const id=parseInt(b.id,10);
+        if(!Number.isInteger(id)||id<=0) return json({error:'Invalid id'},400);
+        const r=await db.prepare("UPDATE tool_data SET name=?,data_json=?,updated_at=datetime('now') WHERE id=? AND user_id=?").bind(String(b.name||'Saved').slice(0,80),data,id,user.id).run();
+        if(!r.meta.changes) return json({error:'Saved item not found'},404);
+        return json({ok:true,id});
       }
       const r=await db.prepare('INSERT INTO tool_data(user_id,tool,name,data_json) VALUES(?,?,?,?)').bind(user.id,b.tool,String(b.name||'Saved').slice(0,80),data).run();
       return json({ok:true,id:r.meta.last_row_id});
@@ -332,14 +398,18 @@ $func$`);
   // ---- Auth pages ----
   if(['/signup','/login','/forgot-password','/reset-password'].includes(path)){
     const kind=path.slice(1)==='forgot-password'?'forgot':path.slice(1)==='reset-password'?'reset':path.slice(1);
-    if(req.method==='GET') return html(authForm(kind,await csrfToken(req),url.searchParams.get('msg')||'',url.searchParams.get('err')||'',googleButton(env),settings,lang));
+    if(req.method==='GET') return html(authForm(kind,await csrfToken(req),url.searchParams.get('msg')||'',url.searchParams.get('err')||'',googleButton(env),settings,lang,url.searchParams.get('token')||''));
     const form=await req.formData();
     try{
     if(!await checkCsrf(req,form)) return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'سیکیورٹی جانچ ناکام، دوبارہ کوشش کریں۔':lang==='ar'?'فشل فحص الأمان، حاول مرة أخرى.':'Security check failed. Please try again.',googleButton(env),settings,lang),400);
-    const email=String(form.get('email')||'').trim().toLowerCase();
+    const email=String(form.get('email')||'').trim().toLowerCase().slice(0,254);
     const pw=String(form.get('password')||'');
+    const rlLimit=kind==='signup'?10:kind==='forgot'?5:kind==='login'?20:10;
+    if(!rateLimit(req,kind,rlLimit)||(kind==='login'&&!rateLimitKey('login-email:'+email,10))||(kind==='forgot'&&!rateLimitKey('forgot-email:'+email,3)))
+      return html(authForm(kind,await csrfToken(req),'','Too many attempts. Please try again later.',googleButton(env),settings,lang,String(form.get('token')||'')),429);
+    if(pw.length>200) return html(authForm(kind,await csrfToken(req),'','Password is too long.',googleButton(env),settings,lang,String(form.get('token')||'')),400);
     if(kind==='signup'){
-      const name=String(form.get('name')||'').trim();
+      const name=String(form.get('name')||'').trim().slice(0,60);
       if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||pw.length<8)
         return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'نام، درست ای میل اور کم از کم 8 حروف کا پاس ورڈ لازمی ہے۔':lang==='ar'?'الاسم وبريد إلكتروني صحيح وكلمة مرور من 8 أحرف على الأقل مطلوبة.':'Name, a valid email and a password of at least 8 characters are required.',googleButton(env),settings,lang),400);
       const exists=await db.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
@@ -353,8 +423,10 @@ $func$`);
     }
     if(kind==='login'){
       const u=await db.prepare('SELECT * FROM users WHERE email=?').bind(email).first();
-      if(!u||await hashPassword(pw,u.salt)!==u.pass_hash)
+      const vfy=u?await verifyPassword(pw,u.salt,u.pass_hash):{ok:false};
+      if(!u||!vfy.ok)
         return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'ای میل یا پاس ورڈ غلط ہے۔':lang==='ar'?'البريد الإلكتروني أو كلمة المرور غير صحيحة.':'Email or password is incorrect.',googleButton(env),settings,lang),401);
+      if(vfy.legacy){ const ns=randHex(16); await db.prepare('UPDATE users SET pass_hash=?,salt=? WHERE id=?').bind(await hashPassword(pw,ns),ns,u.id).run().catch(()=>{}); }
       if(roleForEmail(email,env)==='admin'&&u.role!=='admin'){ await db.prepare("UPDATE users SET role='admin' WHERE id=?").bind(u.id).run().catch(()=>{}); u.role='admin'; }
       const t=await createSession(db,u.id);
       return redirect(u.role==='admin'?'/admin':'/dashboard',{'set-cookie':sessionCookie(t)});
@@ -362,6 +434,7 @@ $func$`);
     if(kind==='forgot'){
       const u=await db.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
       if(u){
+        await db.prepare('DELETE FROM password_resets WHERE user_id=?').bind(u.id).run().catch(()=>{});
         const token=randHex(32);
         await db.prepare("INSERT INTO password_resets(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+1 hour'))")
           .bind(await sha256(token),u.id).run();
@@ -376,7 +449,8 @@ $func$`);
       if(!row||pw.length<8) return html(authForm(kind,await csrfToken(req),'',lang==='ur'?'لنک ختم ہو گیا ہے یا پاس ورڈ چھوٹا ہے۔':lang==='ar'?'انتهت صلاحية الرابط أو كلمة المرور قصيرة.':'The link has expired or the password is too short.',googleButton(env),settings,lang),400);
       const salt=randHex(16);
       await db.prepare('UPDATE users SET pass_hash=?,salt=? WHERE id=?').bind(await hashPassword(pw,salt),salt,row.user_id).run();
-      await db.prepare('UPDATE password_resets SET used=1 WHERE token_hash=?').bind(await sha256(token)).run();
+      await db.prepare('DELETE FROM password_resets WHERE user_id=?').bind(row.user_id).run().catch(()=>{});
+      await db.prepare('DELETE FROM sessions WHERE user_id=?').bind(row.user_id).run().catch(()=>{});
       return redirect('/login?msg='+encodeURIComponent(lang==='ur'?'پاس ورڈ تبدیل ہو گیا، لاگ اِن کریں۔':lang==='ar'?'تم تغيير كلمة المرور، سجّل الدخول.':'Password changed. Please login.'));
     }
     }catch(e){
@@ -390,8 +464,23 @@ $func$`);
     return redirect('/',{'set-cookie':clearCookie});
   }
 
+  // ---- Contact form (real, Resend se contact@neio.pk par) ----
+  if((path==='/contact'||path==='/contact/')&&req.method==='POST'){
+    const form=await req.formData().catch(()=>new FormData());
+    if(!await checkCsrf(req,form)) return redirect('/contact/?err='+encodeURIComponent('Security check failed. Please try again.'));
+    if(String(form.get('website')||'')) return redirect('/contact/?msg='+encodeURIComponent('Thank you. Your message has been sent.')); // honeypot
+    if(!rateLimit(req,'contact',5)) return redirect('/contact/?err='+encodeURIComponent('Too many messages. Please email contact@neio.pk directly.'));
+    const cname=String(form.get('name')||'').trim().slice(0,80);
+    const cemail=String(form.get('email')||'').trim().toLowerCase().slice(0,254);
+    const cmessage=String(form.get('message')||'').trim().slice(0,4000);
+    if(!cname||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cemail)||cmessage.length<10)
+      return redirect('/contact/?err='+encodeURIComponent('Please enter your name, a valid email and a message (at least 10 characters).'));
+    const sent=await contactFormEmail(env,{name:cname,email:cemail,message:cmessage}).catch(()=>({ok:false}));
+    if(!sent.ok) return redirect('/contact/?err='+encodeURIComponent('Message could not be sent right now. Please email contact@neio.pk directly.'));
+    return redirect('/contact/?msg='+encodeURIComponent('Thank you. Your message has been sent — we reply by email.'));
+  }
   // ---- User panel ----
-  if(path.startsWith('/dashboard')) return handleDashboard(req,env,url,user,{html,redirect,layout:L,esc,csrfToken,checkCsrf,hashPassword,randHex,toolsList,clearCookie,sha256});
+  if(path.startsWith('/dashboard')) return handleDashboard(req,env,url,user,{html,redirect,layout:L,esc,csrfToken,checkCsrf,hashPassword,verifyPassword,randHex,toolsList,clearCookie,sha256});
   // ---- Admin panel ----
   if(path.startsWith('/admin')){
     const r=await handleAdmin(req,env,url,user,{html,json,redirect,layout:L,esc,csrfToken,checkCsrf,sha256,randHex,settings,toolsList});
@@ -400,13 +489,15 @@ $func$`);
   if(path.startsWith('/media/')&&env.MEDIA){
     const obj=await env.MEDIA.get(decodeURIComponent(path.slice(7)));
     if(!obj) return html('Not found',404);
-    return new Response(obj.body,{headers:{'content-type':obj.httpMetadata?.contentType||'application/octet-stream','cache-control':'public,max-age=31536000,immutable'}});
+    return new Response(obj.body,{headers:{'content-type':obj.httpMetadata?.contentType||'application/octet-stream','cache-control':'public,max-age=31536000,immutable','content-security-policy':"default-src 'none'; sandbox"}});
   }
   if(path==='/wp-login.php'||path==='/wp-admin'||path.startsWith('/wp-admin/')) return redirect('/login');
   // ---- Public pages ----
   if(path==='/' ){
-    const posts=await safeArr(()=>postsWithCat(db,'',[],37));
-    const cats=await safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC').all()).results);
+    const [posts,cats]=await Promise.all([
+      safeArr(()=>postsWithCat(db,'',[],37)),
+      safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC').all()).results),
+    ]);
     return html(home(posts,cats,user,settings||{},url.searchParams.get('msg')||'',lang));
   }
   if(path==='/blog'||path==='/blog/') return html(blog(await safeArr(()=>postsWithCat(db)),user,settings||{},lang==='ur'?'تمام ویزا اور نوکریوں کی گائیڈز':lang==='ar'?'كل أدلة التأشيرات والوظائف':'All Visa & Jobs Guides','Free visa and jobs guides for Pakistanis.','https://neio.pk/blog/',lang));
@@ -424,20 +515,23 @@ $func$`);
   if(path==='/tools'||path==='/tools/'||path==='/all-tools'||path==='/all-tools/') return html(toolsHub(user,settings,lang));
   if(path==='/search'){
     const raw=(url.searchParams.get('q')||'').slice(0,80);
-    const q='%'+raw+'%';
-    const results=await safeArr(()=>postsWithCat(db,'AND (p.title LIKE ? OR p.excerpt LIKE ?)',[q,q]));
+    const q='%'+likeEscape(raw)+'%';
+    const results=await safeArr(()=>postsWithCat(db,"AND (p.title LIKE ? ESCAPE '\\' OR p.excerpt LIKE ? ESCAPE '\\')",[q,q]));
     return html(blog(results,user,settings||{},raw?(T.search+': '+raw):T.search,'','https://neio.pk/search',lang));
   }
   if(path==='/cv-maker'||path==='/cv-maker/'){
+    const cvCfg=await db.prepare('SELECT enabled FROM tools_config WHERE slug=?').bind('cv-maker').first().catch(()=>null);
+    if(cvCfg&&(cvCfg.enabled===0||cvCfg.enabled==='0'))
+      return html(L({title:'CV Maker | Neio',user,noindex:true,canonical:'https://neio.pk/cv-maker/',body:'<section class="block"><div class="wrap" style="text-align:center"><h1 class="sec">CV Maker is under maintenance</h1><p class="sub">Please check back soon, or use our other free tools.</p><p><a class="btn" href="/all-tools/">See Free Tools</a></p></div></section>'}));
     // Guest: 2 templates; login: saare unlock — v4 tool /api/auth/me se check karta hai, save /api/tool-data?tool=cv-maker
-    return html(L({title:'CV Maker Pakistan: Free Online CV Builder | Neio',
-      desc:'Free CV maker Pakistan tool. 22 templates, 2 free for guests, all unlocked with a free account. PDF download.',
-      user,canonical:'https://neio.pk/cv-maker/',schema:[webAppSchema({slug:'cv-maker',name:'CV Maker Pakistan',desc:'Free online CV builder with 22 templates and PDF download.'}),breadcrumbSchema([{name:'Home',url:'/'},{name:'Free Tools',url:'/all-tools/'},{name:'CV Maker',url:'/cv-maker/'}])],
-      body:`<style>${cvCss}</style><script>window.NEIO_USER=${JSON.stringify(user)};<\/script>${cvBody}`}));
+    return html(L({title:'Free CV Maker Pakistan – CV Format, Templates & PDF | Neio',
+      desc:'Make a free CV online in Pakistan: fresher, Gulf, teacher and driver CV formats, 22 templates (2 free for guests), ATS tips and PDF download on mobile.',
+      user,canonical:'https://neio.pk/cv-maker/',schema:[webAppSchema({slug:'cv-maker',name:'CV Maker Pakistan',desc:'Free online CV builder with 22 templates and PDF download.'}),breadcrumbSchema([{name:'Home',url:'/'},{name:'Free Tools',url:'/all-tools/'},{name:'CV Maker',url:'/cv-maker/'}]),faqSchema(cvFaqs)],
+      body:`<style>${cvCss}${cvSeoCss}</style><script>window.NEIO_USER=${JSON.stringify(user).replace(/</g,'\\u003c')};<\/script>${cvBody}${cvSeoHtml}`}));
   }
   if(path==='/sitemap.xml'){
     const posts=await safeArr(async()=>(await db.prepare("SELECT slug,updated_at FROM posts WHERE status='publish' ORDER BY updated_at DESC").all()).results);
-    const cats=await safeArr(async()=>(await db.prepare("SELECT slug FROM categories").all()).results);
+    const cats=await safeArr(async()=>(await db.prepare("SELECT c.slug FROM categories c JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.slug").all()).results);
     const entries=[['',null],['blog/',null],['categories/',null],['all-tools/',null],['cv-maker/',null],
       ['about-neio/',null],['contact/',null],['privacy-policy/',null],['disclaimer/',null],['stay-safe-from-fake-agents/',null],
       ...TOOL_SLUGS.filter(x=>x!=='cv-maker').map(x=>[x+'/',null]),
@@ -451,7 +545,7 @@ $func$`);
   if(path==='/robots.txt'){
     if(settings.indexing_on==='0') return new Response('User-agent: *\nDisallow: /\n',{headers:{'content-type':'text/plain'}});
     const ai=['GPTBot','OAI-SearchBot','ChatGPT-User','ClaudeBot','Claude-Web','anthropic-ai','PerplexityBot','Perplexity-User','Google-Extended','Applebot-Extended','CCBot','Meta-ExternalAgent','Bytespider','Amazonbot','cohere-ai','YouBot','Diffbot','Timpibot','Omgilibot','FacebookBot','Applebot','Bingbot','DuckDuckBot'];
-    const body=['User-agent: *','Allow: /','Disallow: /admin','Disallow: /dashboard','Disallow: /api/','',
+    const body=['User-agent: *','Allow: /','Disallow: /admin','Disallow: /dashboard','Disallow: /api/','Disallow: /login','Disallow: /signup','Disallow: /forgot-password','Disallow: /reset-password','Disallow: /logout','',
       ...ai.flatMap(b=>['User-agent: '+b,'Allow: /','']),
       'Sitemap: https://neio.pk/sitemap.xml','# AI summary: https://neio.pk/llms.txt',''].join('\n');
     return new Response(body,{headers:{'content-type':'text/plain','cache-control':'public,max-age=86400,stale-while-revalidate=604800'}});
@@ -488,25 +582,45 @@ $func$`);
   if(/^[a-z0-9-]+$/.test(slug)){
     const p=await db.prepare('SELECT * FROM posts WHERE slug=? AND status=\'publish\'').bind(slug).first();
     if(p){
-      const latest=await safeArr(()=>postsWithCat(db,'',[],6));
-      const related=await safeArr(()=>postsWithCat(db,'AND p.id IN (SELECT post_id FROM post_categories WHERE category_id IN (SELECT category_id FROM post_categories WHERE post_id=?)) AND p.id<>?',[p.id,p.id],5));
-      const categories=await safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC').all()).results);
-      const pc=await db.prepare('SELECT c.name FROM post_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.post_id=? LIMIT 1').bind(p.id).first().catch(()=>null);
+      if(!path.endsWith('/')) return new Response(null,{status:301,headers:{location:'/'+slug+'/'}});
+      const [latest,related,categories,pc]=await Promise.all([
+        safeArr(()=>postsWithCat(db,'',[],6)),
+        safeArr(()=>postsWithCat(db,'AND p.id IN (SELECT post_id FROM post_categories WHERE category_id IN (SELECT category_id FROM post_categories WHERE post_id=?)) AND p.id<>?',[p.id,p.id],5)),
+        safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC').all()).results),
+        db.prepare('SELECT c.name FROM post_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.post_id=? LIMIT 1').bind(p.id).first().catch(()=>null),
+      ]);
       return html(guide(p,user,settings,{latest,related,categories,lang,cat_name:pc?.name||''}));
     }
     const pg=await db.prepare("SELECT * FROM pages WHERE slug=? AND COALESCE(status,'publish')='publish'").bind(slug).first();
     if(pg){
+      if(!path.endsWith('/')) return new Response(null,{status:301,headers:{location:'/'+slug+'/'}});
       if(TOOL_META[slug]){
         const cfg=await db.prepare('SELECT * FROM tools_config WHERE slug=?').bind(slug).first().catch(()=>null);
         return html(toolPage({slug,page:pg,user,layout:L,esc,toolConfig:cfg||{enabled:1},lang}));
       }
       const faqs=parseFaqs(pg.faq_json);
       const hasH1=/<h1[\s>]/i.test(pg.content_html||'');
+      let pageBody=sanitizeContent(pg.content_html);
+      if(slug==='contact'){
+        // Purana WordPress CF7 form hata kar asal form (POST /contact/)
+        pageBody=pageBody.replace(/<form[\s\S]*?<\/form>/gi,'');
+        const cmsg=url.searchParams.get('msg')||'', cerr=url.searchParams.get('err')||'';
+        pageBody+=`${cerr?`<div class="err">${esc(cerr)}</div>`:''}${cmsg?`<div class="ok">${esc(cmsg)}</div>`:''}
+        <form class="auth" method="post" action="/contact/" style="margin:28px 0">
+        <h2>Send a Message</h2>
+        <input type="hidden" name="_csrf" value="${await csrfToken(req)}">
+        <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+        <label class="fl">Your name</label><input type="text" name="name" required maxlength="80" autocomplete="name">
+        <label class="fl">Your email</label><input type="email" name="email" required maxlength="254" autocomplete="email">
+        <label class="fl">Message</label><textarea name="message" required minlength="10" maxlength="4000" rows="6"></textarea>
+        <p style="margin-top:20px"><button class="btn" style="width:100%;justify-content:center">Send Message</button></p>
+        <p style="font-size:14.5px">Or email us directly: <a href="mailto:contact@neio.pk">contact@neio.pk</a></p></form>`;
+      }
       return html(L({title:pg.meta_title||pg.title,desc:pg.meta_description,user,canonical:'https://neio.pk/'+slug+'/',
         schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:pg.title,url:'/'+slug+'/'}]),...(faqs.length?[faqSchema(faqs)]:[])],
-        body:`<div class="wrap"><article class="guide">${hasH1?'':`<h1>${esc(pg.title)}</h1>`}${pg.content_html}</article></div>`}));
+        body:`<div class="wrap"><article class="guide">${hasH1?'':`<h1>${esc(pg.title)}</h1>`}${pageBody}</article></div>`}));
     }
   }
   return html(L({title:'Page Not Found | Neio',user,noindex:true,body:`<section class="block"><div class="wrap notfound"><div class="code">4<span>0</span>4</div><h1 class="sec">${esc(T.notFound)}</h1><p class="sub">${esc(T.notFoundText)}</p><form class="searchbar" action="/search"><input name="q" type="search" aria-label="Search guides" placeholder="${esc(T.searchPh2)}"><button class="btn">${esc(T.search)}</button></form><p style="margin-top:24px"><a class="btn" href="/blog/">${esc(T.allGuides)}</a> <a class="btn ghost" href="/">${esc(T.home)}</a></p></div></section>`}),404);
-}};
+}
 import CSS from './views/style.js';

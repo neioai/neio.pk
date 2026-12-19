@@ -1,6 +1,8 @@
 import {jsonLd,abs,LOGO} from '../seo.js';
 import {t,prefix} from '../i18n.js';
-export const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+export const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+// Settings/user URLs: sirf https:// ya site-relative path — javascript:/data:/protocol-relative band.
+export const safeUrl=u=>{u=String(u||'').trim();return (/^https:\/\/[^\s]+$/.test(u)||/^\/(?![/\\])[^\s]*$/.test(u))?u:'';};
 // Urdu/Arabic versions: internal links usi language mein rahen, assets/api/dashboard/admin nahi.
 function localizeLinks(html,lang){
  if(lang==='en')return html;
@@ -31,24 +33,24 @@ ${canonical?`<meta property="og:url" content="${esc(canonical)}">`:''}
 ${lang==='en'?jsonLd(schema):''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>${fontCss}
 <link rel="stylesheet" href="/style.css">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+${safeUrl(S.favicon_url)?`<link rel="icon" href="${esc(safeUrl(S.favicon_url))}">`:''}<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0B2A4A">
 ${S.gsc_verification?`<meta name="google-site-verification" content="${esc(S.gsc_verification)}">`:''}
 <style>:root{--navy:${col(S.color_primary,'#0B2A4A')};--emerald:${col(S.color_accent,'#059669')}}</style>
-${S.ga_id?`<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(S.ga_id)}"><\/script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(S.ga_id)}')<\/script>`:''}
+${/^G-[A-Z0-9]{4,20}$/i.test(S.ga_id||'')?`<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(S.ga_id)}"><\/script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(S.ga_id)}')<\/script>`:''}
 </head><body><a class="skip" href="#main">${esc(T.skip)}</a>
 ${S.announcement_on==='1'&&S.announcement_text?`<div style="background:var(--emerald);color:#fff;text-align:center;padding:9px 16px;font-weight:700;font-size:14.5px">${esc(S.announcement_text)}</div>`:''}
-<header class="site"><div class="wrap nav"><a class="logo" href="${p}/">${(S.logo_url||'/images-webp/neio-logo-transparent-300x107.webp')?`<img src="${esc(S.logo_url||'/images-webp/neio-logo-transparent-300x107.webp')}" alt="${esc(S.site_title||'Neio.pk')}">`:`${esc((S.site_title||'Neio.pk').replace(/\.pk$/,''))}<span>.pk</span>`}</a>
+<header class="site"><div class="wrap nav"><a class="logo" href="${p}/">${(safeUrl(S.logo_url)||'/images-webp/neio-logo-transparent-300x107.webp')?`<img src="${esc(safeUrl(S.logo_url)||'/images-webp/neio-logo-transparent-300x107.webp')}" alt="${esc(S.site_title||'Neio.pk')}">`:`${esc((S.site_title||'Neio.pk').replace(/\.pk$/,''))}<span>.pk</span>`}</a>
 <nav><a href="/blog/">${esc(T.guides)}</a><a href="/categories/">${esc(T.categories)}</a><a href="/tools/">${esc(T.freeTools)}</a><a href="/cv-maker/">${esc(T.cvMaker)}</a><a href="/about-neio/">${esc(T.about)}</a></nav>
-${user?`<details class="umenu"><summary aria-label="Account menu"><span class="uava">${user.photo_url?`<img src="${esc(user.photo_url)}" alt="" referrerpolicy="no-referrer">`:esc(String(user.name||'N').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'N')}</span><span class="uname">${esc(String(user.name||'').split(' ')[0])}</span><span class="uplan">${esc(user.role==='admin'?'Admin':(user.plan||'free'))}</span><span class="ucaret" aria-hidden="true">▾</span></summary><div class="upanel"><div class="uhead"><b>${esc(user.name)}</b><span>${esc(user.email||'')}</span></div><a href="/dashboard">🏠 My Dashboard</a><a href="/dashboard/profile">👤 Profile Settings</a><a href="/cv-maker/">📄 My CV Maker</a><a href="/tools/">🧰 Free Tools</a>${user.role==='admin'?'<a href="/admin">🛡️ Admin Panel</a>':''}<a class="ulogout" href="/logout">🚪 Logout</a></div></details>`:`<a class="btn ghost hbtn" href="/login">${esc(T.login)}</a><a class="btn hbtn signupbtn" href="/signup">${esc(T.freeAccount)}</a>`}
+${user?`<details class="umenu"><summary aria-label="Account menu"><span class="uava">${safeUrl(user.photo_url)?`<img src="${esc(safeUrl(user.photo_url))}" alt="" referrerpolicy="no-referrer">`:esc(String(user.name||'N').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'N')}</span><span class="uname">${esc(String(user.name||'').split(' ')[0])}</span><span class="uplan">${esc(user.role==='admin'?'Admin':(user.plan||'free'))}</span><span class="ucaret" aria-hidden="true">▾</span></summary><div class="upanel"><div class="uhead"><b>${esc(user.name)}</b><span>${esc(user.email||'')}</span></div><a href="/dashboard">🏠 My Dashboard</a><a href="/dashboard/profile">👤 Profile Settings</a><a href="/cv-maker/">📄 My CV Maker</a><a href="/tools/">🧰 Free Tools</a>${user.role==='admin'?'<a href="/admin">🛡️ Admin Panel</a>':''}<a class="ulogout" href="/logout">🚪 Logout</a></div></details>`:`<a class="btn ghost hbtn" href="/login">${esc(T.login)}</a><a class="btn hbtn signupbtn" href="/signup">${esc(T.freeAccount)}</a>`}
 <details class="mnav"><summary aria-label="Menu"><span class="burger"><span></span><span></span><span></span></span></summary><div class="mpanel"><a href="/blog/">${esc(T.guides)}</a><a href="/categories/">${esc(T.categories)}</a><a href="/tools/">${esc(T.freeTools)}</a><a href="/cv-maker/">${esc(T.cvMaker)}</a><a href="/about-neio/">${esc(T.about)}</a><a href="/contact/">${esc(T.contact)}</a>${user?`<a class="btn" href="/dashboard">${esc(T.myDashboard)}</a><a href="/dashboard/profile">👤 Profile Settings</a>${user.role==='admin'?'<a href="/admin">🛡️ Admin Panel</a>':''}<a href="/logout">🚪 Logout</a>`:`<a class="btn" href="/login">${esc(T.login)}</a><a class="btn" href="/signup">${esc(T.freeAccount)}</a>`}</div></details>
 </div></header>
 <main id="main">${body}</main>
 <footer class="site"><div class="wrap fgrid">
 <div><b style="color:#fff;font-size:20px">${esc(S.site_title||'Neio.pk')}</b><p>${lang==='en'?esc(S.tagline||T.tagline):esc(T.tagline)}</p>
-<p>${S.facebook_url?`<a href="${esc(S.facebook_url)}">Facebook</a> `:''}${S.youtube_url?`<a href="${esc(S.youtube_url)}">YouTube</a> `:''}${S.instagram_url?`<a href="${esc(S.instagram_url)}">Instagram</a>`:''}</p></div>
+<p>${safeUrl(S.facebook_url)?`<a href="${esc(safeUrl(S.facebook_url))}" rel="noopener">Facebook</a> `:''}${safeUrl(S.youtube_url)?`<a href="${esc(safeUrl(S.youtube_url))}" rel="noopener">YouTube</a> `:''}${safeUrl(S.instagram_url)?`<a href="${esc(safeUrl(S.instagram_url))}" rel="noopener">Instagram</a>`:''}</p></div>
 <div><b style="color:#fff">${esc(T.footerGuides)}</b><p><a href="/blog/">${esc(T.blogAll)}</a><br><a href="/categories/">${esc(T.categories)}</a><br><a href="/category/jobs/">${esc(T.jobsGuides)}</a><br><a href="/stay-safe-from-fake-agents/">${esc(T.staySafe)}</a></p></div>
 <div><b style="color:#fff">${esc(T.freeTools)}</b><p><a href="/cv-maker/">${esc(T.cvMaker)}</a><br><a href="/visa-fee-calculator/">${esc(T.feeCalc)}</a><br><a href="/visa-document-checklist-builder/">${esc(T.docChecklist)}</a><br><a href="/all-tools/">${esc(T.allTools)}</a></p></div>
 <div><b style="color:#fff">${esc(T.company)}</b><p><a href="/about-neio/">${esc(T.about)}</a><br><a href="/contact/">${esc(T.contact)}</a><br><a href="/privacy-policy/">${esc(T.privacy)}</a><br><a href="/disclaimer/">${esc(T.disclaimer)}</a></p></div>

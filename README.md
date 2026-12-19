@@ -59,3 +59,18 @@ User panel `/dashboard`: profile, photo, password change, plan, Google status, h
 Database ab Supabase hai: `supabase/schema.sql` + `supabase/seed.sql` hi kaafi hai
 (purani D1 files src/db/ sirf reference hain, deploy mein use nahi hoti).
 R2 media upload: wrangler.toml mein [[r2_buckets]] MEDIA uncomment + bucket banao; images `/media/<key>` se serve hongi.
+
+## Security review fixes (19 Dec 2026, local — push/deploy owner approval se)
+- Deploy ke baad EK dafa `POST /api/admin/fix-rpc` chalana lazmi hai (admin login session
+  ya header `x-seed-key: <SUPABASE_SERVICE_ROLE_KEY>` ke saath) — ye live Supabase
+  `neio_query` function ko single-pass version se replace karta hai. Purana version
+  param value ke andar ke `?` ko agle param se badal kar CV/tool data corrupt karta tha.
+- Saare `/api/admin/*` endpoints ab locked hain: admin session ya `x-seed-key` header
+  lazmi (pehle status/promote-owner bina login thay, seed endpoints khaali DB par khule thay).
+- Rate limiting code mein hai (login 20/hr/IP + 10/hr/email, register 10/hr, forgot
+  5/hr/IP + 3/hr/email, contact 5/hr) lekin per-isolate hai — Cloudflare WAF mein bhi
+  rate-limit rule lagayen: `/login`, `/signup`, `/forgot-password`, `/api/auth/*`.
+- Contact form ab asal hai (Resend se contact@neio.pk) — RESEND_API_KEY secret aur
+  neio.pk domain verified hona lazmi, warna form saaf error deta hai.
+- Google login ke liye GOOGLE_CLIENT_ID var + GOOGLE_CLIENT_SECRET secret lazmi
+  (setup steps upar hain); set na ho to button hide aur /auth/google par saaf message.

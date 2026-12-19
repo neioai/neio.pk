@@ -12,6 +12,8 @@ export function translateSql(sql) {
     (_, n, u) => `now() + interval '${n} ${u.startsWith('hour') ? 'hours' : 'days'}'`);
   s = s.replace(/datetime\('now'\)/g, 'now()');
   s = s.replace(/\bLIKE\b/g, 'ILIKE'); // SQLite LIKE is case-insensitive (ASCII), Postgres ILIKE matches
+  // SQLite GROUP_CONCAT(x,', ') Postgres mein nahi hota — string_agg equivalent hai.
+  s = s.replace(/GROUP_CONCAT\(([^,()]+),\s*('[^']*')\)/gi, 'string_agg($1,$2)');
   if (/^INSERT OR IGNORE INTO/i.test(s)) {
     s = s.replace(/^INSERT OR IGNORE INTO/i, 'INSERT INTO');
     if (!/ON CONFLICT/i.test(s)) s += ' ON CONFLICT DO NOTHING';
@@ -63,6 +65,8 @@ export function createDb(env, fetchFn = fetch) {
   return {
     // Raw exact SQL (seed import): no SQLite translation, no RETURNING append.
     async raw(sql) { return queryRaw(sql); },
+    // D1-style batch: statements ek ke baad ek (RPC ek waqt mein ek statement leta hai).
+    async batch(stmts) { const out = []; for (const st of stmts) out.push(await st.run()); return out; },
     prepare(sql) {
       let params = [];
       const stmt = {

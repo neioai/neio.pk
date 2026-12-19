@@ -107,7 +107,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
   const errQ = url.searchParams.get('err') || '';
 
   const shell = (title, active, content, status = 200) => html(layout({
-    title: title + ' | Neio Admin', desc: 'Neio.pk admin panel', user,
+    title: title + ' | Neio Admin', desc: 'Neio.pk admin panel', user, noindex: true,
     body: `${ADMIN_CSS}<div class="adm">
       <aside class="adm-side"><h3>Neio Admin</h3><p>${esc(user.name || '')}<br>${esc(user.email || '')}</p>
       <nav>${NAV.map(([href, label, icon]) => `<a href="${href}" class="${active === href ? 'on' : ''}">${icon} ${label}</a>`).join('')}</nav>
@@ -609,7 +609,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
   if (path === '/admin/media' && !isPost) return mediaPage();
   if ((path === '/admin/media/add-url' || path === '/admin/media') && isPost) {
     const urlVal = field(form, 'url');
-    if (!/^(https?:\/\/|\/)/.test(urlVal)) return mediaPage('Enter a valid image URL (starting with https://).', 400);
+    if (!/^(https:\/\/[^\s]+|\/(?![/\\])[^\s]*)$/.test(urlVal)) return mediaPage('Enter a valid image URL (starting with https://).', 400);
     await db.prepare('INSERT INTO media(url,title,alt,created_at) VALUES(?,?,?,?)')
       .bind(urlVal, field(form, 'title'), field(form, 'alt'), nowSql()).run();
     return redirect('/admin/media?msg=' + encodeURIComponent('Media added.'));
@@ -619,7 +619,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
     const file = form.get('file');
     if (!file || typeof file === 'string' || !file.size) return mediaPage('Choose an image file first.', 400);
     if (file.size > 10 * 1024 * 1024) return mediaPage('File is larger than 10 MB — upload a smaller image.', 400);
-    if (file.type && !file.type.startsWith('image/')) return mediaPage('Upload an image file only.', 400);
+    if (!/^image\/(png|jpe?g|webp|gif|avif)$/.test(file.type || '')) return mediaPage('Upload a PNG, JPG, WebP, GIF or AVIF image only (SVG is not allowed).', 400);
     const safeName = String(file.name || 'image').toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-+|-+$/g, '') || 'image';
     const key = `${Date.now()}-${randHex(6)}-${safeName}`;
     await env.MEDIA.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type || 'application/octet-stream' } });
@@ -773,17 +773,18 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
   }
   if (path === '/admin/settings' && isPost) {
     const hex = (name, d) => /^#[0-9a-fA-F]{6}$/.test(field(form, name)) ? field(form, name) : d;
+    const safeSettingUrl = name => { const v = field(form, name); return (/^https:\/\/[^\s]+$/.test(v) || /^\/(?![/\\])[^\s]*$/.test(v)) ? v : ''; };
     await saveSettings({
       site_title: field(form, 'site_title') || 'Neio.pk',
       tagline: field(form, 'tagline'),
-      logo_url: field(form, 'logo_url'),
-      favicon_url: field(form, 'favicon_url'),
+      logo_url: safeSettingUrl('logo_url'),
+      favicon_url: safeSettingUrl('favicon_url'),
       color_primary: hex('color_primary', '#0B2A4A'),
       color_accent: hex('color_accent', '#059669'),
       contact_email: field(form, 'contact_email'),
-      facebook_url: field(form, 'facebook_url'),
-      youtube_url: field(form, 'youtube_url'),
-      instagram_url: field(form, 'instagram_url'),
+      facebook_url: safeSettingUrl('facebook_url'),
+      youtube_url: safeSettingUrl('youtube_url'),
+      instagram_url: safeSettingUrl('instagram_url'),
       announcement_text: field(form, 'announcement_text'),
       announcement_on: form.get('announcement_on') ? '1' : '0',
     });

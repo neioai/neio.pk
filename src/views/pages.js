@@ -32,10 +32,16 @@ export const toolsList=[
  {slug:'cover-letter-outline-builder',icon:'✉️',name:'Cover Letter Builder',desc:'Prepare a cover letter outline.'}];
 export const toolCard=(x,lang='en')=>`<div class="card"><div class="tool-ic">${x.icon}</div><div class="pad"><h3><a href="/${x.slug}/">${esc(toolName(lang,x.slug,x.name))}</a></h3><p>${esc(toolDesc(lang,x.slug,x.desc))}</p></div></div>`;
 
-export const blog=(posts=[],user,settings={},title='All Visa & Jobs Guides',desc='',canonical='https://neio.pk/blog/',lang='en')=>{posts=Array.isArray(posts)?posts:[];settings=settings||{};const T=t(lang);return layout({lang,path:canonical.replace('https://neio.pk','')||'/blog/',title:title+' | Neio',desc:desc||'Free visa guides and jobs guides for Pakistanis, with fees, documents and official sources.',user,settings,canonical,schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:title,url:canonical}]),itemListSchema(title,posts.map(p=>({name:p.title,url:'/'+p.slug+'/'})))],body:`
+export const blog=(posts=[],user,settings={},title='All Visa & Jobs Guides',desc='',canonical='https://neio.pk/blog/',lang='en')=>{posts=Array.isArray(posts)?posts:[];settings=settings||{};const T=t(lang);return layout({lang,noindex:canonical.endsWith('/search'),path:canonical.replace('https://neio.pk','')||'/blog/',title:title+' | Neio',desc:desc||'Free visa guides and jobs guides for Pakistanis, with fees, documents and official sources.',user,settings,canonical,schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:title,url:canonical}]),itemListSchema(title,posts.map(p=>({name:p.title,url:'/'+p.slug+'/'})))],body:`
 <section class="block"><div class="wrap"><h1 class="sec">${esc(title)}</h1><p class="sub">${esc(T.blogSub(posts.length))}</p>
 <div class="grid">${posts.length?posts.map(x=>card(x,lang)).join(''):`<div class="empty"><b>${esc(T.noGuide)}</b>${esc(T.noGuideSub)} <a href="/blog/">${esc(T.seeAllGuides)}</a>.</div>`}</div></div></section>`})};
 
+export const sanitizeContent=h=>String(h||'')
+ .replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<iframe[\s\S]*?<\/iframe>/gi,'')
+ .replace(/<form[\s\S]*?<\/form>/gi,'')
+ .replace(/<(object|embed|form|base|meta|link)\b[^>]*>/gi,'')
+ .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'')
+ .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi,'$1=$2#$2');
 export const guide=(p,user,settings={},extra={})=>{
  extra=extra&&typeof extra==='object'?extra:{};
  const lang=extra.lang||'en', T=t(lang);
@@ -46,7 +52,7 @@ export const guide=(p,user,settings={},extra={})=>{
  const url='https://neio.pk/'+p.slug+'/';
  const enc=encodeURIComponent(url), encT=encodeURIComponent(p.title||'');
  // Premium auto TOC: purana ez-toc block hata kar H2/H3 se apna numbered TOC.
- let content=String(p.content_html||''), toc='';
+ let content=sanitizeContent(p.content_html), toc='';
  const ezStart=content.search(/<div[^>]+id="ez-toc-container"/i);
  if(ezStart>=0){
    let depth=0, i=ezStart, end=-1;
@@ -109,15 +115,15 @@ export const toolsHub=(user,settings={},lang='en')=>{const T=t(lang);return layo
 <section class="block"><div class="wrap"><h1 class="sec">${esc(T.freeTools)}</h1><p class="sub">${esc(T.toolsHubSub)}</p>
 <div class="grid">${toolsList.map(x=>toolCard(x,lang)).join('')}</div></div></section>`})};
 
-export const authForm=(kind,csrf,msg='',err='',googleHtml='',settings={},lang='en')=>{const T=t(lang),A=T.auth;const path=kind==='signup'?'signup':kind==='forgot'?'forgot-password':kind==='reset'?'reset-password':'login';return layout({settings,lang,path:'/'+path,noindex:true,title:(kind==='signup'?A.signupTitle:kind==='login'?A.loginTitle:kind==='forgot'?A.forgotTitle:A.resetTitle)+' | Neio',body:`
+export const authForm=(kind,csrf,msg='',err='',googleHtml='',settings={},lang='en',token='')=>{const T=t(lang),A=T.auth;const path=kind==='signup'?'signup':kind==='forgot'?'forgot-password':kind==='reset'?'reset-password':'login';return layout({settings,lang,path:'/'+path,noindex:true,title:(kind==='signup'?A.signupTitle:kind==='login'?A.loginTitle:kind==='forgot'?A.forgotTitle:A.resetTitle)+' | Neio',body:`
 <form class="auth" method="post" action="/${path}">
 <h1>${esc(kind==='signup'?A.signupH:kind==='login'?A.loginH:kind==='forgot'?A.forgotH:A.resetH)}</h1>
 <p style="color:var(--muted)">${esc(kind==='signup'?A.signupSub:kind==='login'?A.loginSub:A.forgotSub)}</p>
 ${err?`<div class="err">${esc(err)}</div>`:''}${msg?`<div class="ok">${esc(msg)}</div>`:''}
-<input type="hidden" name="_csrf" value="${csrf}">
-${kind==='signup'?`<label class="fl">${esc(A.fullName)}</label><input type="text" name="name" required maxlength="60">`:''}
-${kind!=='reset'?`<label class="fl">${esc(A.email)}</label><input type="email" name="email" required>`:''}
-${kind!=='forgot'?`<label class="fl">${esc(A.password)}</label><input type="password" name="password" required minlength="8" placeholder="${esc(A.pwPh)}">`:''}
+<input type="hidden" name="_csrf" value="${csrf}">${kind==='reset'&&token?`<input type="hidden" name="token" value="${esc(token)}">`:''}
+${kind==='signup'?`<label class="fl">${esc(A.fullName)}</label><input type="text" name="name" required maxlength="60" autocomplete="name">`:''}
+${kind!=='reset'?`<label class="fl">${esc(A.email)}</label><input type="email" name="email" required maxlength="254" autocomplete="email">`:''}
+${kind!=='forgot'?`<label class="fl">${esc(A.password)}</label><input type="password" name="password" required minlength="8" maxlength="200" autocomplete="${kind==='login'?'current-password':'new-password'}" placeholder="${esc(A.pwPh)}">`:''}
 ${(kind==='login'||kind==='signup')&&googleHtml?googleHtml+`<p style="text-align:center;color:var(--muted);margin:14px 0 4px">${esc(A.orEmail)}</p>`:''}
 <p style="margin-top:22px"><button class="btn" style="width:100%;justify-content:center">${esc(kind==='signup'?A.signupBtn:kind==='login'?A.loginBtn:kind==='forgot'?A.forgotBtn:A.resetBtn)}</button></p>
 <p style="font-size:14.5px">${kind==='login'?`<a href="/forgot-password">${esc(A.forgotLink)}</a> · <a href="/signup">${esc(A.makeAccount)}</a>`:kind==='signup'?`<a href="/login">${esc(A.haveAccount)}</a>`:`<a href="/login">${esc(A.backLogin)}</a>`}</p>

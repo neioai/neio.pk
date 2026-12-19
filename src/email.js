@@ -2,7 +2,7 @@
 // never in code/chat. From domain neio.pk was verified in Resend during the
 // Neki period (noreply@neio.pk) — re-check domain status in Resend before launch.
 // Graceful: no key -> no-op {ok:false, skipped:true}, site keeps working.
-export async function sendEmail(env, { to, subject, text, html }, fetchFn = fetch) {
+export async function sendEmail(env, { to, subject, text, html, replyTo }, fetchFn = fetch) {
   if (!env.RESEND_API_KEY) return { ok: false, skipped: true };
   try {
     const res = await fetchFn('https://api.resend.com/emails', {
@@ -10,7 +10,7 @@ export async function sendEmail(env, { to, subject, text, html }, fetchFn = fetc
       headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         from: env.EMAIL_FROM || 'Neio.pk <contact@neio.pk>',
-        to, subject, text, ...(html ? { html } : {}),
+        to, subject, text, ...(html ? { html } : {}), ...(replyTo ? { reply_to: replyTo } : {}),
       }),
     });
     return { ok: res.ok, status: res.status };
@@ -42,5 +42,14 @@ export function adminNewUserEmail(env, email, name) {
     to: env.ADMIN_EMAIL,
     subject: 'Neio.pk new user signup',
     text: `New user signup: ${name || ''} <${email}>`,
+  });
+}
+
+export function contactFormEmail(env, { name, email, message }) {
+  return sendEmail(env, {
+    to: env.ADMIN_EMAIL || 'contact@neio.pk',
+    replyTo: email,
+    subject: 'Neio.pk contact form message',
+    text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
   });
 }
