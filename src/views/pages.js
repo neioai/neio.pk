@@ -1,4 +1,5 @@
-import {layout,esc,card} from './layout.js';
+import {layout,esc,card,cardText} from './layout.js';
+import {webpImage,rewriteContentImages} from '../lib/images.js';
 import {articleSchema,breadcrumbSchema,faqSchema,parseFaqs,itemListSchema,webAppSchema,webPageSchema} from '../seo.js';
 import {t,toolName,toolDesc} from '../i18n.js';
 export const home=(posts=[],cats=[],user,settings={},msg='',lang='en')=>{posts=Array.isArray(posts)?posts:[];cats=Array.isArray(cats)?cats:[];settings=settings||{};const T=t(lang);return layout({settings,lang,path:'/',title:'Free Visa Guides Pakistan | Neio',desc:'Complete free visa guides and jobs guides for Pakistanis with tables and official sources. UK, Schengen, USA, Canada, UAE, Saudi and more.',user,canonical:'https://neio.pk/',schema:[webPageSchema({url:'/',name:'Free Visa Guides Pakistan | Neio',desc:'Complete free visa guides and jobs guides for Pakistanis.'}),itemListSchema('Latest Visa and Jobs Guides',posts.slice(0,9).map(p=>({name:p.title,url:'/'+p.slug+'/'})))],body:`
@@ -19,7 +20,7 @@ ${posts.length?`<div class="latestgrid"><div class="latestfeat">${card(posts[0],
 // imports catCard/categoriesPage in index.js for the categories route).
 export const catImage=c=>`/images-webp/cat-${String(c&&c.slug||'uncategorized').replace(/[^a-z0-9-]/gi,'')}.webp`;
 export const catCard=(c,lang='en')=>{const T=t(lang);return `<div class="card catcard"><a class="catimg" href="/category/${esc(c.slug)}/" aria-label="${esc(c.name)} guides"><img src="${catImage(c)}" alt="${esc(c.name)} — free guides for Pakistanis" width="800" height="450" loading="lazy" onerror="this.onerror=null;this.src='/images-webp/cat-uncategorized.webp'"></a><div class="pad"><h3><a href="/category/${esc(c.slug)}/">${esc(c.name)}</a></h3><span class="count">${Number(c.n)||0} ${esc(Number(c.n)===1?T.guideWord:T.guidesWord)}</span></div></div>`};
-export const categoriesPage=(cats=[],user,settings={},lang='en')=>{cats=Array.isArray(cats)?cats:[];const T=t(lang);return layout({settings,lang,path:'/categories/',title:'Visa & Jobs Categories | Neio',desc:'Browse free visa guides and jobs guides for Pakistanis by country and topic.',user,canonical:'https://neio.pk/categories/',schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:'Categories',url:'/categories/'}]),itemListSchema('Categories',cats.map(c=>({name:c.name,url:'/category/'+c.slug+'/'})))],body:`
+export const categoriesPage=(cats=[],user,settings={},lang='en')=>{cats=(Array.isArray(cats)?cats:[]).filter(c=>c&&c.slug!=='uncategorized'&&(c.n==null||Number(c.n)>0));const T=t(lang);return layout({settings,lang,path:'/categories/',title:'Visa & Jobs Categories | Neio',desc:'Browse free visa guides and jobs guides for Pakistanis by country and topic.',user,canonical:'https://neio.pk/categories/',schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:'Categories',url:'/categories/'}]),itemListSchema('Categories',cats.map(c=>({name:c.name,url:'/category/'+c.slug+'/'})))],body:`
 <section class="block"><div class="wrap"><h1 class="sec">${esc(T.categories)}</h1><p class="sub">${esc(T.catSubPage)}</p>
 <div class="grid catgrid">${cats.length?cats.map(c=>catCard(c,lang)).join(''):`<div class="empty"><b>${esc(T.catsComing)}</b>${esc(T.toolsNow)}</div>`}</div></div></section>`})};
 
@@ -36,12 +37,12 @@ export const blog=(posts=[],user,settings={},title='All Visa & Jobs Guides',desc
 <section class="block"><div class="wrap"><h1 class="sec">${esc(title)}</h1><p class="sub">${esc(T.blogSub(posts.length))}</p>
 <div class="grid">${posts.length?posts.map(x=>card(x,lang)).join(''):`<div class="empty"><b>${esc(T.noGuide)}</b>${esc(T.noGuideSub)} <a href="/blog/">${esc(T.seeAllGuides)}</a>.</div>`}</div></div></section>`})};
 
-export const sanitizeContent=h=>String(h||'')
+export const sanitizeContent=h=>rewriteContentImages(String(h||'')
  .replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<iframe[\s\S]*?<\/iframe>/gi,'')
  .replace(/<form[\s\S]*?<\/form>/gi,'')
  .replace(/<(object|embed|form|base|meta|link)\b[^>]*>/gi,'')
  .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'')
- .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi,'$1=$2#$2');
+ .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi,'$1=$2#$2'));
 export const guide=(p,user,settings={},extra={})=>{
  extra=extra&&typeof extra==='object'?extra:{};
  const lang=extra.lang||'en', T=t(lang);
@@ -86,9 +87,9 @@ export const guide=(p,user,settings={},extra={})=>{
   <button type="button" class="share copy" data-copy="${esc(url)}">${esc(T.copyLink)}</button></div>
   <script>document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){var u=b.getAttribute('data-copy');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(function(){b.textContent=${JSON.stringify(T.copied)};setTimeout(function(){b.textContent=${JSON.stringify(T.copyLink)}},2200)}).catch(function(){prompt('Copy this link:',u)})}else prompt('Copy this link:',u)})})<\/script>`;
  const fmtDate=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||''));return m?`${+m[3]} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]} ${m[1]}`:''};
- const postImg=x=>x.featured_image||(x.cat_slug?`/images-webp/cat-${String(x.cat_slug).replace(/[^a-z0-9-]/gi,'')}.webp`:'');
+ const postImg=x=>webpImage(x.featured_image)||(x.cat_slug?`/images-webp/cat-${String(x.cat_slug).replace(/[^a-z0-9-]/gi,'')}.webp`:'');
  // Related Guides: full card design (image, category, title, date, hover).
- const relCard=x=>`<article class="card relcard"><a class="relimg" href="/${esc(x.slug)}/" aria-label="${esc(x.title)}">${postImg(x)?`<img src="${esc(postImg(x))}" alt="${esc(x.title)}" loading="lazy" width="800" height="450">`:''}</a><div class="pad"><span class="chip">${esc(x.cat_name||'Guide')}</span><h3><a href="/${esc(x.slug)}/">${esc(x.title)}</a></h3><p>${esc((x.excerpt||'').replace(/^Written by Neio editorial team[^.]*\|\s*/i,''))}</p><div class="relmeta"><time datetime="${esc(String(x.published_at||'').slice(0,10))}">${esc(fmtDate(x.published_at))}</time><a class="readmore" href="/${esc(x.slug)}/">${esc(T.readGuide)} ${lang==='en'?'→':'←'}</a></div></div></article>`;
+ const relCard=x=>`<article class="card relcard"><a class="relimg" href="/${esc(x.slug)}/" aria-label="${esc(x.title)}">${postImg(x)?`<img src="${esc(postImg(x))}" alt="${esc(x.title)}" loading="lazy" width="800" height="450">`:''}</a><div class="pad"><span class="chip">${esc(x.cat_name||'Guide')}</span><h3><a href="/${esc(x.slug)}/">${esc(x.title)}</a></h3><p>${esc(cardText(x))}</p><div class="relmeta"><time datetime="${esc(String(x.published_at||'').slice(0,10))}">${esc(fmtDate(x.published_at))}</time><a class="readmore" href="/${esc(x.slug)}/">${esc(T.readGuide)} ${lang==='en'?'→':'←'}</a></div></div></article>`;
  // Latest sidebar: mini card style (thumb, category, title, date, hover).
  const sidePost=x=>`<a class="sidepost" href="/${esc(x.slug)}/">${postImg(x)?`<img src="${esc(postImg(x))}" alt="" loading="lazy" width="84" height="64">`:''}<span class="sidepost-body"><span class="sidechip">${esc(x.cat_name||'Guide')}</span><span class="sidepost-title">${esc(x.title)}</span>${fmtDate(x.published_at)?`<time class="sidedate" datetime="${esc(String(x.published_at||'').slice(0,10))}">${esc(fmtDate(x.published_at))}</time>`:''}</span></a>`;
  const sidebar=`<aside class="gside">
@@ -96,13 +97,13 @@ export const guide=(p,user,settings={},extra={})=>{
   ${latest.filter(x=>x.slug!==p.slug).length?`<div class="sidebox"><h2>${esc(T.latest)}</h2><div class="sidecards">${latest.filter(x=>x.slug!==p.slug).slice(0,5).map(sidePost).join('')}</div></div>`:''}
   ${cats.length?`<div class="sidebox"><h2>${esc(T.categories)}</h2><div class="sidecats">${cats.map(c=>`<a href="/category/${esc(c.slug)}/">${esc(c.name)}${c.n!=null?` <span>${Number(c.n)||0}</span>`:''}</a>`).join('')}</div></div>`:''}
  </aside>`;
- return layout({settings,lang,path:'/'+p.slug+'/',title:p.meta_title||p.title,desc:p.meta_description||p.excerpt,user,canonical:url,image:p.featured_image,type:'article',
+ return layout({settings,lang,path:'/'+p.slug+'/',title:p.meta_title||p.title,desc:p.meta_description||p.excerpt,user,canonical:url,image:webpImage(p.featured_image),type:'article',
  schema:[webPageSchema({url:'/'+p.slug+'/',name:p.title,desc:p.meta_description||p.excerpt}),articleSchema({...p,cat_name:extra.cat_name||p.cat_name}),breadcrumbSchema([{name:'Home',url:'/'},{name:'Guides',url:'/blog/'},{name:p.title,url:'/'+p.slug+'/'}]),...(faqs.length?[faqSchema(faqs)]:[])],body:`
  <div class="wrap"><nav aria-label="Breadcrumb" class="crumb"><a href="/">${esc(T.home)}</a> &rsaquo; <a href="/blog/">${esc(T.guides)}</a> &rsaquo; ${esc(p.title)}</nav>
  <div class="glayout"><article class="guide"><h1>${esc(p.title)}</h1>
  <div class="byline"><span class="avatar" aria-hidden="true">N</span><span><b>Neio editorial team</b><br>${esc(T.reviewedBy)} · ${esc(T.lastChecked)}: ${esc((p.updated_at||p.published_at||'').slice(0,10))}</span></div>
  ${share}
- ${p.featured_image?`<img class="ghero" src="${esc(p.featured_image)}" alt="${esc(p.title)}">`:''}
+ ${p.featured_image?`<img class="ghero" src="${esc(webpImage(p.featured_image))}" alt="${esc(p.title)}">`:''}
  ${toc}
  <div class="gcontent">${content}</div>
  ${share}

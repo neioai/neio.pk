@@ -1,5 +1,6 @@
 // SEO / AI-SEO / GEO schema helpers (owner order 19 Dec 2026).
 // Sirf asal data — koi fake rating, review ya number nahi.
+import {webpImage} from './lib/images.js';
 export const SITE='https://neio.pk';
 export const LOGO=SITE+'/images-webp/neio-logo-transparent-300x107.webp';
 export const abs=u=>!u?'':(/^https?:\/\//.test(u)?u:SITE+(u.startsWith('/')?u:'/'+u));
@@ -17,7 +18,7 @@ export const breadcrumbSchema=items=>({'@type':'BreadcrumbList',itemListElement:
   {'@type':'ListItem',position:i+1,name:it.name,item:abs(it.url)}))});
 export const articleSchema=p=>({'@type':'BlogPosting','@id':`${SITE}/${p.slug}/#article`,
   headline:p.title,description:p.meta_description||p.excerpt||'',
-  ...(p.featured_image?{image:[abs(p.featured_image)]}:{}),
+  ...(p.featured_image?{image:[abs(webpImage(p.featured_image))]}:{}),
   author:{'@type':'Organization',name:'Neio editorial team',url:SITE+'/about-neio/'},
   publisher:{'@id':SITE+'/#organization'},
   ...(p.published_at?{datePublished:String(p.published_at).slice(0,10)}:{}),

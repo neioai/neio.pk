@@ -498,13 +498,13 @@ $func$`);
   if(path==='/' ){
     const [posts,cats]=await Promise.all([
       safeArr(()=>postsWithCat(db,'',[],37)),
-      safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC').all()).results),
+      safeArr(async()=>(await db.prepare("SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id WHERE c.slug<>'uncategorized' GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC").all()).results),
     ]);
     return html(home(posts,cats,user,settings||{},url.searchParams.get('msg')||'',lang));
   }
   if(path==='/blog'||path==='/blog/') return html(blog(await safeArr(()=>postsWithCat(db)),user,settings||{},lang==='ur'?'تمام ویزا اور نوکریوں کی گائیڈز':lang==='ar'?'كل أدلة التأشيرات والوظائف':'All Visa & Jobs Guides','Free visa and jobs guides for Pakistanis.','https://neio.pk/blog/',lang));
   if(path==='/categories'||path==='/categories/'){
-    const cats=await safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id ORDER BY n DESC').all()).results);
+    const cats=await safeArr(async()=>(await db.prepare("SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id WHERE c.slug<>'uncategorized' GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC").all()).results);
     return html(categoriesPage(cats,user,settings,lang));
   }
   const catM=path.match(/^\/category\/([a-z0-9-]+)\/?$/);
@@ -560,7 +560,7 @@ $func$`);
       '> Free visa guides, jobs guides and free tools for Pakistanis, based on official sources. No agents, no visa promises. Contact: contact@neio.pk',''];
     for(const p of posts){
       lines.push('## '+p.title,'','URL: https://neio.pk/'+p.slug+'/','Category: '+(p.cat_name||'Guide'),'',
-        strip(p.content_html).slice(0,6000),'','---','');
+        strip(p.content_html).slice(0,40000),'','---',''); // 6000 par har guide adhoora tha (asal 8k-35k chars)
     }
     lines.push('## Free Tools','',...toolsList.map(t=>`- [${t.name}](https://neio.pk/${t.slug}/): ${t.desc}`),'');
     return new Response(lines.join('\n'),{headers:{'content-type':'text/plain;charset=utf-8','cache-control':'public,max-age=3600'}});
@@ -588,7 +588,7 @@ $func$`);
       const [latest,related,categories,pc]=await Promise.all([
         safeArr(()=>postsWithCat(db,'',[],6)),
         safeArr(()=>postsWithCat(db,'AND p.id IN (SELECT post_id FROM post_categories WHERE category_id IN (SELECT category_id FROM post_categories WHERE post_id=?)) AND p.id<>?',[p.id,p.id],5)),
-        safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC').all()).results),
+        safeArr(async()=>(await db.prepare("SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id WHERE c.slug<>'uncategorized' GROUP BY c.id HAVING COUNT(pc.post_id)>0 ORDER BY n DESC").all()).results),
         db.prepare('SELECT c.name FROM post_categories pc JOIN categories c ON c.id=pc.category_id WHERE pc.post_id=? LIMIT 1').bind(p.id).first().catch(()=>null),
       ]);
       return html(guide(p,user,settings,{latest,related,categories,lang,cat_name:pc?.name||''}));

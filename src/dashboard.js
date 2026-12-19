@@ -1,4 +1,5 @@
 import {createDb} from './supabase.js';
+import {webpImage} from './lib/images.js';
 // User Panel (dashboard + profile + account delete) — Neio.pk
 // Parent wiring: /dashboard* par handleDashboard(req,env,url,user,helpers) call karen;
 // null return ho to baaki routing chale. user = currentUser() ka result (ya null).
@@ -334,6 +335,6 @@ export async function handleDashboard(req, env, url, user, helpers) {
     </div>
 
     ${latestGuides.length ? `<h2 class="nd-h" style="font-size:22px;margin:30px 0 16px">Latest Guides</h2>
-    <div class="nd-guides">${latestGuides.map(g => `<a class="nd-guide" href="/${esc(g.slug)}/">${g.featured_image ? `<img src="${esc(g.featured_image)}" alt="" loading="lazy">` : ''}<span class="pad" style="display:block"><span>${esc(String(g.published_at || '').slice(0, 10))}</span><b>${esc(g.title)}</b></span></a>`).join('')}</div>
+    <div class="nd-guides">${latestGuides.map(g => `<a class="nd-guide" href="/${esc(g.slug)}/">${g.featured_image ? `<img src="${esc(webpImage(g.featured_image))}" alt="" loading="lazy">` : ''}<span class="pad" style="display:block"><span>${esc(String(g.published_at || '').slice(0, 10))}</span><b>${esc(g.title)}</b></span></a>`).join('')}</div>
     <p style="margin-top:16px"><a href="/blog/">All guides →</a></p>` : ''}`);
 }

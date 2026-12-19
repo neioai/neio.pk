@@ -1,5 +1,6 @@
 import {jsonLd,abs,LOGO} from '../seo.js';
 import {t,prefix} from '../i18n.js';
+import {webpImage,webpSize} from '../lib/images.js';
 export const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 // Settings/user URLs: sirf https:// ya site-relative path — javascript:/data:/protocol-relative band.
 export const safeUrl=u=>{u=String(u||'').trim();return (/^https:\/\/[^\s]+$/.test(u)||/^\/(?![/\\])[^\s]*$/.test(u))?u:'';};
@@ -14,7 +15,9 @@ function localizeLinks(html,lang){
 }
 export function layout({title,desc='',body,user=null,canonical='',settings={},image='',type='website',schema=[],noindex=false,lang='en',path='/'}){
  const S=settings||{}; const col=(v,d)=>/^#[0-9a-fA-F]{6}$/.test(v||'')?v:d;
- const img=abs(image||S.og_image||'')||LOGO;
+ const imgPath=webpImage(image||S.og_image||'');
+ const img=abs(imgPath)||LOGO;
+ const imgDims=webpSize(imgPath||LOGO); // exact dims sirf manifest wali WebP par
  const T=t(lang), rtl=false, p=''; lang='en';
  const cur=path&&path.startsWith('/')?path:'/'+(path||'');
  const fontCss=`<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">`;
@@ -26,7 +29,7 @@ ${canonical?`<link rel="canonical" href="${esc(canonical)}">`:''}
 <meta property="og:site_name" content="Neio.pk"><meta property="og:locale" content="${lang==='ur'?'ur_PK':lang==='ar'?'ar_PK':'en_PK'}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="${esc(type)}">
 ${canonical?`<meta property="og:url" content="${esc(canonical)}">`:''}
-<meta property="og:image" content="${esc(img)}"><meta property="og:image:alt" content="${esc(title)}">
+<meta property="og:image" content="${esc(img)}">${imgDims?`<meta property="og:image:width" content="${imgDims[0]}"><meta property="og:image:height" content="${imgDims[1]}">`:''}<meta property="og:image:alt" content="${esc(title)}">
 <meta name="author" content="Neio editorial team">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(img)}">
@@ -58,5 +61,24 @@ ${user?`<details class="umenu"><summary aria-label="Account menu"><span class="u
 </body></html>`;
  return localizeLinks(doc,lang).replaceAll('__EN__','').replaceAll('__UR__','/ur').replaceAll('__AR__','/ar');
 }
-export const card=(p,lang='en')=>{const T=t(lang);const img=p.featured_image||(p.cat_slug?`/images-webp/cat-${String(p.cat_slug).replace(/[^a-z0-9-]/gi,'')}.webp`:'');return `<div class="card">${img?`<a href="/${p.slug}/"><img src="${esc(img)}" alt="${esc(p.title)}" loading="lazy" width="800" height="450"></a>`:''}
-<div class="pad"><span class="chip">${esc(p.cat_name||'Guide')}</span><h3><a href="/${p.slug}/">${esc(p.title)}</a></h3><p>${esc((p.excerpt||'').replace(/^Written by Neio editorial team[^.]*\|\s*/i,''))}</p><div class="cardmeta">${p.published_at?`<time datetime="${esc(String(p.published_at).slice(0,10))}">${esc(String(p.published_at).slice(0,10))}</time>`:''}<a class="readmore" href="/${p.slug}/">${esc(T.readGuide)} →</a></div></div></div>`};
+// Card excerpt: DB excerpt ke dono prefix patterns strip —
+// "Written by ... | Reviewed by ... | Last checked: 5 November 2026 ..." aur
+// "Last checked: 11 November 2026By Neio editorial team ..." (space ho ya na ho).
+export const cleanExcerpt=s=>{
+ let x=String(s||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+ for(let i=0;i<6;i++){
+   const y=x
+    .replace(/^(written|reviewed) by [^|]{0,60}\|\s*/i,'')
+    .replace(/^last checked:?\s*(?:\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{4}|\d{4}-\d{2}-\d{2})\s*(?:\||—|–|-)?\s*/i,'')
+    .replace(/^by neio editorial team\s*(?:\||—|–|-)?\s*/i,'')
+    .replace(/^\|\s*/,'').trim();
+   if(y===x) break; x=y;
+ }
+ return x.replace(/\s*\[&hellip;\]\s*$/i,' …').trim();
+};
+// Prefix strip ke baad excerpt aksar sirf fragment reh jata hai
+// ("Reviewed against …") — tab card par meta_description dikhao, wo hamesha
+// mukammal jumla hota hai. DB data change nahi hota.
+export const cardText=p=>{const ex=cleanExcerpt(p&&p.excerpt);return ex.length>=40?ex:(cleanExcerpt(p&&p.meta_description)||ex);};
+export const card=(p,lang='en')=>{const T=t(lang);const img=webpImage(p.featured_image)||(p.cat_slug?`/images-webp/cat-${String(p.cat_slug).replace(/[^a-z0-9-]/gi,'')}.webp`:'');return `<div class="card">${img?`<a href="/${p.slug}/"><img src="${esc(img)}" alt="${esc(p.title)}" loading="lazy" width="800" height="450"></a>`:''}
+<div class="pad"><span class="chip">${esc(p.cat_name||'Guide')}</span><h3><a href="/${p.slug}/">${esc(p.title)}</a></h3><p>${esc(cardText(p))}</p><div class="cardmeta">${p.published_at?`<time datetime="${esc(String(p.published_at).slice(0,10))}">${esc(String(p.published_at).slice(0,10))}</time>`:''}<a class="readmore" href="/${p.slug}/">${esc(T.readGuide)} →</a></div></div></div>`};

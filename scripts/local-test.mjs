@@ -146,4 +146,36 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   const usersLeft=sql.prepare('SELECT COUNT(*) n FROM users').get().n;
   assert('delete account works',dr.status===302&&usersLeft===0);
 }
+  // ---- Audit fixes: WebP featured, categories, excerpt, og dims, llms-full, wp-content ----
+  const {cleanExcerpt} = await import('../src/views/layout.js');
+  const {sanitizeContent} = await import('../src/views/pages.js');
+  const {webpImage,webpSize} = await import('../src/lib/images.js');
+  assert('webpImage png->webp mojood', webpImage('/images/neio-post-uk-guide-v5.png')==='/images-webp/neio-post-uk-guide-v5.webp');
+  assert('webpImage jpg->webp mojood', webpImage('/images/neio-post-qatar-visit-v5-web.jpg')==='/images-webp/neio-post-qatar-visit-v5-web.webp');
+  assert('webpImage absolute neio wp-content', webpImage('https://neio.pk/wp-content/uploads/2026/01/neio-post-uk-guide-v5.png')==='/images-webp/neio-post-uk-guide-v5.webp');
+  assert('webpImage unknown waisa hi', webpImage('/images/no-such-image-xyz.png')==='/images/no-such-image-xyz.png');
+  assert('webpImage external waisa hi', webpImage('https://example.com/images/neio-post-uk-guide-v5.png')==='https://example.com/images/neio-post-uk-guide-v5.png');
+  assert('webpSize featured exact', JSON.stringify(webpSize('/images/neio-post-uk-guide-v5.png'))==='[1200,675]');
+  assert('excerpt Written by+Last checked strip', cleanExcerpt('Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 6 November 2026 This guide covers fees [&hellip;]')==='This guide covers fees …');
+  assert('excerpt Last checked first strip (no space)', cleanExcerpt('Last checked: 11 November 2026By Neio editorial team In short There is one route [&hellip;]')==='In short There is one route …');
+  assert('excerpt plain waisa hi', cleanExcerpt('The UK does not set a fixed minimum bank balance.')==='The UK does not set a fixed minimum bank balance.');
+  const sc=sanitizeContent('<p><img src="https://neio.pk/wp-content/uploads/2026/01/neio-post-uk-guide-v5.png"><a href="/wp-content/uploads/neio-post-jobs-japan-v5.png">x</a><img src="https://other.example/wp-content/uploads/neio-post-uk-guide-v5.png"><img src="/wp-content/uploads/unknown-xyz.png"></p>');
+  assert('sanitize wp-content -> images-webp', sc.includes('src="/images-webp/neio-post-uk-guide-v5.webp"')&&sc.includes('href="/images-webp/neio-post-jobs-japan-v5.webp"'));
+  assert('sanitize external wp-content untouched', sc.includes('https://other.example/wp-content/uploads/neio-post-uk-guide-v5.png'));
+  assert('sanitize unknown wp-content untouched', sc.includes('/wp-content/uploads/unknown-xyz.png'));
+  const homeT=await (await worker.fetch(new Request('https://neio.pk/'),env)).text();
+  assert('home cards webp, no /images/ png', homeT.includes('/images-webp/neio-post-')&&!homeT.includes('src="/images/'));
+  assert('home og dims (logo fallback)', homeT.includes('og:image:width" content="300"')&&homeT.includes('og:image:height" content="107"'));
+  const blogT=await (await worker.fetch(new Request('https://neio.pk/blog/'),env)).text();
+  assert('blog cards excerpt prefix saaf', !blogT.includes('Written by Neio')&&!blogT.includes('Last checked'));
+  assert('blog card fragment ki jagah meta', !blogT.includes('Reviewed against …')&&blogT.includes('UK visit visa from Pakistan'));
+  assert('blog cards webp', !blogT.includes('src="/images/'));
+  const catsT=await (await worker.fetch(new Request('https://neio.pk/categories/'),env)).text();
+  assert('categories uncategorized/0-count hidden', !catsT.includes('Uncategorized')&&!catsT.includes('/category/uncategorized/')&&catsT.includes('/category/jobs/'));
+  const guideT=await (await worker.fetch(new Request('https://neio.pk/qatar-visit-visa-guide-for-pakistanis/'),env)).text();
+  assert('guide hero webp', guideT.includes('class="ghero" src="/images-webp/neio-post-qatar-visit-v5-web.webp"'));
+  assert('guide og image webp + dims', guideT.includes('og:image" content="https://neio.pk/images-webp/neio-post-qatar-visit-v5-web.webp"')&&guideT.includes('og:image:width" content="1200"')&&guideT.includes('og:image:height" content="675"'));
+  assert('guide schema image webp', guideT.includes('"image":["https://neio.pk/images-webp/neio-post-qatar-visit-v5-web.webp"]'));
+  const llmsFull=await (await worker.fetch(new Request('https://neio.pk/llms-full.txt'),env)).text();
+  assert('llms-full truncation barha (full content)', llmsFull.length>400000);
 console.log('ALL ASSERTIONS DONE');
