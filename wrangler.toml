@@ -1,15 +1,15 @@
-name = "neiopk"
+name = "neio"
 main = "src/index.js"
 compatibility_date = "2026-12-19"
 
 # Database: Supabase Postgres (owner order 19 Dec 2026). No D1 binding.
 # [[r2_buckets]]
 # binding = "MEDIA"
-# bucket_name = "neiopk"
+# bucket_name = "neio"
 
 [vars]
 SITE_URL = "https://neio.pk"
-SUPABASE_URL = "REPLACE_WITH_SUPABASE_PROJECT_URL"
+SUPABASE_URL = "https://fxxiqjbnmqsgnicajhab.supabase.co"
 EMAIL_FROM = "Neio.pk <noreply@neio.pk>"
 # ADMIN_EMAIL = "owner email for new-user notices (optional)"
 # GOOGLE_CLIENT_ID = "REPLACE_WITH_GOOGLE_CLIENT_ID"
