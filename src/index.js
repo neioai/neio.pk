@@ -48,6 +48,20 @@ const safeArr=async(fn)=>{ try{ const r=await fn(); return Array.isArray(r)?r:[]
 
 export default{async fetch(req,env){
   const url=new URL(req.url); let path=url.pathname;
+  // Images: GitHub push binary nahi leta, is liye WebP base64 .txt assets mein hain; yahan decode karke serve.
+  if(path.startsWith('/images-webp/')&&path.endsWith('.webp')){
+    const name=decodeURIComponent(path.slice('/images-webp/'.length));
+    if(!/^[A-Za-z0-9._-]+\.webp$/.test(name)) return new Response('Not found',{status:404});
+    try{
+      const assetUrl=new URL('/images-b64/'+name+'.txt',url.origin);
+      const r=env.ASSETS?await env.ASSETS.fetch(new Request(assetUrl)):await fetch(assetUrl);
+      if(!r.ok) return new Response('Not found',{status:404});
+      const b64=(await r.text()).trim();
+      const bin=atob(b64); const bytes=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      return new Response(bytes,{headers:{'content-type':'image/webp','cache-control':'public,max-age=31536000,immutable'}});
+    }catch(e){ return new Response('Not found',{status:404}); }
+  }
   const db=createDb(env); // Supabase Postgres (owner order 19 Dec 2026)
   if(path==='/style.css') return new Response(CSS,{headers:{'content-type':'text/css','cache-control':'public,max-age=86400'}});
   const user=await currentUser(db,req).catch(()=>null);
