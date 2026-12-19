@@ -346,3 +346,17 @@ html,body{overflow-x:clip}
 .mnav[open] .burger span:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
 @media(max-width:900px){.mnav summary{width:42px;height:42px;border-radius:12px}}
 @media(prefers-reduced-motion:reduce){.burger span{transition:none}}
+
+/* Header layout balance (owner 19 Dec): logo left, user pill/login + menu
+   right side chipke hue, beech/right khali gap khatam.
+   Purana .nav nav+.umenu{margin-left:14px} mobile auto-margin ko
+   override kar raha tha, is liye pill+menu beech mein thay. */
+.nav{justify-content:space-between}
+@media(max-width:900px){
+ .nav{justify-content:space-between}
+ .nav nav{display:none}
+ .nav .umenu{margin-left:auto}
+ .nav>.btn.ghost,.nav>.btn.hbtn{margin-left:auto}
+ .nav .mnav{margin-left:0;flex-shrink:0}
+ .logo{margin-right:auto}
+}
