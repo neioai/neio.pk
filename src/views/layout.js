@@ -13,14 +13,10 @@ function localizeLinks(html,lang){
 export function layout({title,desc='',body,user=null,canonical='',settings={},image='',type='website',schema=[],noindex=false,lang='en',path='/'}){
  const S=settings||{}; const col=(v,d)=>/^#[0-9a-fA-F]{6}$/.test(v||'')?v:d;
  const img=abs(image||S.og_image||'')||LOGO;
- const T=t(lang), rtl=lang!=='en', p=prefix(lang);
+ const T=t(lang), rtl=false, p=''; lang='en';
  const cur=path&&path.startsWith('/')?path:'/'+(path||'');
- const switcher=`<span class="langswitch" aria-label="Language"><a href="__EN__${esc(cur)}" hreflang="en"${lang==='en'?' class="on" aria-current="true"':''}>EN</a><a href="__UR__${esc(cur)}" hreflang="ur"${lang==='ur'?' class="on" aria-current="true"':''}>اردو</a><a href="__AR__${esc(cur)}" hreflang="ar"${lang==='ar'?' class="on" aria-current="true"':''}>العربية</a></span>`;
- const fontCss=lang==='ur'
-   ?`<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">`
-   :lang==='ar'
-   ?`<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800;900&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">`
-   :`<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">`;
+ const switcher='';
+ const fontCss=`<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">`;
  const doc=`<!DOCTYPE html><html lang="${lang}"${rtl?' dir="rtl"':''}><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">

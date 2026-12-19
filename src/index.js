@@ -57,7 +57,10 @@ export default{async fetch(req,env){
     url.hostname='neio.pk'; url.protocol='https:';
     return new Response(null,{status:301,headers:{location:url.toString()}});
   }
-  const _lp=langFromPath(path); const lang=_lp.lang; path=_lp.path; const T=t(lang);
+  // Urdu/Arabic versions removed (owner order): old /ur/ /ar/ URLs redirect to English.
+  const _lm=path.match(/^\/(ur|ar)(\/.*)?$/);
+  if(_lm){ url.pathname=_lm[2]||'/'; return new Response(null,{status:301,headers:{location:url.toString()}}); }
+  const lang='en'; const T=t(lang);
   // Images: GitHub push binary nahi leta, is liye WebP base64 .txt assets mein hain; yahan decode karke serve.
   if(['/favicon-32.png','/favicon-192.png','/favicon-512.png','/apple-touch-icon.png','/favicon.ico'].includes(path)){
     const name=path==='/favicon.ico'?'favicon-32.png':path.slice(1);
@@ -448,8 +451,8 @@ $func$`);
   if(path==='/robots.txt'){
     if(settings.indexing_on==='0') return new Response('User-agent: *\nDisallow: /\n',{headers:{'content-type':'text/plain'}});
     const ai=['GPTBot','OAI-SearchBot','ChatGPT-User','ClaudeBot','Claude-Web','anthropic-ai','PerplexityBot','Perplexity-User','Google-Extended','Applebot-Extended','CCBot','Meta-ExternalAgent','Bytespider','Amazonbot','cohere-ai'];
-    const body=['User-agent: *','Allow: /','Disallow: /admin','Disallow: /dashboard','Disallow: /api/','Disallow: /ur/','Disallow: /ar/','',
-      ...ai.flatMap(b=>['User-agent: '+b,'Allow: /','Disallow: /ur/','Disallow: /ar/','']),
+    const body=['User-agent: *','Allow: /','Disallow: /admin','Disallow: /dashboard','Disallow: /api/','',
+      ...ai.flatMap(b=>['User-agent: '+b,'Allow: /','']),
       'Sitemap: https://neio.pk/sitemap.xml',''].join('\n');
     return new Response(body,{headers:{'content-type':'text/plain','cache-control':'public,max-age=86400,stale-while-revalidate=604800'}});
   }
