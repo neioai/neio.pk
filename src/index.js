@@ -1,5 +1,5 @@
 import {layout,esc} from './views/layout.js';
-import {home,blog,guide,toolsHub,toolsList,authForm,categoriesPage,sanitizeContent} from './views/pages.js';
+import {home,blog,guide,toolsHub,toolsList,authForm,categoriesPage,sanitizeContent,aboutPage} from './views/pages.js';
 import {cvCss,cvBody,cvSeoCss,cvSeoHtml,cvFaqs} from './views/cv-body.js';
 import {hashPassword,verifyPassword,randHex,sha256,createSession,touchLogin,currentUser,sessionCookie,clearCookie,csrfToken,checkCsrf,originOk,rateLimit,rateLimitKey,timingSafeEqual} from './lib/auth.js';
 import {handleAdmin} from './admin.js';
@@ -596,6 +596,12 @@ $func$`);
     const pg=await db.prepare("SELECT * FROM pages WHERE slug=? AND COALESCE(status,'publish')='publish'").bind(slug).first();
     if(pg){
       if(!path.endsWith('/')) return new Response(null,{status:301,headers:{location:'/'+slug+'/'}});
+      if(slug==='about-neio'){
+        const [g,c]=await Promise.all([
+          db.prepare("SELECT COUNT(*) n FROM posts WHERE status='publish'").first().catch(()=>null),
+          db.prepare('SELECT COUNT(*) n FROM categories').first().catch(()=>null)]);
+        return html(aboutPage(user,settings,{guides:g?.n,categories:c?.n},pg));
+      }
       if(TOOL_META[slug]){
         const cfg=await db.prepare('SELECT * FROM tools_config WHERE slug=?').bind(slug).first().catch(()=>null);
         return html(toolPage({slug,page:pg,user,layout:L,esc,toolConfig:cfg||{enabled:1},lang}));

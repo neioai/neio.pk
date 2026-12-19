@@ -360,3 +360,29 @@ html,body{overflow-x:clip}
  .nav .mnav{margin-left:0;flex-shrink:0}
  .logo{margin-right:auto}
 }
+
+/* About Us redesign (19 Dec 2026) */
+.about-hero{background:linear-gradient(135deg,var(--green),var(--navy) 70%);color:#fff;padding:44px 0 40px}
+.about-hero h1{font-size:clamp(28px,4.6vw,44px);line-height:1.15;margin:6px 0 14px;max-width:820px}
+.about-eyebrow{font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:12.5px;color:#8fe3bd;margin:0}
+.about-eyebrow.dark{color:var(--emerald-d)}
+.about-lead{font-size:17.5px;color:#e6f2ea;max-width:760px;margin:0 0 22px}
+.crumb.light,.crumb.light a{color:#cfe8d8}
+.about-btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn.ghost.light{background:transparent;color:#fff!important;border:2px solid rgba(255,255,255,.55)}
+.about-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:34px}
+.about-stat{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:var(--r);padding:18px;text-align:center}
+.about-stat b{display:block;font-size:32px;line-height:1;color:#fff}
+.about-stat span{color:#cfe8d8;font-size:13.5px;font-weight:700}
+.about-grid{grid-template-columns:repeat(3,1fr)}
+.about-grid4{grid-template-columns:repeat(4,1fr)}
+.about-card .pad p{color:var(--muted);margin:6px 0 0}
+.about-owner{display:flex;gap:20px;align-items:flex-start;background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:28px}
+.about-owner h2{margin:4px 0 8px;color:var(--navy)}
+.about-owner p{margin:0 0 8px;color:var(--muted)}
+.about-cta{margin-top:26px;background:linear-gradient(135deg,#e6f4ec,#fff);border:1px solid var(--border);border-radius:var(--r);padding:30px;text-align:center}
+.about-cta h2{margin:0 0 8px;color:var(--navy)}
+.about-cta p{color:var(--muted);margin:0 auto 18px;max-width:560px}
+.about-cta .about-btns{justify-content:center}
+@media(max-width:900px){.about-grid{grid-template-columns:1fr}.about-grid4{grid-template-columns:1fr 1fr}.about-stats{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.about-grid4{grid-template-columns:1fr}.about-owner{flex-direction:column}.about-hero{padding:32px 0}}

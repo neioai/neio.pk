@@ -128,3 +128,67 @@ ${(kind==='login'||kind==='signup')&&googleHtml?googleHtml+`<p style="text-align
 <p style="margin-top:22px"><button class="btn" style="width:100%;justify-content:center">${esc(kind==='signup'?A.signupBtn:kind==='login'?A.loginBtn:kind==='forgot'?A.forgotBtn:A.resetBtn)}</button></p>
 <p style="font-size:14.5px">${kind==='login'?`<a href="/forgot-password">${esc(A.forgotLink)}</a> · <a href="/signup">${esc(A.makeAccount)}</a>`:kind==='signup'?`<a href="/login">${esc(A.haveAccount)}</a>`:`<a href="/login">${esc(A.backLogin)}</a>`}</p>
 </form>`})};
+
+// About Us — professional redesign (owner 19 Dec 2026). Owner naam sirf
+// "Muhammad Mudassar", koi photo / invented bio nahi. Stats asal DB counts
+// se aate hain (index.js route query karta hai), hardcode nahi.
+export const aboutPage=(user,settings={},stats={},page={})=>{
+ const guides=Number(stats.guides)||0, cats=Number(stats.categories)||0, tools=toolsList.length;
+ return layout({settings,lang:'en',path:'/about-neio/',
+  title:page.meta_title||'About Neio — Free Visa & Jobs Guides for Pakistanis',
+  desc:page.meta_description||'Neio publishes free visa guides, jobs guides and free tools for Pakistanis, based on official sources. No agents, no visa promises.',
+  user,canonical:'https://neio.pk/about-neio/',
+  schema:[webPageSchema({url:'/about-neio/',name:'About Neio',desc:'Free visa guides, jobs guides and free tools for Pakistanis, based on official sources.'}),
+   breadcrumbSchema([{name:'Home',url:'/'},{name:'About Neio',url:'/about-neio/'}])],
+  body:`
+<div class="about-hero"><div class="wrap">
+ <nav aria-label="Breadcrumb" class="crumb light"><a href="/">Home</a> &rsaquo; About Neio</nav>
+ <p class="about-eyebrow">About Neio.pk</p>
+ <h1>Free visa and jobs guides for Pakistanis, based on official sources</h1>
+ <p class="about-lead">Neio helps Pakistanis understand visitor visas and jobs abroad before they apply — the official steps, the real fees, and the documents officers ask for. Every guide and tool is free to read and use.</p>
+ <div class="about-btns"><a class="btn" href="/blog/">Read Free Guides</a><a class="btn ghost light" href="/all-tools/">Use Free Tools</a></div>
+ <div class="about-stats">
+  <div class="about-stat"><b>${guides}</b><span>Free guides</span></div>
+  <div class="about-stat"><b>${cats}</b><span>Categories</span></div>
+  <div class="about-stat"><b>${tools}</b><span>Free tools</span></div>
+  <div class="about-stat"><b>100%</b><span>Free to use</span></div>
+ </div>
+</div></div>
+<section class="block"><div class="wrap">
+ <p class="about-eyebrow dark">Our mission</p>
+ <h2 class="sec">Clear information, honest words</h2>
+ <p class="sub">Too many Pakistanis pay agents for information that governments publish free. Neio exists so you can read the official route first, prepare your documents yourself, and spot fake offers before you lose money.</p>
+ <div class="grid about-grid">
+  <article class="card about-card"><div class="tool-ic">📘</div><div class="pad"><h3>Complete guides</h3><p>Visit visa and jobs guides for the UK, Schengen, USA, Canada, Australia, UAE, Saudi, Qatar and more — steps, fees, documents and timelines in tables.</p></div></article>
+  <article class="card about-card"><div class="tool-ic">🏛️</div><div class="pad"><h3>Official sources</h3><p>Guides are written from official government sources such as GOV.UK, the European Commission, travel.state.gov, Canada.ca and Home Affairs Australia. Each guide shows the date it was last checked.</p></div></article>
+  <article class="card about-card"><div class="tool-ic">🛠️</div><div class="pad"><h3>Free tools</h3><p>CV Maker, Visa Fee Calculator, Document Checklist, Timeline Planner and more — built for Pakistanis, free with an optional free account to save your work.</p></div></article>
+ </div>
+</div></section>
+<section class="block" style="padding-top:0"><div class="wrap">
+ <p class="about-eyebrow dark">Trust</p>
+ <h2 class="sec">What Neio does not do</h2>
+ <p class="sub">Neio is a guide website only. It is not a visa agent and it is not an official government website.</p>
+ <div class="grid about-grid4">
+  <article class="card about-card"><div class="pad"><h3>🚫 No orders</h3><p>Neio does not take visa or job orders.</p></div></article>
+  <article class="card about-card"><div class="pad"><h3>🚫 No documents</h3><p>Neio does not ask for your documents or review your file.</p></div></article>
+  <article class="card about-card"><div class="pad"><h3>🚫 No money</h3><p>Neio does not handle application money or fees.</p></div></article>
+  <article class="card about-card"><div class="pad"><h3>🚫 No promises</h3><p>Neio never promises or predicts a visa outcome. Only the embassy decides.</p></div></article>
+ </div>
+ <p style="margin-top:18px">Read our <a href="/stay-safe-from-fake-agents/">Stay Safe from Fake Agents</a> page and the <a href="/disclaimer/">Disclaimer</a>. If a guide and an official page ever disagree, the official page is final — rules and fees change, so always check before you pay or apply.</p>
+</div></section>
+<section class="block" style="padding-top:0"><div class="wrap">
+ <div class="about-owner">
+  <span class="avatar big" aria-hidden="true">M</span>
+  <div>
+   <p class="about-eyebrow dark" style="margin:0">Owner</p>
+   <h2>Muhammad Mudassar</h2>
+   <p>Muhammad Mudassar is the owner of Neio. Neio publishes free visa guides, jobs guides and free tools for Pakistanis.</p>
+   <p>Questions about Neio? Email <a href="mailto:contact@neio.pk">contact@neio.pk</a> or use the <a href="/contact/">Contact page</a>.</p>
+  </div>
+ </div>
+ <div class="about-cta">
+  <h2>Start with a free guide</h2>
+  <p>Pick your country guide, check your documents with a free tool, then apply through the official route.</p>
+  <div class="about-btns"><a class="btn" href="/blog/">View Guides</a><a class="btn ghost" href="/cv-maker/">Make Your CV Free</a></div>
+ </div>
+</div></section>`})};
