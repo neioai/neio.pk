@@ -112,6 +112,32 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   const rf=new FormData();rf.set('_csrf',csrfU);
   const rr=await worker.fetch(new Request('https://neio.pk/admin/users/'+uid+'/send-reset',{method:'POST',headers:{cookie},body:rf}),env);
   assert('admin send reset email',rr.status===302&&(rr.headers.get('location')||'').includes('msg='));
+  // admin saved CV preview (quality check)
+  const cvData={personal:{name:'Ahmed Raza',title:'Sales Executive',phone:'0300 1234567',whatsapp:'',email:'ahmed@example.com',city:'Lahore',linkedin:''},
+    summary:'Experienced sales executive with strong customer service and cash handling skills in Lahore retail market.',
+    experience:[{role:'Sales Executive',org:'City Store',city:'Lahore',dates:'2022 - Present',bullets:'Increased sales\nHandled cash'}],
+    education:[{role:'B.Com',org:'University of the Punjab',city:'Lahore',dates:'2018 - 2022',bullets:''}],
+    skills:[{role:'Sales',org:'Expert'},{role:'MS Excel',org:'Advanced'},{role:'Cash Handling',org:'Expert'}],
+    projects:[],languages:[{role:'Urdu',org:'Native'}],certifications:[],achievements:'',interests:'',
+    customTitle:'',customBody:'',refToggle:false,references:'',
+    design:{template:'gulf',accent:'#01411C',pageSize:'a4'},sectionOrder:['summary','experience','education','skills'],sectionHidden:{interests:true},photo:''};
+  const cvIns=sql.prepare("INSERT INTO tool_data(user_id,tool,name,data_json) VALUES(?,'cv-maker','Ahmed Raza - Sales Executive',?)")
+    .run(uid,JSON.stringify(cvData));
+  const cvId=Number(cvIns.lastInsertRowid);
+  const cvs=await (await worker.fetch(new Request('https://neio.pk/admin/cvs',{headers:{cookie}}),env)).text();
+  assert('admin saved cvs list',cvs.includes('Ahmed Raza - Sales Executive')&&cvs.includes('Gulf Job')&&cvs.includes('View CV'));
+  const ud2=await (await worker.fetch(new Request('https://neio.pk/admin/users/'+uid,{headers:{cookie}}),env)).text();
+  assert('user detail saved cv view link',ud2.includes('Saved CVs (1)')&&ud2.includes('/admin/users/'+uid+'/cvs/'+cvId));
+  const cvp=await worker.fetch(new Request('https://neio.pk/admin/users/'+uid+'/cvs/'+cvId,{headers:{cookie}}),env);
+  const cvt=await cvp.text();
+  assert('admin cv preview quality + sections',cvp.status===200&&cvt.includes('Quality Check')&&cvt.includes('Ahmed Raza')
+    &&cvt.includes('Work Experience')&&cvt.includes('City Store')&&cvt.includes('Gulf Job')&&cvt.includes('Raw Saved Data'));
+  const cv404=await worker.fetch(new Request('https://neio.pk/admin/users/99999/cvs/'+cvId,{headers:{cookie}}),env);
+  assert('admin cv wrong user 404',cv404.status===404);
+  const cvGuest=await worker.fetch(new Request('https://neio.pk/admin/cvs'),env);
+  assert('admin cvs guest blocked',cvGuest.status===302);
+  const cvPage=await (await worker.fetch(new Request('https://neio.pk/cv-maker/'),env)).text();
+  assert('new cv blank reset',cvPage.includes('Start a new blank CV?')&&cvPage.includes('New blank CV started'));
   // account delete (db.batch crash fix) — test user abhi admin hai, cookie maujood hai
   const prof=await (await worker.fetch(new Request('https://neio.pk/dashboard/profile',{headers:{cookie}}),env)).text();
   const csrfD=prof.match(/name="_csrf" value="([a-f0-9]+)"/)[1];

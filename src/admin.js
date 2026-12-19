@@ -15,6 +15,7 @@ const NAV = [
   ['/admin/categories', 'Categories', '🗂️'],
   ['/admin/media', 'Media Library', '🖼️'],
   ['/admin/users', 'Users', '👥'],
+  ['/admin/cvs', 'Saved CVs', '🧾'],
   ['/admin/tools', 'Tools Control', '🛠️'],
   ['/admin/settings', 'Site Settings', '⚙️'],
   ['/admin/seo', 'SEO Settings', '🔍'],
@@ -90,6 +91,29 @@ table.adm-table td{padding:10px 14px;border-bottom:1px solid #dce8df;vertical-al
 .adm-ava img{width:64px;height:64px;border-radius:50%;object-fit:cover}
 .adm-danger{border:1.5px solid #f3d2d2;background:#fdf7f7}
 .adm-ok-dot{color:#047857;font-weight:900}.adm-bad-dot{color:#b91c1c;font-weight:900}
+.adm-cv-sheet{background:#fff;border:1px solid #dce8df;border-radius:6px;box-shadow:0 10px 34px rgba(11,42,74,.13);padding:38px 42px;max-width:820px;margin:0 auto 20px}
+.adm-cv-head{border-bottom:3px solid #059669;padding-bottom:16px;margin-bottom:18px;display:flex;gap:18px;align-items:center}
+.adm-cv-head img{width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px solid #e6f4ec}
+.adm-cv-head h3{margin:0;color:#0B2A4A;font-size:28px;line-height:1.15}
+.adm-cv-head .t{color:#059669;font-weight:800;font-size:16px;margin:3px 0 7px}
+.adm-cv-head .c{color:#5b6b78;font-size:13.5px;line-height:1.7;word-break:break-word}
+.adm-cv-sec{margin:0 0 18px}
+.adm-cv-sec>h4{margin:0 0 9px;color:#0B2A4A;font-size:15px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1.5px solid #e6f4ec;padding-bottom:5px}
+.adm-cv-sec p{margin:0 0 8px;color:#33475b;font-size:14.5px;line-height:1.65;white-space:pre-line}
+.adm-cv-entry{margin:0 0 12px}
+.adm-cv-entry b{color:#0B2A4A}
+.adm-cv-entry .m{color:#5b6b78;font-size:13px;font-weight:700}
+.adm-cv-entry ul{margin:5px 0 0;padding-left:19px;color:#33475b;font-size:14px;line-height:1.6}
+.adm-cv-chips{display:flex;flex-wrap:wrap;gap:7px}
+.adm-cv-chips span{background:#e6f4ec;color:#065f46;font-weight:700;font-size:13px;padding:5px 12px;border-radius:999px}
+.adm-cv-hidden{opacity:.55;border:1.5px dashed #d6b25e;border-radius:12px;padding:12px 14px}
+.adm-check-list{list-style:none;margin:0;padding:0}
+.adm-check-list li{padding:6px 0;border-bottom:1px solid #eef4f0;font-size:14.5px}
+.adm-score{height:14px;background:#e2e9f1;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.adm-score i{display:block;height:100%;background:linear-gradient(90deg,#059669,#10b981);border-radius:99px}
+.adm-swatch{display:inline-block;width:18px;height:18px;border-radius:6px;vertical-align:-3px;border:1px solid #dce8df;margin-right:7px}
+@media(max-width:640px){.adm-cv-sheet{padding:24px 18px}.adm-cv-head{flex-direction:column;text-align:center}.adm-cv-head h3{font-size:23px}}
+@media print{.adm-side,.adm-noprint{display:none!important}.adm{grid-template-columns:1fr;padding:0}.adm-cv-sheet{box-shadow:none;border:0;max-width:none}}
 @media(max-width:900px){.adm{grid-template-columns:1fr}.adm-side{position:static}.adm-side nav{display:flex;flex-wrap:wrap;gap:4px}.adm-side a{min-height:44px}.adm-tablewrap{border-radius:12px}table.adm-table{min-width:560px}.adm-stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.adm-two{grid-template-columns:1fr}}
 </style>`;
 
@@ -699,6 +723,41 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
   const fmtDate = v => v ? String(v).slice(0, 16).replace('T', ' ') : '—';
   const initials = name => String(name || 'N').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'N';
 
+  // ---- Saved CV quality check (owner admin, read-only) ----
+  const CV_TEMPLATES = {
+    modern: 'Modern Emerald', classic: 'Classic Navy', minimal: 'Minimal', pakistan: 'Pakistan Green',
+    executive: 'Executive', creative: 'Creative Sidebar', twocol: 'Two Column', ats: 'ATS Plain',
+    royal: 'Royal Blue', serif: 'Elegant Serif', bold: 'Bold Header', compact: 'Compact Pro',
+    fresher: 'Fresh Graduate', gulf: 'Gulf Job', corporate: 'Corporate Grey', teal: 'Teal Wave',
+    maroon: 'Maroon Classic', dark: 'Dark Mode CV', photo: 'Photo Focus', onepage: 'Simple One Page',
+    gold: 'Premium Gold', tech: 'Tech Developer',
+  };
+  const parseCv = row => {
+    let d = null, parseError = '';
+    try { d = JSON.parse(row?.data_json || 'null'); } catch (e) { parseError = String(e?.message || e); }
+    if (!d || typeof d !== 'object' || Array.isArray(d)) { d = {}; if (!parseError) parseError = 'Saved data is empty or not a CV object.'; }
+    const p = (d.personal && typeof d.personal === 'object') ? d.personal : {};
+    const list = k => Array.isArray(d[k]) ? d[k].filter(x => x && typeof x === 'object') : [];
+    const design = (d.design && typeof d.design === 'object') ? d.design : {};
+    const checks = [
+      ['Name filled', !!String(p.name || '').trim()],
+      ['Job title filled', !!String(p.title || '').trim()],
+      ['Phone / WhatsApp filled', !!(String(p.phone || '').trim() || String(p.whatsapp || '').trim())],
+      ['Email filled', !!String(p.email || '').trim()],
+      ['City filled', !!String(p.city || '').trim()],
+      ['Summary written', String(d.summary || '').trim().length >= 40],
+      ['Experience added', list('experience').length > 0],
+      ['Education added', list('education').length > 0],
+      ['Skills added (3+)', list('skills').length >= 3],
+      ['Photo added', !!String(d.photo || '').trim()],
+    ];
+    const score = Math.round(checks.filter(c => c[1]).length / checks.length * 100);
+    return { d, p, list, design, checks, score, parseError,
+      template: CV_TEMPLATES[design.template] || design.template || 'Modern Emerald (default)' };
+  };
+  const cvScoreBadge = score =>
+    `<span class="adm-badge ${score >= 80 ? '' : score >= 50 ? 'draft' : 'off'}">${score}% complete</span>`;
+
   if (path === '/admin/users' && !isPost) {
     const q = (url.searchParams.get('q') || '').slice(0, 80);
     const like = '%' + q + '%';
@@ -759,6 +818,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
     const counts = await userCounts(u.id);
     const breakdown = await safeAll('SELECT tool,COUNT(*) n,MAX(updated_at) last_at FROM tool_data WHERE user_id=? GROUP BY tool ORDER BY n DESC', [u.id]);
     const recentItems = await safeAll('SELECT tool,name,updated_at FROM tool_data WHERE user_id=? ORDER BY updated_at DESC LIMIT 10', [u.id]);
+    const savedCvs = await safeAll("SELECT id,name,data_json,updated_at FROM tool_data WHERE user_id=? AND tool='cv-maker' ORDER BY updated_at DESC LIMIT 20", [u.id]);
     const role = u.role === 'admin' ? 'admin' : 'user';
     const plan = u.plan === 'pro' ? 'pro' : 'free';
     return shell('User: ' + u.name, '/admin/users', `
@@ -783,7 +843,15 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
           ${breakdown.length ? breakdown.map(r => `<p>• <b>${esc((toolsList.find(t => t.slug === r.tool) || {}).name || r.tool)}</b> — ${esc(r.n)} saved <span class="adm-muted">(last ${esc(fmtDate(r.last_at))})</span></p>`).join('') : '<p class="adm-muted">Nothing saved yet.</p>'}</div>
         <div class="adm-box"><h3>Recent Saved Items</h3>
           ${recentItems.length ? recentItems.map(r => `<p>• <b>${esc(r.name || 'Saved')}</b> <span class="adm-muted">${esc((toolsList.find(t => t.slug === r.tool) || {}).name || r.tool)} · ${esc(fmtDate(r.updated_at))}</span></p>`).join('') : '<p class="adm-muted">No saved items.</p>'}
-          <p class="adm-muted">Only names and dates are shown here, never the user's private CV data.</p></div>
+          <p class="adm-muted">CV preview below is admin-only, for quality check.</p></div>
+      </div>
+      <div class="adm-box"><h3>🧾 Saved CVs (${esc(savedCvs.length)})</h3>
+        ${savedCvs.length ? savedCvs.map(r => { const cv = parseCv(r); return `<p>• <b>${esc(r.name || 'Saved CV')}</b>
+          <span class="adm-badge">${esc(cv.template)}</span> ${cvScoreBadge(cv.score)}
+          ${cv.parseError ? '<span class="adm-badge off">Data problem</span>' : ''}
+          <span class="adm-muted">updated ${esc(fmtDate(r.updated_at))}</span>
+          <a class="btn ghost adm-btn-small" href="/admin/users/${u.id}/cvs/${r.id}">👁 View CV</a></p>`; }).join('')
+          : '<p class="adm-muted">This user has not saved any CV yet.</p>'}
       </div>
       <form method="post" action="/admin/users/${u.id}/save">${csrfField}
       <div class="adm-box"><h3>Edit User</h3>
@@ -869,6 +937,124 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
     }
     await db.prepare('DELETE FROM users WHERE id=?').bind(id).run();
     return redirect('/admin/users?msg=' + encodeURIComponent('User deleted.'));
+  }
+
+  // ---- All saved CVs (quality check list) ----
+  if (path === '/admin/cvs' && !isPost) {
+    const q = (url.searchParams.get('q') || '').slice(0, 80);
+    const like = '%' + q + '%';
+    const rows = await safeAll(`SELECT td.id,td.name,td.data_json,td.updated_at,td.user_id,
+      u.name user_name,u.email user_email,u.plan
+      FROM tool_data td JOIN users u ON u.id=td.user_id
+      WHERE td.tool='cv-maker' AND (?='' OR td.name LIKE ? OR u.name LIKE ? OR u.email LIKE ?)
+      ORDER BY td.updated_at DESC LIMIT 50`, [q, like, like, like]);
+    const total = await safeFirst("SELECT COUNT(*) n FROM tool_data WHERE tool='cv-maker'", [], { n: 0 });
+    return shell('Saved CVs', '/admin/cvs', `
+      <h2>Saved CVs</h2><p class="adm-sub">Total ${esc(total.n)} saved CVs — open any CV to check quality: template, sections and missing details. Read-only, admin only.</p>
+      <form class="adm-row" method="get" action="/admin/cvs">
+        <div class="grow"><label class="fl">Search</label><input type="search" name="q" value="${esc(q)}" placeholder="CV name, user name or email..."></div>
+        <button class="btn">Filter</button>
+      </form>
+      <div class="adm-tablewrap"><table class="adm-table"><tr><th>CV</th><th>User</th><th>Template</th><th>Quality</th><th>Updated</th><th>Action</th></tr>
+      ${rows.map(r => { const cv = parseCv(r); return `<tr>
+        <td><b>${esc(r.name || 'Saved CV')}</b>${cv.parseError ? ' <span class="adm-badge off">Data problem</span>' : ''}</td>
+        <td><a href="/admin/users/${r.user_id}"><b>${esc(r.user_name)}</b></a>${r.plan === 'pro' ? ' <span class="adm-badge pro">PRO</span>' : ''}<br><span class="adm-muted">${esc(r.user_email)}</span></td>
+        <td>${esc(cv.template)}</td>
+        <td>${cvScoreBadge(cv.score)}</td>
+        <td>${esc(fmtDate(r.updated_at))}</td>
+        <td><a class="btn ghost adm-btn-small" href="/admin/users/${r.user_id}/cvs/${r.id}">👁 View CV</a></td></tr>`; }).join('')
+        || '<tr><td colspan="6">No saved CVs found.</td></tr>'}
+      </table></div>`);
+  }
+
+  // ---- One saved CV preview (read-only) ----
+  m = path.match(/^\/admin\/users\/(\d+)\/cvs\/(\d+)$/);
+  if (m && !isPost) {
+    const uid = +m[1], cvId = +m[2];
+    const u = await safeFirst('SELECT id,name,email,plan,role FROM users WHERE id=?', [uid]);
+    const row = await safeFirst("SELECT id,name,data_json,updated_at FROM tool_data WHERE id=? AND user_id=? AND tool='cv-maker'", [cvId, uid]);
+    if (!u || !row) return shell('CV Not Found', '/admin/cvs',
+      '<h2>CV not found</h2><p class="adm-sub">This saved CV does not exist for this user.</p><p><a class="btn" href="/admin/cvs">← All Saved CVs</a></p>', 404);
+    const cv = parseCv(row), d = cv.d, p = cv.p;
+    const accent = /^#[0-9a-fA-F]{6}$/.test(cv.design.accent || '') ? cv.design.accent : '#059669';
+    const photo = /^(data:image\/|https:\/\/)/.test(String(d.photo || '')) ? String(d.photo) : '';
+    const hidden = (d.sectionHidden && typeof d.sectionHidden === 'object') ? d.sectionHidden : {};
+    const contact = [p.phone && '📱 ' + p.phone, p.whatsapp && '💬 ' + p.whatsapp,
+      p.email && '✉️ ' + p.email, p.city && '📍 ' + p.city, p.linkedin].filter(Boolean);
+    const entry = e => `<div class="adm-cv-entry"><b>${esc(e.role || '—')}</b>${e.org ? ' — ' + esc(e.org) : ''}
+      ${e.city || e.dates ? `<div class="m">${esc([e.city, e.dates].filter(Boolean).join(' · '))}</div>` : ''}
+      ${String(e.bullets || '').trim() ? `<ul>${String(e.bullets).split('\n').filter(x => x.trim()).map(x => `<li>${esc(x.trim())}</li>`).join('')}</ul>` : ''}</div>`;
+    const chips = items => `<div class="adm-cv-chips">${items.map(e =>
+      `<span>${esc(e.role)}${e.org ? ' · ' + esc(e.org) : ''}</span>`).join('')}</div>`;
+    const sectionBody = {
+      summary: () => String(d.summary || '').trim() ? `<p>${esc(d.summary)}</p>` : '',
+      experience: () => cv.list('experience').map(entry).join(''),
+      education: () => cv.list('education').map(entry).join(''),
+      skills: () => cv.list('skills').length ? chips(cv.list('skills')) : '',
+      projects: () => cv.list('projects').map(entry).join(''),
+      languages: () => cv.list('languages').length ? chips(cv.list('languages')) : '',
+      certifications: () => cv.list('certifications').map(entry).join(''),
+      achievements: () => String(d.achievements || '').trim() ? `<p>${esc(d.achievements)}</p>` : '',
+      interests: () => String(d.interests || '').trim() ? `<p>${esc(d.interests)}</p>` : '',
+      custom: () => String(d.customBody || '').trim() ? `<p>${esc(d.customBody)}</p>` : '',
+      references: () => d.refToggle && String(d.references || '').trim() ? `<p>${esc(d.references)}</p>` : '',
+    };
+    const sectionLabels = {
+      summary: 'Professional Summary', experience: 'Work Experience', education: 'Education',
+      skills: 'Skills', projects: 'Projects', languages: 'Languages',
+      certifications: 'Certifications', achievements: 'Achievements & Awards',
+      interests: 'Interests', custom: d.customTitle || 'Custom Section', references: 'References',
+    };
+    const order = Array.isArray(d.sectionOrder) && d.sectionOrder.length
+      ? [...new Set([...d.sectionOrder.filter(k => sectionBody[k]), ...Object.keys(sectionBody)])]
+      : Object.keys(sectionBody);
+    const sectionsHtml = order.map(k => {
+      const body = sectionBody[k]();
+      if (!body) return '';
+      const isHidden = !!hidden[k];
+      return `<section class="adm-cv-sec${isHidden ? ' adm-cv-hidden' : ''}">
+        <h4>${esc(sectionLabels[k])}${isHidden ? ' <span class="adm-badge draft">Hidden in user CV</span>' : ''}</h4>${body}</section>`;
+    }).join('');
+    const rawSafe = { ...d, photo: d.photo ? `[photo data, ${String(d.photo).length} characters]` : '' };
+    return shell('CV Preview: ' + (row.name || 'Saved CV'), '/admin/cvs', `
+      <p class="adm-noprint"><a href="/admin/users/${u.id}">← ${esc(u.name)}</a> · <a href="/admin/cvs">All Saved CVs</a></p>
+      <h2>🧾 ${esc(row.name || 'Saved CV')}</h2>
+      <p class="adm-sub">Saved by <a href="/admin/users/${u.id}"><b>${esc(u.name)}</b></a> (${esc(u.email)}) ·
+        Template <b>${esc(cv.template)}</b> · Updated ${esc(fmtDate(row.updated_at))} · Read-only quality check</p>
+      ${cv.parseError ? `<div class="err">⚠️ Saved CV data problem: ${esc(cv.parseError)} — user ki CV sahi save nahi hui, neeche jo data mila wohi show ho raha hai.</div>` : ''}
+      <div class="adm-two adm-noprint">
+        <div class="adm-box"><h3>Quality Check — ${cv.score}% complete</h3>
+          <div class="adm-score"><i style="width:${cv.score}%"></i></div>
+          <ul class="adm-check-list">${cv.checks.map(([label, ok]) =>
+            `<li>${ok ? '<span class="adm-ok-dot">✅</span>' : '<span class="adm-bad-dot">❌</span>'} ${esc(label)}</li>`).join('')}</ul>
+          ${Object.keys(hidden).filter(k => hidden[k]).length
+            ? `<p class="adm-muted">Hidden sections: ${esc(Object.keys(hidden).filter(k => hidden[k]).map(k => sectionLabels[k] || k).join(', '))}</p>` : ''}
+        </div>
+        <div class="adm-box"><h3>Design / Details</h3><div class="adm-kv">
+          <div class="kv"><span>Template</span><b>${esc(cv.template)}</b></div>
+          <div class="kv"><span>Accent Colour</span><b><span class="adm-swatch" style="background:${esc(accent)}"></span>${esc(accent)}</b></div>
+          <div class="kv"><span>Page Size</span><b>${esc(String(cv.design.pageSize || 'a4').toUpperCase())}</b></div>
+          <div class="kv"><span>Photo</span><b>${photo ? 'Yes' : 'No'}</b></div>
+          <div class="kv"><span>Experience Entries</span><b>${esc(cv.list('experience').length)}</b></div>
+          <div class="kv"><span>Skills</span><b>${esc(cv.list('skills').length)}</b></div>
+        </div>
+        <p style="margin-top:14px"><button class="btn ghost adm-btn-small" onclick="window.print()">🖨 Print / PDF</button></p>
+        </div>
+      </div>
+      <div class="adm-cv-sheet">
+        <div class="adm-cv-head" style="border-bottom-color:${esc(accent)}">
+          ${photo ? `<img src="${esc(photo)}" alt="">` : ''}
+          <div><h3>${esc(p.name || '— Name missing —')}</h3>
+          ${p.title ? `<div class="t" style="color:${esc(accent)}">${esc(p.title)}</div>` : ''}
+          ${contact.length ? `<div class="c">${contact.map(esc).join(' &nbsp;·&nbsp; ')}</div>` : '<div class="c">No contact details filled</div>'}
+          </div>
+        </div>
+        ${sectionsHtml || '<p class="adm-muted">CV mein koi section bhara hua nahi hai — bilkul khaali CV save hui hai.</p>'}
+      </div>
+      <div class="adm-box adm-noprint"><h3>Raw Saved Data</h3>
+        <details><summary style="cursor:pointer;font-weight:800;color:#0B2A4A">Show raw JSON (photo data hidden)</summary>
+        <pre style="white-space:pre-wrap;word-break:break-word;font-size:12.5px;background:#fbfdfc;border:1px solid #dce8df;border-radius:12px;padding:14px;max-height:420px;overflow:auto">${esc(JSON.stringify(rawSafe, null, 2))}</pre></details>
+      </div>`);
   }
 
   // ================= Tools control =================
