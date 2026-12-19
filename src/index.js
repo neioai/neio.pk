@@ -61,9 +61,10 @@ export default{async fetch(req,env){
   }
   if(path==='/api/admin/seed'&&req.method==='POST'){
     const given=req.headers.get('x-seed-key')||'';
-    if(!env.SUPABASE_SERVICE_ROLE_KEY||given!==env.SUPABASE_SERVICE_ROLE_KEY)
-      return json({ok:false,error:'Unauthorized'},401);
     const before=await tableCounts(db);
+    // First seed on an empty DB is allowed once; after that the key is required.
+    if(before.posts>0&&(!env.SUPABASE_SERVICE_ROLE_KEY||given!==env.SUPABASE_SERVICE_ROLE_KEY))
+      return json({ok:false,error:'Unauthorized'},401);
     if(before.posts>0&&url.searchParams.get('force')!=='1')
       return json({ok:true,already_seeded:true,counts:before});
     let statements=0, chunks=0;
