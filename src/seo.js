@@ -1,7 +1,7 @@
 // SEO / AI-SEO / GEO schema helpers (owner order 19 Dec 2026).
 // Sirf asal data — koi fake rating, review ya number nahi.
 export const SITE='https://neio.pk';
-export const LOGO=SITE+'/images-webp/neio-logo-transparent.webp';
+export const LOGO=SITE+'/images-webp/neio-logo-transparent-300x107.webp';
 export const abs=u=>!u?'':(/^https?:\/\//.test(u)?u:SITE+(u.startsWith('/')?u:'/'+u));
 export const orgSchema=()=>({'@type':'Organization','@id':SITE+'/#organization',name:'Neio',alternateName:'Neio.pk',
   url:SITE+'/',logo:{'@type':'ImageObject',url:LOGO},email:'contact@neio.pk',

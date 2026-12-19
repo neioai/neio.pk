@@ -26,7 +26,7 @@ ${S.gsc_verification?`<meta name="google-site-verification" content="${esc(S.gsc
 ${S.ga_id?`<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(S.ga_id)}"><\/script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(S.ga_id)}')<\/script>`:''}
 </head><body>
 ${S.announcement_on==='1'&&S.announcement_text?`<div style="background:var(--emerald);color:#fff;text-align:center;padding:9px 16px;font-weight:700;font-size:14.5px">${esc(S.announcement_text)}</div>`:''}
-<header class="site"><div class="wrap nav"><a class="logo" href="/">${S.logo_url?`<img src="${esc(S.logo_url)}" alt="${esc(S.site_title||'Neio.pk')}" style="height:38px;vertical-align:middle">`:`${esc((S.site_title||'Neio.pk').replace(/\.pk$/,''))}<span>.pk</span>`}</a>
+<header class="site"><div class="wrap nav"><a class="logo" href="/">${(S.logo_url||'/images-webp/neio-logo-transparent-300x107.webp')?`<img src="${esc(S.logo_url||'/images-webp/neio-logo-transparent-300x107.webp')}" alt="${esc(S.site_title||'Neio.pk')}" style="height:38px;vertical-align:middle">`:`${esc((S.site_title||'Neio.pk').replace(/\.pk$/,''))}<span>.pk</span>`}</a>
 <nav><a href="/blog/">Visa Guides</a><a href="/categories/">Categories</a><a href="/tools/">Free Tools</a><a href="/cv-maker/">CV Maker</a><a href="/about-neio/">About</a></nav>
 ${user?`<a class="btn" href="/dashboard">${esc(user.name.split(' ')[0])} Dashboard</a>`:`<a class="btn ghost" href="/login">Login</a><a class="btn" href="/signup">Free Account</a>`}
 </div></header>
