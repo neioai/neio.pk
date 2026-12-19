@@ -7,10 +7,16 @@ compatibility_date = "2026-12-19"
 # binding = "MEDIA"
 # bucket_name = "neio"
 
+# Static assets: public/images/* (589 copied WP images) + style.css.
+# Assets matching a file are served directly; all other routes go to the Worker (no SPA fallback).
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
 [vars]
 SITE_URL = "https://neio.pk"
 SUPABASE_URL = "https://fxxiqjbnmqsgnicajhab.supabase.co"
-EMAIL_FROM = "Neio.pk <noreply@neio.pk>"
+EMAIL_FROM = "Neio.pk <contact@neio.pk>"
 # ADMIN_EMAIL = "owner email for new-user notices (optional)"
 # GOOGLE_CLIENT_ID = "REPLACE_WITH_GOOGLE_CLIENT_ID"
 # Secrets (wrangler secret put ...): SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, GOOGLE_CLIENT_SECRET
