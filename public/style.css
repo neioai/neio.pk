@@ -332,3 +332,17 @@ html,body{overflow-x:clip}
  .uname{max-width:44px}
  .umenu summary{padding-right:8px}
 }
+
+/* Menu button polish (owner 19 Dec): saaf barabar lines, X animation */
+.mnav summary{width:42px;height:42px;border-radius:12px;border:1.5px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.mnav summary:hover{border-color:var(--emerald);background:#f4faf6}
+.mnav summary:active{transform:scale(.96)}
+.mnav[open] summary{border-color:var(--emerald);background:#e6f4ec;box-shadow:0 4px 14px rgba(5,150,105,.18)}
+.burger{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:20px;height:20px}
+.burger span{display:block;width:20px;height:2.5px;border-radius:99px;background:var(--navy);transition:transform .25s ease,opacity .2s ease,background .2s}
+.mnav[open] .burger span{background:var(--emerald-d)}
+.mnav[open] .burger span:nth-child(1){transform:translateY(7.5px) rotate(45deg)}
+.mnav[open] .burger span:nth-child(2){opacity:0;transform:scaleX(0)}
+.mnav[open] .burger span:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
+@media(max-width:900px){.mnav summary{width:42px;height:42px;border-radius:12px}}
+@media(prefers-reduced-motion:reduce){.burger span{transition:none}}
