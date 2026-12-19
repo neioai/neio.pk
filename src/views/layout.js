@@ -15,7 +15,6 @@ export function layout({title,desc='',body,user=null,canonical='',settings={},im
  const img=abs(image||S.og_image||'')||LOGO;
  const T=t(lang), rtl=false, p=''; lang='en';
  const cur=path&&path.startsWith('/')?path:'/'+(path||'');
- const switcher='';
  const fontCss=`<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">`;
  const doc=`<!DOCTYPE html><html lang="${lang}"${rtl?' dir="rtl"':''}><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -42,9 +41,8 @@ ${S.ga_id?`<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(
 ${S.announcement_on==='1'&&S.announcement_text?`<div style="background:var(--emerald);color:#fff;text-align:center;padding:9px 16px;font-weight:700;font-size:14.5px">${esc(S.announcement_text)}</div>`:''}
 <header class="site"><div class="wrap nav"><a class="logo" href="${p}/">${(S.logo_url||'/images-webp/neio-logo-transparent-300x107.webp')?`<img src="${esc(S.logo_url||'/images-webp/neio-logo-transparent-300x107.webp')}" alt="${esc(S.site_title||'Neio.pk')}">`:`${esc((S.site_title||'Neio.pk').replace(/\.pk$/,''))}<span>.pk</span>`}</a>
 <nav><a href="/blog/">${esc(T.guides)}</a><a href="/categories/">${esc(T.categories)}</a><a href="/tools/">${esc(T.freeTools)}</a><a href="/cv-maker/">${esc(T.cvMaker)}</a><a href="/about-neio/">${esc(T.about)}</a></nav>
-${switcher}
 ${user?`<a class="btn hbtn" href="/dashboard">${esc(user.name.split(' ')[0])} ${esc(T.dashboard)}</a>`:`<a class="btn ghost hbtn" href="/login">${esc(T.login)}</a><a class="btn hbtn signupbtn" href="/signup">${esc(T.freeAccount)}</a>`}
-<details class="mnav"><summary aria-label="Menu">☰</summary><div class="mpanel">${switcher}<a href="/blog/">${esc(T.guides)}</a><a href="/categories/">${esc(T.categories)}</a><a href="/tools/">${esc(T.freeTools)}</a><a href="/cv-maker/">${esc(T.cvMaker)}</a><a href="/about-neio/">${esc(T.about)}</a><a href="/contact/">${esc(T.contact)}</a>${user?`<a class="btn" href="/dashboard">${esc(T.myDashboard)}</a>`:`<a class="btn" href="/login">${esc(T.login)}</a><a class="btn" href="/signup">${esc(T.freeAccount)}</a>`}</div></details>
+<details class="mnav"><summary aria-label="Menu">☰</summary><div class="mpanel"><a href="/blog/">${esc(T.guides)}</a><a href="/categories/">${esc(T.categories)}</a><a href="/tools/">${esc(T.freeTools)}</a><a href="/cv-maker/">${esc(T.cvMaker)}</a><a href="/about-neio/">${esc(T.about)}</a><a href="/contact/">${esc(T.contact)}</a>${user?`<a class="btn" href="/dashboard">${esc(T.myDashboard)}</a>`:`<a class="btn" href="/login">${esc(T.login)}</a><a class="btn" href="/signup">${esc(T.freeAccount)}</a>`}</div></details>
 </div></header>
 <main id="main">${body}</main>
 <footer class="site"><div class="wrap fgrid">

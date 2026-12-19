@@ -249,3 +249,26 @@ html,body{overflow-x:clip}
  .logo img{height:32px;max-width:96px}
  .nav>.btn{padding:0 13px;font-size:14px}
 }
+
+/* Header final (language switcher removed): logo left, nav center-right,
+   Login + Free Account right on desktop; mobile logo left, Login + hamburger right. */
+.nav{flex-wrap:nowrap}
+.logo{display:inline-flex;align-items:center;flex-shrink:0}
+.logo img{height:40px;width:auto;max-width:150px;object-fit:contain}
+.nav nav{margin-left:auto}
+.nav>.btn{white-space:nowrap;flex-shrink:0}
+.mnav{display:none}
+@media(max-width:900px){
+ .nav{gap:8px;min-height:60px}
+ .logo img{height:32px;max-width:110px}
+ .nav nav{display:none}
+ .nav>.btn.ghost,.nav>.btn.hbtn{margin-left:auto}
+ .nav>.btn.signupbtn{display:none}
+ .nav>.btn{min-height:44px;padding:0 14px;font-size:14px}
+ .mnav{display:block;margin-left:0;flex-shrink:0}
+ .mnav summary{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+}
+@media(max-width:380px){
+ .logo img{height:28px;max-width:92px}
+ .nav>.btn{padding:0 10px;font-size:13.5px}
+}
