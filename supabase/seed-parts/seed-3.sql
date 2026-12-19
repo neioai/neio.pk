@@ -1,3 +1,401 @@
+insert into public.post_categories(post_id,category_id) values(2337,38) on conflict do nothing;
+insert into public.posts(id,slug,title,excerpt,content_html,featured_image,meta_title,meta_description,status,published_at,updated_at) values(2341,'bahrain-visit-visa-guide-for-pakistanis','Bahrain Visit Visa Check for Pakistanis: eVisa, Fees &amp; Status','Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 9 November 2026 This guide shows [&hellip;]','<p>Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 9 November 2026</p>
+<p>This guide shows you how to visit Bahrain from Pakistan: how to apply for the eVisa online, what it costs, which documents you need, how long it takes, and how to check your visa status after you apply. It covers the two-week, three-month and one-year eVisas, the family visit visa through a guarantor, and the eVisa for Pakistanis living in a GCC country.</p>
+<div id="ez-toc-container" class="ez-toc-v2_0_91 counter-hierarchy ez-toc-counter ez-toc-grey ez-toc-container-direction">
+<div class="ez-toc-title-container">
+<p class="ez-toc-title" style="cursor:inherit">Table of Contents</p>
+<span class="ez-toc-title-toggle"><a href="#" class="ez-toc-pull-right ez-toc-btn ez-toc-btn-xs ez-toc-btn-default ez-toc-toggle" aria-label="Toggle Table of Content"><span class="ez-toc-js-icon-con"><span class=""><span class="eztoc-hide" style="display:none;">Toggle</span><span class="ez-toc-icon-toggle-span"><svg style="fill: #999;color:#999" xmlns="http://www.w3.org/2000/svg" class="list-377408" width="20px" height="20px" viewBox="0 0 24 24" fill="none"><path d="M6 6H4v2h2V6zm14 0H8v2h12V6zM4 11h2v2H4v-2zm16 0H8v2h12v-2zM4 16h2v2H4v-2zm16 0H8v2h12v-2z" fill="currentColor"></path></svg><svg style="fill: #999;color:#999" class="arrow-unsorted-368013" xmlns="http://www.w3.org/2000/svg" width="10px" height="10px" viewBox="0 0 24 24" version="1.2" baseProfile="tiny"><path d="M18.2 9.3l-6.2-6.3-6.2 6.3c-.2.2-.3.4-.3.7s.1.5.3.7c.2.2.4.3.7.3h11c.3 0 .5-.1.7-.3.2-.2.3-.5.3-.7s-.1-.5-.3-.7zM5.8 14.7l6.2 6.3 6.2-6.3c.2-.2.3-.5.3-.7s-.1-.5-.3-.7c-.2-.2-.4-.3-.7-.3h-11c-.3 0-.5.1-.7.3-.2.2-.3.5-.3.7s.1.5.3.7z"/></svg></span></span></span></a></span></div>
+<nav><ul class=''ez-toc-list ez-toc-list-level-1 '' ><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-1" href="/bahrain-visit-visa-guide-for-pakistanis/#At_a_glance" >At a glance</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-2" href="/bahrain-visit-visa-guide-for-pakistanis/#The_short_answer" >The short answer</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-3" href="/bahrain-visit-visa-guide-for-pakistanis/#Check_travel_advice_before_you_travel" >Check travel advice before you travel</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-4" href="/bahrain-visit-visa-guide-for-pakistanis/#How_to_apply_%E2%80%94_step_by_step" >How to apply — step by step</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-5" href="/bahrain-visit-visa-guide-for-pakistanis/#Which_visa_type_to_use" >Which visa type to use</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-6" href="/bahrain-visit-visa-guide-for-pakistanis/#How_much_does_it_cost" >How much does it cost?</a><ul class=''ez-toc-list-level-3'' ><li class=''ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-7" href="/bahrain-visit-visa-guide-for-pakistanis/#Visa_fees_NPRA_service_pages_%E2%80%94_primary_figures" >Visa fees (NPRA service pages — primary figures)</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-8" href="/bahrain-visit-visa-guide-for-pakistanis/#The_fee_conflict_%E2%80%94_read_this_before_you_pay" >The fee conflict — read this before you pay</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-9" href="/bahrain-visit-visa-guide-for-pakistanis/#Indicative_amounts_in_rupees" >Indicative amounts in rupees</a></li></ul></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-10" href="/bahrain-visit-visa-guide-for-pakistanis/#What_to_bring_%E2%80%94_documents" >What to bring — documents</a><ul class=''ez-toc-list-level-3'' ><li class=''ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-11" href="/bahrain-visit-visa-guide-for-pakistanis/#eVisa_documents_two-week_three-month_and_one-year_%E2%80%94_same_list_on_all_three_NPRA_pages" >eVisa documents (two-week, three-month and one-year — same list on all three NPRA pages)</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-12" href="/bahrain-visit-visa-guide-for-pakistanis/#Visit_visa_via_a_guarantor_family_visit_%E2%80%94_NPRA_page" >Visit visa via a guarantor (family visit — NPRA page)</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-13" href="/bahrain-visit-visa-guide-for-pakistanis/#GCC-resident_eVisa_Pakistanis_living_in_a_GCC_state" >GCC-resident eVisa (Pakistanis living in a GCC state)</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-14" href="/bahrain-visit-visa-guide-for-pakistanis/#What_is_NOT_needed" >What is NOT needed</a></li></ul></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-15" href="/bahrain-visit-visa-guide-for-pakistanis/#How_to_check_your_Bahrain_visit_visa_status" >How to check your Bahrain visit visa status</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-16" href="/bahrain-visit-visa-guide-for-pakistanis/#Processing_time" >Processing time</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-17" href="/bahrain-visit-visa-guide-for-pakistanis/#What_to_expect_on_arrival" >What to expect on arrival</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-18" href="/bahrain-visit-visa-guide-for-pakistanis/#Visa_on_arrival_%E2%80%94_the_honest_position" >Visa on arrival — the honest position</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-19" href="/bahrain-visit-visa-guide-for-pakistanis/#Extensions" >Extensions</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-20" href="/bahrain-visit-visa-guide-for-pakistanis/#Pakistanis_living_in_a_GCC_country" >Pakistanis living in a GCC country</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-21" href="/bahrain-visit-visa-guide-for-pakistanis/#If_your_visa_is_refused" >If your visa is refused</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-22" href="/bahrain-visit-visa-guide-for-pakistanis/#Common_mistakes" >Common mistakes</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-23" href="/bahrain-visit-visa-guide-for-pakistanis/#Stay_safe_from_fake_agents" >Stay safe from fake agents</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-24" href="/bahrain-visit-visa-guide-for-pakistanis/#FAQs" >FAQs</a><ul class=''ez-toc-list-level-3'' ><li class=''ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-25" href="/bahrain-visit-visa-guide-for-pakistanis/#Do_Pakistanis_need_a_visa_to_visit_Bahrain" >Do Pakistanis need a visa to visit Bahrain?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-26" href="/bahrain-visit-visa-guide-for-pakistanis/#How_do_I_check_my_Bahrain_visit_visa_status" >How do I check my Bahrain visit visa status?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-27" href="/bahrain-visit-visa-guide-for-pakistanis/#How_much_does_a_Bahrain_visit_visa_cost_for_Pakistanis" >How much does a Bahrain visit visa cost for Pakistanis?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-28" href="/bahrain-visit-visa-guide-for-pakistanis/#How_long_does_the_Bahrain_eVisa_take" >How long does the Bahrain eVisa take?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-29" href="/bahrain-visit-visa-guide-for-pakistanis/#What_documents_do_I_need_for_a_Bahrain_visit_visa" >What documents do I need for a Bahrain visit visa?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-30" href="/bahrain-visit-visa-guide-for-pakistanis/#Can_Pakistanis_get_a_visa_on_arrival_in_Bahrain" >Can Pakistanis get a visa on arrival in Bahrain?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-31" href="/bahrain-visit-visa-guide-for-pakistanis/#How_long_can_I_stay_in_Bahrain_on_a_visit_visa" >How long can I stay in Bahrain on a visit visa?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-32" href="/bahrain-visit-visa-guide-for-pakistanis/#Can_I_extend_my_Bahrain_visit_visa" >Can I extend my Bahrain visit visa?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-33" href="/bahrain-visit-visa-guide-for-pakistanis/#I_live_in_the_UAE_Saudi_Arabia_Do_I_still_need_a_visa_for_Bahrain" >I live in the UAE / Saudi Arabia. Do I still need a visa for Bahrain?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-34" href="/bahrain-visit-visa-guide-for-pakistanis/#Can_I_work_in_Bahrain_on_a_visit_visa" >Can I work in Bahrain on a visit visa?</a></li></ul></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-35" href="/bahrain-visit-visa-guide-for-pakistanis/#Next_step" >Next step</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-36" href="/bahrain-visit-visa-guide-for-pakistanis/#Update_history" >Update history</a></li></ul></nav></div>
+<h2><span class="ez-toc-section" id="At_a_glance"></span>At a glance<span class="ez-toc-section-end"></span></h2>
+<table>
+<tbody>
+<tr>
+<td><strong>Visa fee</strong></td>
+<td>10 BHD for the two-week single-entry eVisa (NPRA service page). The eVisa portal&#8217;s conditions pages show 13 BHD — see the fee conflict below.</td>
+</tr>
+<tr>
+<td>Apply</td>
+<td>Online at evisa.gov.bh, before travel, from outside Bahrain. No embassy visit, no VFS centre.</td>
+</tr>
+<tr>
+<td>Decision time</td>
+<td>Issuance 1 working day (NPRA service page); approval about 3–5 working days (portal FAQ).</td>
+</tr>
+<tr>
+<td>Where to apply</td>
+<td>evisa.gov.bh only — the only official Bahrain visa website.</td>
+</tr>
+<tr>
+<td>Stay</td>
+<td>14 days (two-week eVisa); up to 1 month per visit (three-month eVisa); up to 90 days per visit (one-year eVisa).</td>
+</tr>
+<tr>
+<td>Last checked</td>
+<td>9 November 2026. Rules and fees change — the amount shown at checkout on evisa.gov.bh is final.</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="ez-toc-section" id="The_short_answer"></span>The short answer<span class="ez-toc-section-end"></span></h2>
+<p>Pakistani passport holders need a visa to visit Bahrain. The standard route is the eVisa, applied for online at evisa.gov.bh before travel. Pakistan is on Bahrain&#8217;s online-visa list (position 114, checked 30 October 2026). No sponsor is needed and no embassy visit is needed for the short visit. The usual choice is the two-week single-entry eVisa, which costs 10 BHD on the NPRA service page. You apply from outside Bahrain, get the decision by email, and check your status on the same portal. A visa on arrival is not confirmed for a plain Pakistani passport — see the section below. An eVisa does not guarantee entry; the border officer decides on arrival.</p>
+<h2><span class="ez-toc-section" id="Check_travel_advice_before_you_travel"></span>Check travel advice before you travel<span class="ez-toc-section-end"></span></h2>
+<p>The situation in the Middle East is unsettled as of November 2026. The UK Foreign Office (FCDO) warns that the context remains deeply unpredictable, with a risk of sudden escalation, and that airspace can close at short notice — in April 2026 the airspace and the King Fahd Causeway to Saudi Arabia closed at the same time. The US State Department rates Bahrain Level 3 — Reconsider Travel (updated 23 October 2026), because of terrorism and armed conflict. Check the current FCDO advice (gov.uk/foreign-travel-advice/bahrain) and your airline before you book or travel. A visa does not guarantee entry, and flights can be cancelled at short notice.</p>
+<h2><span class="ez-toc-section" id="How_to_apply_%E2%80%94_step_by_step"></span>How to apply — step by step<span class="ez-toc-section-end"></span></h2>
+<p>The steps below follow the NPRA procedure (&#8220;Apply through the service channel; pay the fee(s) and receive your receipt&#8221;) and the portal flow as described by several sources. The portal&#8217;s own apply pages could not be loaded directly for this research (evisa.gov.bh list pages return an error to outside readers), so the click-by-click flow is as reported — follow the portal&#8217;s own on-screen instructions when you apply.</p>
+<p><strong>1. Go to evisa.gov.bh.</strong> This is the only official Bahrain visa website. No website or company operates on behalf of the Government of Bahrain. Do not apply through an agent&#8217;s website.</p>
+<p><strong>2. Choose &#8220;Apply for a Visa&#8221; and select your nationality (Pakistan) and the visa type.</strong> The portal checks your eligibility for each type. If a type is not offered to you, do not try another route — apply for the type the portal offers.</p>
+<p><strong>3. Fill in the application form with your passport and travel details exactly as in your passport.</strong> Check the passport number, name spelling and dates before you submit. Wrong details can delay or cancel the application.</p>
+<p><strong>4. Upload the documents from the table below.</strong> You need a clear passport copy, a hotel reservation or your host&#8217;s address in Bahrain, a confirmed return ticket, and a 3-month bank statement. Attach every document the portal asks for.</p>
+<p><strong>5. Pay the application fee online by card.</strong> The application fee is 5 BHD and is not refunded if the visa is refused. The visa (issuance) fee is paid after approval — the portal&#8217;s &#8220;Pay for Application&#8221; step uses your application reference number to retrieve and pay for the eVisa.</p>
+<p><strong>6. Wait for the decision by email.</strong> The approved eVisa arrives as a PDF linked to your passport number. Print it and carry it with you. NPRA also sends status confirmations by SMS.</p>
+<p><strong>7. Use the visa within 3 months of issuance.</strong> If you do not travel within 3 months, the visa becomes invalid and you must apply again.</p>
+<h2><span class="ez-toc-section" id="Which_visa_type_to_use"></span>Which visa type to use<span class="ez-toc-section-end"></span></h2>
+<table>
+<thead>
+<tr>
+<th>Visa type</th>
+<th>Entries</th>
+<th>Validity / use-by</th>
+<th>Stay per visit</th>
+<th>NPRA fee</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two-week single-entry eVisa</td>
+<td>Single</td>
+<td>Must be used within 3 months of issuance</td>
+<td>14 days</td>
+<td>10 BHD</td>
+</tr>
+<tr>
+<td>Three-month multiple-entry eVisa (G212)</td>
+<td>Multiple</td>
+<td>3 months</td>
+<td>Up to 1 month per visit</td>
+<td>17 BHD</td>
+</tr>
+<tr>
+<td>One-year multiple-entry eVisa</td>
+<td>Multiple</td>
+<td>1 year</td>
+<td>Up to 90 days per visit</td>
+<td>45 BHD</td>
+</tr>
+<tr>
+<td>Visit visa via a guarantor (family)</td>
+<td>Single (as issued)</td>
+<td>Invalid if not used within 3 months of issuance</td>
+<td>As stated on the visa</td>
+<td>40 BHD</td>
+</tr>
+<tr>
+<td>Two-week single-entry eVisa (GCC residents)</td>
+<td>Single</td>
+<td>Must be used within 3 months of issuance</td>
+<td>14 days</td>
+<td>10 BHD</td>
+</tr>
+<tr>
+<td>Three-month multiple-entry eVisa (GCC residents)</td>
+<td>Multiple</td>
+<td>3 months</td>
+<td>Up to 1 month per visit</td>
+<td>17 BHD</td>
+</tr>
+</tbody>
+</table>
+<p>The two-week single-entry eVisa is the usual choice for a short tourist or family visit. The three-month and one-year multiple-entry eVisas are for frequent short visits. The guarantor visit visa is for visiting family or relatives in Bahrain — a guarantor in Bahrain applies for you. Only Iran, Kosovo and North Korea need a Bahraini guarantor for the eVisa itself; Pakistan does not.</p>
+<p>One note on the one-year eVisa: a screenshot of the portal&#8217;s &#8220;Conditions for Visit Visa – One Year Multiple Entry&#8221; page shows an extra requirement (a valid visa or residence permit from certain countries). The NPRA one-year service page does not state it, so it is not confirmed — check the portal&#8217;s own conditions for this type before you apply.</p>
+<h2><span class="ez-toc-section" id="How_much_does_it_cost"></span>How much does it cost?<span class="ez-toc-section-end"></span></h2>
+<h3><span class="ez-toc-section" id="Visa_fees_NPRA_service_pages_%E2%80%94_primary_figures"></span>Visa fees (NPRA service pages — primary figures)<span class="ez-toc-section-end"></span></h3>
+<table>
+<thead>
+<tr>
+<th>Visa type</th>
+<th>Application fee</th>
+<th>Issuance fee</th>
+<th>Total (NPRA page)</th>
+<th>Extension fee</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two-week single-entry eVisa</td>
+<td>5 BHD (non-refundable)</td>
+<td>5 BHD</td>
+<td><strong>10 BHD</strong></td>
+<td>25 BHD (14 days)</td>
+</tr>
+<tr>
+<td>Three-month multiple-entry eVisa (G212)</td>
+<td>5 BHD (non-refundable)</td>
+<td>12 BHD</td>
+<td><strong>17 BHD</strong></td>
+<td>25 BHD (14 days)</td>
+</tr>
+<tr>
+<td>One-year multiple-entry eVisa</td>
+<td>5 BHD (non-refundable)</td>
+<td>40 BHD</td>
+<td><strong>45 BHD</strong></td>
+<td>25 BHD (14 days)</td>
+</tr>
+<tr>
+<td>Visit visa via a guarantor (family)</td>
+<td>5 BHD (non-refundable)</td>
+<td>5 BHD approval + 30 BHD issuance</td>
+<td><strong>40 BHD</strong></td>
+<td>30 BHD</td>
+</tr>
+<tr>
+<td>Two-week single-entry eVisa (GCC residents)</td>
+<td>5 BHD (non-refundable)</td>
+<td>5 BHD</td>
+<td><strong>10 BHD</strong></td>
+<td>25 BHD (14 days)</td>
+</tr>
+<tr>
+<td>Three-month multiple-entry eVisa (GCC residents)</td>
+<td>5 BHD (non-refundable)</td>
+<td>12 BHD</td>
+<td><strong>17 BHD</strong></td>
+<td>25 BHD (14 days)</td>
+</tr>
+</tbody>
+</table>
+<p>The application fee is non-refundable if the visa is refused. The visa (issuance) fee is refundable only if you request it under specific conditions, for example a duplicate payment. For the guarantor visit visa, payment must be made within 30 days of application approval, or the application is automatically cancelled.</p>
+<h3><span class="ez-toc-section" id="The_fee_conflict_%E2%80%94_read_this_before_you_pay"></span>The fee conflict — read this before you pay<span class="ez-toc-section-end"></span></h3>
+<p>Bahrain&#8217;s own official pages disagree on the totals. The NPRA service pages say 10 / 17 / 45 BHD for the two-week / three-month / one-year eVisas. The national portal directory (bahrain.bh) and the eVisa portal&#8217;s own conditions pages show 13 / 29 / 44 BHD for the same three visas. A third set of figures (9 / 16 / 44 BHD) appears in secondary sources quoting the portal.</p>
+<table>
+<thead>
+<tr>
+<th>Visa type</th>
+<th>NPRA service page</th>
+<th>bahrain.bh directory / portal conditions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two-week single-entry eVisa</td>
+<td>10 BHD (5 + 5)</td>
+<td>13 BHD (4 + 9)</td>
+</tr>
+<tr>
+<td>Three-month multiple-entry eVisa</td>
+<td>17 BHD (5 + 12)</td>
+<td>29 BHD (4 + 25)</td>
+</tr>
+<tr>
+<td>One-year multiple-entry eVisa</td>
+<td>45 BHD (5 + 40)</td>
+<td>44 BHD (4 + 40)</td>
+</tr>
+</tbody>
+</table>
+<p>This guide leads with the NPRA figures because the NPRA service pages were read directly. Do not take any single figure as the only official fee. <strong>The amount shown at checkout on evisa.gov.bh is final.</strong> Do not use the &#8220;BD 29&#8221; figure that Pakistani agent sites quote for the two-week visa — that is the directory&#8217;s three-month figure, misapplied.</p>
+<h3><span class="ez-toc-section" id="Indicative_amounts_in_rupees"></span>Indicative amounts in rupees<span class="ez-toc-section-end"></span></h3>
+<p>No official PKR figure is published by NPRA. The eVisa is paid online by card in BHD, and your card&#8217;s own rate applies. The figures below are indicative only, at the Wise mid-market rate of <strong>1 BHD ≈ 733 PKR on 9 November 2026</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Fee</th>
+<th>Indicative PKR at 733/BHD</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10 BHD (two-week eVisa, NPRA)</td>
+<td>≈ Rs 7,330</td>
+</tr>
+<tr>
+<td>13 BHD (two-week eVisa, portal)</td>
+<td>≈ Rs 9,530</td>
+</tr>
+<tr>
+<td>17 BHD (three-month eVisa, NPRA)</td>
+<td>≈ Rs 12,460</td>
+</tr>
+<tr>
+<td>29 BHD (three-month eVisa, portal)</td>
+<td>≈ Rs 21,260</td>
+</tr>
+<tr>
+<td>45 BHD (one-year eVisa, NPRA)</td>
+<td>≈ Rs 32,990</td>
+</tr>
+<tr>
+<td>44 BHD (one-year eVisa, portal)</td>
+<td>≈ Rs 32,250</td>
+</tr>
+<tr>
+<td>40 BHD (guarantor visit visa)</td>
+<td>≈ Rs 29,320</td>
+</tr>
+<tr>
+<td>25 BHD (extension)</td>
+<td>≈ Rs 18,330</td>
+</tr>
+</tbody>
+</table>
+<h2><span class="ez-toc-section" id="What_to_bring_%E2%80%94_documents"></span>What to bring — documents<span class="ez-toc-section-end"></span></h2>
+<h3><span class="ez-toc-section" id="eVisa_documents_two-week_three-month_and_one-year_%E2%80%94_same_list_on_all_three_NPRA_pages"></span>eVisa documents (two-week, three-month and one-year — same list on all three NPRA pages)<span class="ez-toc-section-end"></span></h3>
+<table>
+<thead>
+<tr>
+<th>Document</th>
+<th>What it means for you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Passport copy</td>
+<td>Clear copy of your passport, valid for more than 6 months.</td>
+</tr>
+<tr>
+<td>Hotel reservation or host address</td>
+<td>A clear copy of a hotel reservation, or proof of a residential address in Bahrain. If you stay with family or friends, give the host&#8217;s ID card.</td>
+</tr>
+<tr>
+<td>Return air ticket</td>
+<td>Proof of a confirmed return or onward ticket.</td>
+</tr>
+<tr>
+<td>Bank statement</td>
+<td>A bank statement for the past 3 months, showing a regular income of at least USD 1,000 (NPRA wording). The bahrain.bh directory phrases the same requirement differently: a statement in English showing a regular monthly income of BHD 300–500, or BHD 150 for each day of the visit.</td>
+</tr>
+<tr>
+<td>Application from outside Bahrain</td>
+<td>You must be outside the Kingdom when you apply. State the purpose of your visit and attach all the documents asked for.</td>
+</tr>
+</tbody>
+</table>
+<h3><span class="ez-toc-section" id="Visit_visa_via_a_guarantor_family_visit_%E2%80%94_NPRA_page"></span>Visit visa via a guarantor (family visit — NPRA page)<span class="ez-toc-section-end"></span></h3>
+<ul>
+<li>Application form (service-centre submission only).</li>
+<li>Clear copy of the applicant&#8217;s ID card, or the authorised person&#8217;s ID card (service-centre submission only).</li>
+<li>Applicant&#8217;s passport copy, valid for more than 6 months.</li>
+<li>Clear copy of the guarantor letter, stating the purpose of the visit.</li>
+<li>Clear copy of the sponsored person&#8217;s passport.</li>
+<li>Valid legal documents proving the relationship (for family visits).</li>
+<li>Clear copy of the guarantor&#8217;s ID card (for a personal-purposes visa).</li>
+<li>Clear, certified copy of the resident&#8217;s salary certificate, confirming a salary of at least 250 BHD.</li>
+<li>NPRA may request any additional documents at any time.</li>
+<li>The application must be submitted by the guarantor or an authorised person. The applicant must be outside Bahrain.</li>
+</ul>
+<h3><span class="ez-toc-section" id="GCC-resident_eVisa_Pakistanis_living_in_a_GCC_state"></span>GCC-resident eVisa (Pakistanis living in a GCC state)<span class="ez-toc-section-end"></span></h3>
+<ul>
+<li>Passport copy, valid for more than 6 months.</li>
+<li>Clear copy of the residence permit, with a valid return visa valid for at least 3 months.</li>
+<li>No bank statement is listed on the GCC-resident two-week page.</li>
+</ul>
+<h3><span class="ez-toc-section" id="What_is_NOT_needed"></span>What is NOT needed<span class="ez-toc-section-end"></span></h3>
+<ul>
+<li>No embassy appointment and no VFS centre: there is no VFS Global route for Bahrain visas in Pakistan. The eVisa is fully online.</li>
+<li>No travel insurance is listed as an eVisa requirement on the NPRA pages read.</li>
+</ul>
+<h2><span class="ez-toc-section" id="How_to_check_your_Bahrain_visit_visa_status"></span>How to check your Bahrain visit visa status<span class="ez-toc-section-end"></span></h2>
+<p>This is the most-searched question about the Bahrain visa, so here is the full answer. Checking your status is free.</p>
+<p><strong>What is confirmed:</strong> NPRA sends the decision by email, and status confirmations have also been sent by SMS since April 2015. The approved eVisa is a PDF linked to your passport number, and it can be retrieved from the portal with your application reference number (&#8220;Pay for Application&#8221; / retrieve eVisa).</p>
+<p><strong>The steps as reported:</strong> several sources agree on the same flow — go to evisa.gov.bh, open Visa Services and then &#8220;Check Visa Status&#8221; (also called &#8220;Check Application Status&#8221;), enter your passport number, nationality, date of birth and the application reference number you received when you applied, then submit. The status shows as approved, under processing, or rejected. If approved, you can download and print the eVisa from the same portal.</p>
+<p><strong>One honest caveat:</strong> the portal&#8217;s own status page could not be read directly for this guide (evisa.gov.bh list pages return an error to outside readers), so the steps above are as reported by several sources, not verified on the portal itself. Follow the portal&#8217;s own on-screen instructions — they are final. If the portal does not show your status, contact NPRA: phone <strong>17077077</strong> from inside Bahrain (+973 17 077 077 from outside), email <strong>info@npra.gov.bh</strong>, Sunday to Thursday 7:30 am–7:00 pm. For work visas and residence permits, status is checked on the LMRA portal instead — that is outside this guide.</p>
+<h2><span class="ez-toc-section" id="Processing_time"></span>Processing time<span class="ez-toc-section-end"></span></h2>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>What the official pages say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two-week / three-month / one-year eVisa</td>
+<td>Issuance 1 working day (NPRA service page); approval about 3–5 working days (eVisa FAQ)</td>
+</tr>
+<tr>
+<td>Visit visa via a guarantor</td>
+<td>Issuance 3 working days; extension 1 working day</td>
+</tr>
+<tr>
+<td>GCC-resident eVisas</td>
+<td>Issuance 1 working day; approval about 3–5 working days (portal FAQ)</td>
+</tr>
+</tbody>
+</table>
+<p>The two figures measure different things: the service page counts the issuance step, while the FAQ counts approval including checks. Individual cases take longer. <strong>Apply at least 1–2 weeks before travel, and do not book non-refundable tickets before your visa is approved.</strong></p>
+<h2><span class="ez-toc-section" id="What_to_expect_on_arrival"></span>What to expect on arrival<span class="ez-toc-section-end"></span></h2>
+<ul>
+<li>Your passport must be valid for at least 6 months from arrival, with a blank page for the stamp.</li>
+<li>Carry a valid confirmed return or onward ticket.</li>
+<li>Carry proof you can support yourself (and your dependants) during the visit.</li>
+<li>Carry the approved eVisa as a printed PDF, linked to your passport.</li>
+<li><strong>A visa does not guarantee entry.</strong> The evisa.gov.bh disclaimer says: &#8220;Holding a Visa does not guarantee you entry to the Kingdom of Bahrain. You must meet all of the conditions upon arrival to be granted entry. In the event that entry is not granted, no part of the fee will be refunded.&#8221; Payment of the application fee does not guarantee approval either — if your application is not approved, the processing fee is not refunded.</li>
+<li>Visitors may not work — paid or unpaid — on a visit visa. Work needs a work visa through the LMRA and a Bahraini employer.</li>
+<li>Entry must not violate the security and national welfare of Bahrain (portal conditions).</li>
+</ul>
+<h2><span class="ez-toc-section" id="Visa_on_arrival_%E2%80%94_the_honest_position"></span>Visa on arrival — the honest position<span class="ez-toc-section-end"></span></h2>
+<p>Do not assume you can get a visa on arrival in Bahrain with a plain Pakistani passport. The sources disagree, and neither side could be confirmed on the portal itself:</p>
+<ul>
+<li>The eVisa portal&#8217;s own list (as cited by secondary sources) says citizens of all countries except Belarus, Iran, Kosovo and North Korea may obtain a visa on arrival. If that list is current, Pakistanis qualify.</li>
+<li>IATA Timatic — the system airlines check at check-in — lists only about 67 named countries for visa on arrival, and <strong>Pakistan is not among them</strong>.</li>
+<li>Pakistan-focused secondary sources split: some say Pakistanis can get a visa on arrival (14 days, extendable); others say Pakistanis are not automatically eligible and must apply for the eVisa in advance.</li>
+</ul>
+<p><strong>The safe route is the eVisa before travel.</strong> Apply online at evisa.gov.bh and do not travel on the assumption of a visa on arrival. The portal&#8217;s own eligibility check gives the per-nationality answer. Some secondary sources also report a conditional visa on arrival for people holding a valid visa or residence permit from the USA, UK, Schengen area, UAE, Saudi Arabia or another GCC state — no official page stating that condition in one sentence was found, so it is not confirmed here either.</p>
+<h2><span class="ez-toc-section" id="Extensions"></span>Extensions<span class="ez-toc-section-end"></span></h2>
+<ul>
+<li>Two-week, three-month and one-year eVisas: extension fee <strong>25 BHD for 14 days</strong>. Apply at an NPRA service centre in Bahrain <strong>before</strong> your visa expires.</li>
+<li>Guarantor visit visa: extension fee <strong>30 BHD</strong>, processing 1 working day.</li>
+<li>Do not overstay your visa. Apply for an extension before it expires.</li>
+</ul>
+<h2><span class="ez-toc-section" id="Pakistanis_living_in_a_GCC_country"></span>Pakistanis living in a GCC country<span class="ez-toc-section-end"></span></h2>
+<p>If you are a Pakistani national legally resident in a GCC state (for example the UAE or Saudi Arabia), you use the GCC-resident eVisa categories: two-week single-entry (10 BHD) or three-month multiple-entry (17 BHD on the NPRA page; 29 BHD on the bahrain.bh directory). You need your passport copy and your residence-permit copy with a return visa valid for at least 3 months. No bank statement is listed on the GCC-resident two-week page.</p>
+<p>GCC citizens themselves enter Bahrain visa-free with a national ID card. That does <strong>not</strong> apply to Pakistani nationals resident in the GCC — they use the GCC-resident eVisa.</p>
+<h2><span class="ez-toc-section" id="If_your_visa_is_refused"></span>If your visa is refused<span class="ez-toc-section-end"></span></h2>
+<p>If your application is refused, the 5 BHD application fee is not refunded. Read the reason in the decision email, fix the problem, and apply again. Check your own case with the <a href="/visa-refusal-self-audit/">Visa Refusal Self-Audit</a> before you apply again, and read <a href="/if-your-visa-was-refused-what-refusal-letters-mean/">what refusal letters mean</a> if the decision mentions a refusal ground.</p>
+<h2><span class="ez-toc-section" id="Common_mistakes"></span>Common mistakes<span class="ez-toc-section-end"></span></h2>
+<ul>
+<li>Applying while you are inside Bahrain: you must be outside the Kingdom when you apply.</li>
+<li>Passport valid for less than 6 months: the eVisa needs a passport valid for more than 6 months.</li>
+<li>Paying an agent for a &#8220;guaranteed&#8221; visa: no agent can guarantee approval, and the eVisa is applied for only on evisa.gov.bh.</li>
+<li>Booking non-refundable tickets before approval: approval takes about 3–5 working days and individual cases take longer.</li>
+<li>Paying the wrong fee: the NPRA pages and the portal directory show different totals (10 vs 13 BHD for the two-week eVisa). The amount shown at checkout is final.</li>
+<li>Travelling on the assumption of a visa on arrival: it is not confirmed for a plain Pakistani passport — apply for the eVisa first.</li>
+<li>Assuming GCC residence means visa-free entry: it does not. Pakistani nationals resident in the GCC use the GCC-resident eVisa.</li>
+<li>Letting the visa expire unused: an eVisa becomes invalid if not used within 3 months of issuance.</li>
+<li>Working on a visit visa: visitors may not work, paid or unpaid. Work needs a work visa through the LMRA.</li>
+</ul>
+<h2><span class="ez-toc-section" id="Stay_safe_from_fake_agents"></span>Stay safe from fake agents<span class="ez-toc-section-end"></span></h2>
+<p>Never pay an agent for a visa or a &#8220;guaranteed&#8221; approval. The eVisa is applied for only on evisa.gov.bh, and the portal states that no website or company operates on behalf of the Government of Bahrain. Third-party sites charge extra and may not deliver a valid visa. No agent can guarantee a visa, and no agent can book a guaranteed appointment or slot. If an agent defrauds you, report it to the FIA (Federal Investigation Agency). Read <a href="/stay-safe-from-fake-agents/">Stay Safe from Fake Agents</a> for the full checklist.</p>
+<h2><span class="ez-toc-section" id="FAQs"></span>FAQs<span class="ez-toc-section-end"></span></h2>
+<h3><span class="ez-toc-section" id="Do_Pakistanis_need_a_visa_to_visit_Bahrain"></span>Do Pakistanis need a visa to visit Bahrain?<span class="ez-toc-section-end"></span></h3>
+<p>Yes. Pakistani passport holders need a visa. The standard route is the eVisa applied for online at evisa.gov.bh before travel. Pakistan is on Bahrain&#8217;s online-visa list (position 114, checked 30 October 2026). No sponsor and no embassy visit are needed for the short visit.</p>
+<h3><span class="ez-toc-section" id="How_do_I_check_my_Bahrain_visit_visa_status"></span>How do I check my Bahrain visit visa status?<span class="ez-toc-section-end"></span></h3>
+<p>Go to evisa.gov.bh, open Visa Services and then &#8220;Check Visa Status&#8221; (also called &#8220;Check Application Status&#8221;). Enter your passport number, nationality, date of birth and the application reference number you received when you applied, then submit. The status shows as approved, under processing, or rejected. Checking is free, and NPRA also sends the decision by email and SMS.</p>
+<h3><span class="ez-toc-section" id="How_much_does_a_Bahrain_visit_visa_cost_for_Pakistanis"></span>How much does a Bahrain visit visa cost for Pakistanis?<span class="ez-toc-section-end"></span></h3>
+<p>The two-week single-entry eVisa costs 10 BHD on the NPRA service page (5 BHD application fee + 5 BHD issuance fee). The portal&#8217;s conditions pages show 13 BHD for the same visa, so the two official sources disagree — the amount shown at checkout on evisa.gov.bh is final. The three-month eVisa is 17 BHD (NPRA) or 29 BHD (portal), and the one-year eVisa is 45 BHD (NPRA) or 44 BHD (portal).</p>
+<h3><span class="ez-toc-section" id="How_long_does_the_Bahrain_eVisa_take"></span>How long does the Bahrain eVisa take?<span class="ez-toc-section-end"></span></h3>
+<p>The NPRA service page says issuance takes 1 working day; the eVisa FAQ says approval takes about 3–5 working days. The two figures measure different things, and individual cases take longer. Apply at least 1–2 weeks before travel, and do not book non-refundable tickets before your visa is approved.</p>
+<h3><span class="ez-toc-section" id="What_documents_do_I_need_for_a_Bahrain_visit_visa"></span>What documents do I need for a Bahrain visit visa?<span class="ez-toc-section-end"></span></h3>
+<p>A clear passport copy valid for more than 6 months, a hotel reservation or your host&#8217;s address in Bahrain, a confirmed return ticket, and a 3-month bank statement showing a regular income of at least USD 1,000. You must apply from outside Bahrain. For a family visit through a guarantor, the guarantor also needs a salary certificate of at least 250 BHD.</p>
+<h3><span class="ez-toc-section" id="Can_Pakistanis_get_a_visa_on_arrival_in_Bahrain"></span>Can Pakistanis get a visa on arrival in Bahrain?<span class="ez-toc-section-end"></span></h3>
+<p>It is not confirmed. The eVisa portal&#8217;s list (as cited by secondary sources) suggests all nationalities except four can get one, but IATA Timatic — the system airlines check — lists only about 67 countries and Pakistan is not among them. Do not travel on the assumption of a visa on arrival; apply for the eVisa before travel.</p>
+<h3><span class="ez-toc-section" id="How_long_can_I_stay_in_Bahrain_on_a_visit_visa"></span>How long can I stay in Bahrain on a visit visa?<span class="ez-toc-section-end"></span></h3>
+<p>The two-week eVisa allows a stay of 14 days. The three-month multiple-entry eVisa allows up to 1 month per visit. The one-year multiple-entry eVisa allows up to 90 days per visit. Every eVisa must be used within 3 months of issuance or it becomes invalid.</p>
+<h3><span class="ez-toc-section" id="Can_I_extend_my_Bahrain_visit_visa"></span>Can I extend my Bahrain visit visa?<span class="ez-toc-section-end"></span></h3>
+<p>Yes. The two-week, three-month and one-year eVisas can be extended for 14 days for 25 BHD. Apply at an NPRA service centre in Bahrain before your visa expires. The guarantor visit visa extension costs 30 BHD and takes 1 working day.</p>
+<h3><span class="ez-toc-section" id="I_live_in_the_UAE_Saudi_Arabia_Do_I_still_need_a_visa_for_Bahrain"></span>I live in the UAE / Saudi Arabia. Do I still need a visa for Bahrain?<span class="ez-toc-section-end"></span></h3>
+<p>Yes. GCC citizens enter visa-free, but that does not apply to Pakistani nationals resident in a GCC state. You use the GCC-resident eVisa: two-week single-entry (10 BHD) or three-month multiple-entry (17 BHD on the NPRA page). You need your passport copy and your residence-permit copy with a return visa valid for at least 3 months.</p>
+<h3><span class="ez-toc-section" id="Can_I_work_in_Bahrain_on_a_visit_visa"></span>Can I work in Bahrain on a visit visa?<span class="ez-toc-section-end"></span></h3>
+<p>No. Visitors may not work — paid or unpaid — on a visit visa. Work in Bahrain needs a work visa arranged through the LMRA and a Bahraini employer. Do not travel on a visit visa to work.</p>
+<p>All figures in this guide come from the official pages linked in this guide. Rules and fees change — check the official page for your destination before you apply.</p>
+<p>General information only — not immigration or legal advice. Neio is not affiliated with any embassy or consulate, and no outcome is promised or predicted. Do not send Neio passports, bank statements, or personal documents. Neio does not review files.</p>
+<h2><span class="ez-toc-section" id="Next_step"></span>Next step<span class="ez-toc-section-end"></span></h2>
+<p>Build your documents list with the <a href="/visa-document-checklist-builder/">Visa Document Checklist Builder</a>, then work out your total cost with the <a href="/visa-fee-calculator/">Visa Fee Calculator</a>.</p>
+<p>Related guides: <a href="/schengen-visit-visa-guide-for-pakistanis/">Schengen Visit Visa Guide for Pakistanis</a> · <a href="/uk-visa-application-centre-pakistan/">UK Visa Application Centre in Pakistan</a> · <a href="/how-to-check-visa-status/">How to Check Visa Status</a> · <a href="/if-your-visa-was-refused-what-refusal-letters-mean/">If Your Visa Was Refused: What Refusal Letters Mean</a></p>
+<h2><span class="ez-toc-section" id="Update_history"></span>Update history<span class="ez-toc-section-end"></span></h2>
+<ul>
+<li>First version — 9 November 2026 (draft, not yet published).</li>
+</ul>
+','/images-webp/neio-post-bahrain-v5.webp','Bahrain Visit Visa Check for Pakistanis: eVisa, Fees &amp; Status','Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 9 November 2026 This guide shows [&hellip;]','publish','2026-11-09T13:44:45','2026-11-09T13:44:45') on conflict (id) do update set slug=excluded.slug,title=excluded.title,excerpt=excluded.excerpt,content_html=excluded.content_html,featured_image=excluded.featured_image,meta_title=excluded.meta_title,meta_description=excluded.meta_description,status=excluded.status,published_at=excluded.published_at,updated_at=excluded.updated_at;
 insert into public.post_categories(post_id,category_id) values(2341,40) on conflict do nothing;
 insert into public.posts(id,slug,title,excerpt,content_html,featured_image,meta_title,meta_description,status,published_at,updated_at) values(2290,'schengen-visa-appointment-pakistan','Schengen Visa Appointment in Pakistan: How to Book, Fees &amp; Centres','Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 6 November 2026 This guide shows [&hellip;]','
 <p class="wp-block-paragraph"><strong>Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 6 November 2026</strong></p>
@@ -3965,340 +4363,3 @@ insert into public.posts(id,slug,title,excerpt,content_html,featured_image,meta_
 
 <p class="wp-block-paragraph">Related guides: <a href="/canada-visitor-visa-guide-for-pakistanis/">Canada Visitor Visa Guide for Pakistanis</a> · <a href="/uk-visit-visa-guide-for-pakistanis/">UK Visit Visa Guide for Pakistanis</a> · <a href="/usa-b1-b2-visit-visa-guide-for-pakistanis/">USA B1/B2 Visit Visa Guide for Pakistanis</a> · <a href="/if-your-visa-was-refused-what-refusal-letters-mean/">If Your Visa Was Refused: What Refusal Letters Mean</a> · <a href="/how-to-check-visa-status/">How to Check Visa Status</a></p>
 ','/images-webp/neio-post-australia-guide-v5.webp','Australia Visitor Visa Guide for Pakistanis','Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 5 November 2026 | Reviewed against [&hellip;]','publish','2026-11-02T19:44:50','2026-11-09T06:02:54') on conflict (id) do update set slug=excluded.slug,title=excluded.title,excerpt=excluded.excerpt,content_html=excluded.content_html,featured_image=excluded.featured_image,meta_title=excluded.meta_title,meta_description=excluded.meta_description,status=excluded.status,published_at=excluded.published_at,updated_at=excluded.updated_at;
-insert into public.post_categories(post_id,category_id) values(1792,30) on conflict do nothing;
-insert into public.posts(id,slug,title,excerpt,content_html,featured_image,meta_title,meta_description,status,published_at,updated_at) values(1790,'canada-visitor-visa-guide-for-pakistanis','Canada Visitor Visa Guide for Pakistanis','Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 5 November 2026 | Reviewed against [&hellip;]','
-<p class="wp-block-paragraph">Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 5 November 2026 | Reviewed against IRCC pages on 5 November 2026</p>
-
-
-
-<p class="wp-block-paragraph">This guide helps you apply for a Canada visitor visa from Pakistan, from the fee to the decision.</p>
-
-
-
-<div id="ez-toc-container" class="ez-toc-v2_0_91 counter-hierarchy ez-toc-counter ez-toc-grey ez-toc-container-direction">
-<div class="ez-toc-title-container">
-<p class="ez-toc-title" style="cursor:inherit">Table of Contents</p>
-<span class="ez-toc-title-toggle"><a href="#" class="ez-toc-pull-right ez-toc-btn ez-toc-btn-xs ez-toc-btn-default ez-toc-toggle" aria-label="Toggle Table of Content"><span class="ez-toc-js-icon-con"><span class=""><span class="eztoc-hide" style="display:none;">Toggle</span><span class="ez-toc-icon-toggle-span"><svg style="fill: #999;color:#999" xmlns="http://www.w3.org/2000/svg" class="list-377408" width="20px" height="20px" viewBox="0 0 24 24" fill="none"><path d="M6 6H4v2h2V6zm14 0H8v2h12V6zM4 11h2v2H4v-2zm16 0H8v2h12v-2zM4 16h2v2H4v-2zm16 0H8v2h12v-2z" fill="currentColor"></path></svg><svg style="fill: #999;color:#999" class="arrow-unsorted-368013" xmlns="http://www.w3.org/2000/svg" width="10px" height="10px" viewBox="0 0 24 24" version="1.2" baseProfile="tiny"><path d="M18.2 9.3l-6.2-6.3-6.2 6.3c-.2.2-.3.4-.3.7s.1.5.3.7c.2.2.4.3.7.3h11c.3 0 .5-.1.7-.3.2-.2.3-.5.3-.7s-.1-.5-.3-.7zM5.8 14.7l6.2 6.3 6.2-6.3c.2-.2.3-.5.3-.7s-.1-.5-.3-.7c-.2-.2-.4-.3-.7-.3h-11c-.3 0-.5.1-.7.3-.2.2-.3.5-.3.7s.1.5.3.7z"/></svg></span></span></span></a></span></div>
-<nav><ul class=''ez-toc-list ez-toc-list-level-1 '' ><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-1" href="/canada-visitor-visa-guide-for-pakistanis/#At_a_glance" >At a glance</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-2" href="/canada-visitor-visa-guide-for-pakistanis/#The_short_answer" >The short answer</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-3" href="/canada-visitor-visa-guide-for-pakistanis/#Who_needs_a_Canada_visitor_visa_from_Pakistan" >Who needs a Canada visitor visa from Pakistan?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-4" href="/canada-visitor-visa-guide-for-pakistanis/#How_long_does_it_take" >How long does it take?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-5" href="/canada-visitor-visa-guide-for-pakistanis/#How_to_apply_%E2%80%94_official_steps" >How to apply — official steps</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-6" href="/canada-visitor-visa-guide-for-pakistanis/#Documents_checklist_by_applicant_type" >Documents checklist (by applicant type)</a><ul class=''ez-toc-list-level-3'' ><li class=''ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-7" href="/canada-visitor-visa-guide-for-pakistanis/#Every_applicant_needs" >Every applicant needs:</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-8" href="/canada-visitor-visa-guide-for-pakistanis/#Extra_documents_by_applicant_type" >Extra documents by applicant type:</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-9" href="/canada-visitor-visa-guide-for-pakistanis/#Translating_Urdu_documents" >Translating Urdu documents:</a></li></ul></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-10" href="/canada-visitor-visa-guide-for-pakistanis/#What_you_pay" >What you pay</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-11" href="/canada-visitor-visa-guide-for-pakistanis/#Purpose_of_visit_cover_letter_invitation_and_itinerary" >Purpose of visit: cover letter, invitation and itinerary</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-12" href="/canada-visitor-visa-guide-for-pakistanis/#Timeline_when_to_apply" >Timeline: when to apply</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-13" href="/canada-visitor-visa-guide-for-pakistanis/#Why_applications_are_refused" >Why applications are refused</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-14" href="/canada-visitor-visa-guide-for-pakistanis/#What_to_do_after_a_refusal" >What to do after a refusal</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-15" href="/canada-visitor-visa-guide-for-pakistanis/#Stay_safe_from_fake_agents" >Stay safe from fake agents</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-16" href="/canada-visitor-visa-guide-for-pakistanis/#FAQs" >FAQs</a><ul class=''ez-toc-list-level-3'' ><li class=''ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-17" href="/canada-visitor-visa-guide-for-pakistanis/#How_much_is_the_Canada_visa_fee_for_Pakistani_applicants" >How much is the Canada visa fee for Pakistani applicants?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-18" href="/canada-visitor-visa-guide-for-pakistanis/#How_long_does_a_Canada_visitor_visa_take_from_Pakistan" >How long does a Canada visitor visa take from Pakistan?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-19" href="/canada-visitor-visa-guide-for-pakistanis/#Where_do_I_give_biometrics_for_Canada_in_Pakistan" >Where do I give biometrics for Canada in Pakistan?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-20" href="/canada-visitor-visa-guide-for-pakistanis/#Do_Pakistani_citizens_need_a_visa_for_Canada_or_can_I_use_an_eTA" >Do Pakistani citizens need a visa for Canada, or can I use an eTA?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-21" href="/canada-visitor-visa-guide-for-pakistanis/#How_much_is_the_Canada_visa_fee_in_PKR" >How much is the Canada visa fee in PKR?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-22" href="/canada-visitor-visa-guide-for-pakistanis/#What_documents_do_I_need_as_a_salaried_employee_business_owner_or_housewife" >What documents do I need as a salaried employee, business owner or housewife?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-23" href="/canada-visitor-visa-guide-for-pakistanis/#Do_I_need_a_cover_letter" >Do I need a cover letter?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-24" href="/canada-visitor-visa-guide-for-pakistanis/#My_Canada_visitor_visa_was_refused_What_do_I_do" >My Canada visitor visa was refused. What do I do?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-25" href="/canada-visitor-visa-guide-for-pakistanis/#How_long_can_I_stay_in_Canada_on_a_visitor_visa" >How long can I stay in Canada on a visitor visa?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-26" href="/canada-visitor-visa-guide-for-pakistanis/#Can_an_agent_guarantee_my_Canada_visa" >Can an agent guarantee my Canada visa?</a></li></ul></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-27" href="/canada-visitor-visa-guide-for-pakistanis/#Next_step" >Next step</a></li></ul></nav></div>
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="At_a_glance"></span>At a glance<span class="ez-toc-section-end"></span></h2>
-
-
-
-<figure class="wp-block-table"><table><tbody><tr><td>Visa</td><td>Visitor visa (temporary resident visa, TRV)</td></tr><tr><td>Fee</td><td>CAD 100 (visa) + CAD 85 (biometrics) = CAD 185 for one adult</td></tr><tr><td>Fee in rupees (approx.)</td><td>About Rs 36,600 for one adult (CAD 185 at about Rs 198 per CAD 1, 5 November 2026). Confirm on the day you pay.</td></tr><tr><td>Processing time</td><td>About 58 days for a visitor visa from Pakistan (IRCC update, 4 November 2026). An estimate, not a deadline.</td></tr><tr><td>Validity</td><td>Usually multiple-entry, valid up to 10 years or until your passport expires. Each stay is usually up to 6 months.</td></tr><tr><td>Biometrics</td><td>VFS Global Canada Visa Application Centres in Islamabad, Lahore and Karachi</td></tr><tr><td>Where to apply</td><td>Online through the IRCC Portal only</td></tr><tr><td>Last checked</td><td>5 November 2026. Fees and times change — the official IRCC pages are final.</td></tr></tbody></table></figure>
-
-
-
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="The_short_answer"></span>The short answer<span class="ez-toc-section-end"></span></h2>
-
-
-
-<p class="wp-block-paragraph">Pakistani citizens need a visitor visa before they travel to Canada for a short stay. You apply online through the IRCC Portal, pay CAD 185, and give your fingerprints and photo at a VFS Global centre in Islamabad, Lahore or Karachi. Processing takes about 58 days from Pakistan. The visa is usually multiple-entry and valid for up to 10 years, and each stay is usually up to 6 months.</p>
-
-
-
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="Who_needs_a_Canada_visitor_visa_from_Pakistan"></span>Who needs a Canada visitor visa from Pakistan?<span class="ez-toc-section-end"></span></h2>
-
-
-
-<p class="wp-block-paragraph">Pakistani citizens need a visitor visa (a temporary resident visa, or TRV) before they travel to Canada for tourism, visiting family or friends, or short business trips. It does not allow work or long-term study in Canada.</p>
-
-
-
-<p class="wp-block-paragraph">Pakistani passport holders need a full visitor visa. The CAD 7 eTA (electronic travel authorization) is not available for Pakistani citizens — do not apply for it.</p>
-
-
-
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="How_long_does_it_take"></span>How long does it take?<span class="ez-toc-section-end"></span></h2>
-
-
-
-<p class="wp-block-paragraph">About 58 days for a visitor visa from Pakistan, per IRCC&#8217;s processing-times update of 4 November 2026. IRCC updates this figure weekly. It is an estimate based on recently completed applications, not a deadline — your case can take less or more.</p>
-
-
-
-<p class="wp-block-paragraph">The clock moves slowly until your biometrics are in. An incomplete file or a security check can add weeks. Apply at least 3 months before travel. Use the <a href="/visa-timeline-planner/">Visa Timeline Planner</a> to plan your dates, and check the current figure on the IRCC Check processing times tool before you plan travel.</p>
-
-
-
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="How_to_apply_%E2%80%94_official_steps"></span>How to apply — official steps<span class="ez-toc-section-end"></span></h2>
-
-
-
-<ol class="wp-block-list">
-<li>Answer the eligibility questions on the IRCC Portal. The portal asks a few questions and builds your personal document checklist. Create an account on the IRCC Portal (or sign in with GCKey).</li>
-
-
-
-<li>Complete form IMM 5257 and upload your documents. IMM 5257 is the Application for Visitor Visa. Fill it in online and upload the documents from your checklist. The <a href="/visa-document-checklist-builder/">Visa Document Checklist Builder</a> helps you list what to prepare.</li>
-
-
-
-<li>Pay the fees by card. CAD 100 for the visitor visa plus CAD 85 for biometrics — CAD 185 for one adult. Use the <a href="/visa-fee-calculator/">Visa Fee Calculator</a> to work out your total in rupees before you pay.</li>
-
-
-
-<li>Wait for the Biometric Instruction Letter, then book biometrics. IRCC sends you the Biometric Instruction Letter (BIL) after you apply. Book an appointment at a VFS Global Canada Visa Application Centre in Islamabad, Lahore or Karachi as soon as the letter arrives. See <a href="/canada-visa-application-centre-pakistan/">Canada Visa Application Centre addresses and biometrics booking</a> for the addresses, hours and what to bring. Applicants aged 14–79 must give biometrics (fingerprints and photo). Under-14s and over-79s are exempt. Biometrics stay valid for 10 years.</li>
-
-
-
-<li>Wait for the decision. Processing takes about 58 days from Pakistan. You will be told by email. If you are approved, the visa is placed in your passport.</li>
-</ol>
-
-
-
-<p class="wp-block-paragraph">Interviews are rare for visitor visas. Most cases are decided on the documents alone.</p>
-
-
-
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="Documents_checklist_by_applicant_type"></span>Documents checklist (by applicant type)<span class="ez-toc-section-end"></span></h2>
-
-
-
-<p class="wp-block-paragraph">Your documents must match what you wrote in the form. Officers check that your funds, your spending, and your ties to Pakistan are consistent. There is no official fixed minimum bank balance — officers look at consistency, not one number.</p>
-
-
-
-<h3 class="wp-block-heading"><span class="ez-toc-section" id="Every_applicant_needs"></span>Every applicant needs:<span class="ez-toc-section-end"></span></h3>
-
-
-
-<figure class="wp-block-table"><table><tbody><tr><td>Valid passport</td><td>Must be valid for your trip. Bring previous passports that hold earlier visas.</td></tr><tr><td>Form IMM 5257</td><td>Application for Visitor Visa, completed online.</td></tr><tr><td>Recent photo</td><td>Follow the photo rules on the IRCC page.</td></tr><tr><td>Funds evidence (money proof)</td><td>Bank statements showing your funds and spending. They must match what you say in your form. Show enough months to prove the funds are genuinely yours.</td></tr><tr><td>Ties to Pakistan (strong reasons to return home)</td><td>To show you will go back home. Examples: a job letter, family ties, property papers, your CNIC (National Identity Card from NADRA) or FBR (Federal Board of Revenue) tax returns.</td></tr><tr><td>Purpose of visit and travel plans</td><td>To show why you are going. Examples: an invitation letter from family, bookings, or a travel plan (itinerary).</td></tr><tr><td>Previous travel</td><td>Old passports and visas, if you have travelled before.</td></tr></tbody></table></figure>
-
-
-
-<h3 class="wp-block-heading"><span class="ez-toc-section" id="Extra_documents_by_applicant_type"></span>Extra documents by applicant type:<span class="ez-toc-section-end"></span></h3>
-
-
-
-<figure class="wp-block-table"><table><tbody><tr><td>Salaried</td><td>Salary slips (last 6 months), employer letter on letterhead, bank statement.</td></tr><tr><td>Business owner</td><td>NTN (National Tax Number), FBR tax returns, business registration, business bank statement.</td></tr><tr><td>Freelancer</td><td>Client contracts or invoices, bank credits showing regular income, FBR tax return.</td></tr><tr><td>Student</td><td>Enrolment letter, fee proof, sponsor&#8217;s funds evidence and job or business proof.</td></tr><tr><td>Housewife</td><td>NADRA marriage certificate or Family Registration Certificate, sponsor&#8217;s (husband&#8217;s or family&#8217;s) bank statements and job or business proof.</td></tr><tr><td>Retired</td><td>Pension book or pension proof, bank statements, property papers.</td></tr><tr><td>Minor (child)</td><td>Birth certificate, consent of both parents, parents&#8217; passports.</td></tr></tbody></table></figure>
-
-
-
-<h3 class="wp-block-heading"><span class="ez-toc-section" id="Translating_Urdu_documents"></span>Translating Urdu documents:<span class="ez-toc-section-end"></span></h3>
-
-
-
-<p class="wp-block-paragraph">Any document not in English or French must come with a certified English or French translation and the translator&#8217;s affidavit. Do not submit Urdu-only documents.</p>
-
-
-
-<p class="wp-block-paragraph">The official checklist for your route is final — this table is general information only.</p>
-
-
-
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="What_you_pay"></span>What you pay<span class="ez-toc-section-end"></span></h2>
-
-
-
-<figure class="wp-block-table"><table><tbody><tr><td>Visitor visa</td><td>CAD 100</td><td>Per person.</td></tr><tr><td>Biometrics</td><td>CAD 85</td><td>Per person, ages 14–79.</td></tr><tr><td>Total for one adult</td><td>CAD 185</td><td>Visa + biometrics.</td></tr><tr><td>Family of 5 or more applying together</td><td>Visa fees capped at CAD 500</td><td>Biometrics capped at CAD 170 per family.</td></tr><tr><td>VFS service fee</td><td>Separate, at the centre</td><td>VFS Global charges a service fee at the visa application centre — for example, package transmission CAD 23.07 (about Rs 4,570) from 1 November 2026. Check the current amount on the VFS Pakistan page before you go.</td></tr></tbody></table></figure>
-
-
-
-<p class="wp-block-paragraph">Fees are not refunded if the visa is refused. You pay the PKR equivalent at the rate on the day you pay. Indicative only, checked 5 November 2026: CAD 185 is about Rs 36,600 at about Rs 198 per CAD 1 (Wise mid-market rate). Your bank&#8217;s rate and card charges will differ — the CAD amount is the official figure. Use the <a href="/visa-fee-calculator/">Visa Fee Calculator</a> to work out your total before you pay.</p>
-
-
-
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="Purpose_of_visit_cover_letter_invitation_and_itinerary"></span>Purpose of visit: cover letter, invitation and itinerary<span class="ez-toc-section-end"></span></h2>
-
-
-
-<p class="wp-block-paragraph">A cover letter is not listed as mandatory by IRCC, but a short letter helps the officer understand your purpose. Keep it to one page:</p>
-
-
-
-<ol class="wp-block-list">
-<li>Who you are — name, job or study, city in Pakistan.</li>
-
-
-
-<li>Why you are going — tourism, family visit, or business, in one or two lines.</li>
-
-
-
-<li>Where you will stay — hotel or host&#8217;s address.</li>
-
-
-
-<li>Why you will return — your job, family or property in Pakistan, and your return date.</li>
-</ol>
-
-
-
-<p class="wp-block-paragraph">If family or friends host you, their invitation letter should state: the host&#8217;s status in Canada, their address, your relationship to them, the dates of your stay, and what support they offer.</p>
-
-
-
-<p class="wp-block-paragraph">Your itinerary should be day by day, even in short form. For example: &#8220;Day 1–3 Toronto — hotel X; Day 4–6 Niagara — hotel Y; Day 7 return to Pakistan.&#8221; Use refundable bookings where you can. Do not pay for non-refundable travel before a decision is made.</p>
-
-
-
-<p class="wp-block-paragraph">Travel insurance is not required for a visitor visa, but it is recommended — medical care in Canada is expensive. Use the <a href="/cover-letter-outline-builder/">Cover Letter Outline Builder</a> to draft your letter.</p>
-
-
-
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="Timeline_when_to_apply"></span>Timeline: when to apply<span class="ez-toc-section-end"></span></h2>
-
-
-
-<p class="wp-block-paragraph">Apply at least 3 months before travel. The 58-day processing time plus biometrics booking and passport return leaves no room for delay.</p>
-
-
-
-<figure class="wp-block-table"><table><tbody><tr><td>Week 1</td><td>Gather documents, get translations, write the cover letter.</td></tr><tr><td>Week 2</td><td>Apply on the IRCC Portal and pay CAD 185.</td></tr><tr><td>Week 3</td><td>Book biometrics in Islamabad, Lahore or Karachi when the Biometric Instruction Letter arrives.</td></tr><tr><td>Then</td><td>Wait for the decision — about 58 days from Pakistan.</td></tr></tbody></table></figure>
-
-
-
-<p class="wp-block-paragraph">Use the <a href="/visa-timeline-planner/">Visa Timeline Planner</a> to plan your dates.</p>
-
-
-
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="Why_applications_are_refused"></span>Why applications are refused<span class="ez-toc-section-end"></span></h2>
-
-
-
-<p class="wp-block-paragraph">IRCC told the House of Commons immigration committee in May 2026 that the global temporary resident visa refusal rate was 54% in 2024, 51% in 2025 and 39% in 2023. These are global figures for all nationalities, not Pakistan. No reliable Pakistan-specific visitor visa refusal rate exists — do not trust any site that quotes one for Pakistan. These are group figures. They are not your personal odds. They do not predict what will happen in your case.</p>
-
-
-
-<p class="wp-block-paragraph">Common refusal grounds include:</p>
-
-
-
-<ul class="wp-block-list">
-<li>Misrepresentation. Giving false or misleading information. Fix: never hide or invent anything — misrepresentation can bar you from Canada for years. Read <a href="/if-your-visa-was-refused-what-refusal-letters-mean/">what your refusal letter means</a> to understand the letter first.</li>
-</ul>
-
-
-
-<p class="wp-block-paragraph">Check your own case with the <a href="/visa-refusal-self-audit/">Visa Refusal Self-Audit</a> before you apply.</p>
-
-
-
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="What_to_do_after_a_refusal"></span>What to do after a refusal<span class="ez-toc-section-end"></span></h2>
-
-
-
-<ol class="wp-block-list">
-<li>Read the officer decision notes in your refusal letter. Since 29 July 2025, IRCC includes the officer&#8217;s decision notes with most visitor-visa refusal letters — the written reasons recorded by the officer who decided your case. Read the letter first; the reasons are usually already in it.</li>
-
-
-
-<li>If the notes are missing, request your GCMS notes. You can request your full case notes through an ATIP (Access to Information and Privacy) request.</li>
-
-
-
-<li>Reapply only when something has genuinely changed. A fresh application with stronger documents or changed circumstances is the route. There is no formal appeal for a visitor-visa refusal — reapplication, or judicial review through a lawyer in limited cases, is the way forward. You pay the fee again when you reapply.</li>
-</ol>
-
-
-
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="Stay_safe_from_fake_agents"></span>Stay safe from fake agents<span class="ez-toc-section-end"></span></h2>
-
-
-
-<p class="wp-block-paragraph">Never pay large advance fees into a personal bank account. Never trust &#8220;guaranteed visa&#8221; promises — no agent can guarantee a visa. From 28 October 2026, IRCC can fine unauthorised paid representatives — CAD 5,000 for unauthorised paid advice, CAD 15,000 for false information, up to CAD 1.5 million for repeat violations. Check any adviser on the CICC (College of Immigration and Citizenship Consultants) public register before you pay anyone. About 3,158 agents have been arrested in an FIA crackdown since June 2023 (Dawn, 23 May 2026). Read <a href="/stay-safe-from-fake-agents/">Stay Safe from Fake Agents</a> for the full checklist.</p>
-
-
-
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="FAQs"></span>FAQs<span class="ez-toc-section-end"></span></h2>
-
-
-
-<h3 class="wp-block-heading"><span class="ez-toc-section" id="How_much_is_the_Canada_visa_fee_for_Pakistani_applicants"></span>How much is the Canada visa fee for Pakistani applicants?<span class="ez-toc-section-end"></span></h3>
-
-
-
-<p class="wp-block-paragraph">CAD 100 for the visitor visa plus CAD 85 for biometrics: CAD 185 for one adult. A family of 5 or more applying together pays at most CAD 500 for visas and CAD 170 for biometrics. Fees are not refunded if refused.</p>
-
-
-
-<h3 class="wp-block-heading"><span class="ez-toc-section" id="How_long_does_a_Canada_visitor_visa_take_from_Pakistan"></span>How long does a Canada visitor visa take from Pakistan?<span class="ez-toc-section-end"></span></h3>
-
-
-
-<p class="wp-block-paragraph">About 58 days, per IRCC&#8217;s processing-times update of 4 November 2026. It is an estimate, not a deadline, and IRCC updates it weekly. Apply at least 3 months before travel.</p>
-
-
-
-<h3 class="wp-block-heading"><span class="ez-toc-section" id="Where_do_I_give_biometrics_for_Canada_in_Pakistan"></span>Where do I give biometrics for Canada in Pakistan?<span class="ez-toc-section-end"></span></h3>
-
-
-
-<p class="wp-block-paragraph">At a VFS Global Canada Visa Application Centre in Islamabad, Lahore or Karachi, after IRCC sends the Biometric Instruction Letter. Applicants aged 14–79 must give biometrics; biometrics stay valid for 10 years.</p>
-
-
-
-<h3 class="wp-block-heading"><span class="ez-toc-section" id="Do_Pakistani_citizens_need_a_visa_for_Canada_or_can_I_use_an_eTA"></span>Do Pakistani citizens need a visa for Canada, or can I use an eTA?<span class="ez-toc-section-end"></span></h3>
-
-
-
-<p class="wp-block-paragraph">You need a full visitor visa. The CAD 7 eTA is not available on a Pakistani passport.</p>
-
-
-
-<h3 class="wp-block-heading"><span class="ez-toc-section" id="How_much_is_the_Canada_visa_fee_in_PKR"></span>How much is the Canada visa fee in PKR?<span class="ez-toc-section-end"></span></h3>
-
-
-
-<p class="wp-block-paragraph">There is no fixed PKR fee: you pay the PKR equivalent of CAD 185 at the rate on the day you pay. Indicative only, checked 5 November 2026: about Rs 36,600 at about Rs 198 per CAD 1. Your bank&#8217;s rate and card charges will differ.</p>
-
-
-
-<h3 class="wp-block-heading"><span class="ez-toc-section" id="What_documents_do_I_need_as_a_salaried_employee_business_owner_or_housewife"></span>What documents do I need as a salaried employee, business owner or housewife?<span class="ez-toc-section-end"></span></h3>
-
-
-
-<p class="wp-block-paragraph">Everyone needs a passport, form IMM 5257, a photo, funds proof and ties to Pakistan. Salaried: salary slips + employer letter. Business owner: NTN, FBR returns, business bank statement. Housewife: NADRA marriage/family certificate + sponsor&#8217;s documents.</p>
-
-
-
-<h3 class="wp-block-heading"><span class="ez-toc-section" id="Do_I_need_a_cover_letter"></span>Do I need a cover letter?<span class="ez-toc-section-end"></span></h3>
-
-
-
-<p class="wp-block-paragraph">IRCC does not list a cover letter as mandatory, but a short letter explaining who you are, why you are going, where you will stay and why you will return helps the officer understand your purpose. Use the free Cover Letter Builder.</p>
-
-
-
-<h3 class="wp-block-heading"><span class="ez-toc-section" id="My_Canada_visitor_visa_was_refused_What_do_I_do"></span>My Canada visitor visa was refused. What do I do?<span class="ez-toc-section-end"></span></h3>
-
-
-
-<p class="wp-block-paragraph">Read the officer decision notes included with your refusal letter (sent since 29 July 2025). Fix exactly the ground named, then reapply only if your circumstances or documents have genuinely changed. If the notes are missing, request GCMS notes through an ATIP request. There is no formal appeal for a visitor-visa refusal.</p>
-
-
-
-<h3 class="wp-block-heading"><span class="ez-toc-section" id="How_long_can_I_stay_in_Canada_on_a_visitor_visa"></span>How long can I stay in Canada on a visitor visa?<span class="ez-toc-section-end"></span></h3>
-
-
-
-<p class="wp-block-paragraph">Usually up to 6 months per stay, decided by the officer at the border. The visa itself is usually multiple-entry, valid up to 10 years or until your passport expires.</p>
-
-
-
-<h3 class="wp-block-heading"><span class="ez-toc-section" id="Can_an_agent_guarantee_my_Canada_visa"></span>Can an agent guarantee my Canada visa?<span class="ez-toc-section-end"></span></h3>
-
-
-
-<p class="wp-block-paragraph">No. No agent can guarantee a visa. Since 28 October 2026 IRCC can fine unauthorised paid representatives CAD 5,000 (CAD 15,000 for false information, up to CAD 1.5 million for repeat violations). Check any adviser on the CICC register before you pay anyone.</p>
-
-
-
-<p class="wp-block-paragraph">All figures in this guide come from the official pages linked in this guide. Rules and fees change — check the official page for your destination before you apply.</p>
-
-
-
-<p class="wp-block-paragraph">General information only — not immigration or legal advice. Neio is not affiliated with any embassy or consulate, and no outcome is promised or predicted. Do not send Neio passports, bank statements, or personal documents. Neio does not review files.</p>
-
-
-
-<h2 class="wp-block-heading"><span class="ez-toc-section" id="Next_step"></span>Next step<span class="ez-toc-section-end"></span></h2>
-
-
-
-<p class="wp-block-paragraph">Build your documents list with the <a href="/visa-document-checklist-builder/">Visa Document Checklist Builder</a>, then work out your total cost with the <a href="/visa-fee-calculator/">Visa Fee Calculator</a>.</p>
-
-
-
-<p class="wp-block-paragraph">Related guides: <a href="/uk-visit-visa-guide-for-pakistanis/">UK Visit Visa Guide for Pakistanis</a> · <a href="/usa-b1-b2-visit-visa-guide-for-pakistanis/">USA B1/B2 Visit Visa Guide for Pakistanis</a> · <a href="/australia-visitor-visa-guide-for-pakistanis/">Australia Visitor Visa Guide for Pakistanis</a> · <a href="/if-your-visa-was-refused-what-refusal-letters-mean/">If Your Visa Was Refused: What Refusal Letters Mean</a> · <a href="/how-to-check-visa-status/">How to Check Visa Status</a></p>
-','/images-webp/neio-post-canada-guide-v5.webp','Canada Visitor Visa Guide for Pakistanis','Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 5 November 2026 | Reviewed against [&hellip;]','publish','2026-11-02T19:44:40','2026-11-09T05:55:24') on conflict (id) do update set slug=excluded.slug,title=excluded.title,excerpt=excluded.excerpt,content_html=excluded.content_html,featured_image=excluded.featured_image,meta_title=excluded.meta_title,meta_description=excluded.meta_description,status=excluded.status,published_at=excluded.published_at,updated_at=excluded.updated_at;

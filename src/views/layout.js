@@ -1,16 +1,27 @@
+import {jsonLd,abs,LOGO} from '../seo.js';
 export const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-export function layout({title,desc='',body,user=null,canonical='',settings={}}){
+export function layout({title,desc='',body,user=null,canonical='',settings={},image='',type='website',schema=[],noindex=false}){
  const S=settings||{}; const col=(v,d)=>/^#[0-9a-fA-F]{6}$/.test(v||'')?v:d;
+ const img=abs(image||S.og_image||'')||LOGO;
  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
 ${canonical?`<link rel="canonical" href="${esc(canonical)}">`:''}
-<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">
+<meta name="robots" content="${(noindex||S.indexing_on==='0')?'noindex,nofollow':'index,follow,max-image-preview:large'}">
+<meta property="og:site_name" content="Neio.pk"><meta property="og:locale" content="en_PK">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="${esc(type)}">
+${canonical?`<meta property="og:url" content="${esc(canonical)}">`:''}
+<meta property="og:image" content="${esc(img)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(img)}">
+${jsonLd(schema)}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
-${S.favicon_url?`<link rel="icon" href="${esc(S.favicon_url)}">`:''}
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0B2A4A">
 ${S.gsc_verification?`<meta name="google-site-verification" content="${esc(S.gsc_verification)}">`:''}
-${S.indexing_on==='0'?'<meta name="robots" content="noindex,nofollow">':''}
 <style>:root{--navy:${col(S.color_primary,'#0B2A4A')};--emerald:${col(S.color_accent,'#059669')}}</style>
 ${S.ga_id?`<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(S.ga_id)}"><\/script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(S.ga_id)}')<\/script>`:''}
 </head><body>
@@ -23,8 +34,8 @@ ${body}
 <footer class="site"><div class="wrap fgrid">
 <div><b style="color:#fff;font-size:20px">${esc(S.site_title||'Neio.pk')}</b><p>${esc(S.tagline||'Free visa guides, jobs guides and tools for Pakistanis. Official sources, no agents.')}</p>
 <p>${S.facebook_url?`<a href="${esc(S.facebook_url)}">Facebook</a> `:''}${S.youtube_url?`<a href="${esc(S.youtube_url)}">YouTube</a> `:''}${S.instagram_url?`<a href="${esc(S.instagram_url)}">Instagram</a>`:''}</p></div>
-<div><b style="color:#fff">Guides</b><p><a href="/blog/">All Guides</a><br><a href="/categories/">Categories</a><br><a href="/category/jobs/">Jobs</a></p></div>
-<div><b style="color:#fff">Free Tools</b><p><a href="/cv-maker/">CV Maker</a><br><a href="/visa-fee-calculator/">Visa Fee Calculator</a><br><a href="/tools/">All Tools</a></p></div>
+<div><b style="color:#fff">Guides</b><p><a href="/blog/">Blog — All Guides</a><br><a href="/categories/">Categories</a><br><a href="/category/jobs/">Jobs Guides</a><br><a href="/stay-safe-from-fake-agents/">Stay Safe from Fake Agents</a></p></div>
+<div><b style="color:#fff">Free Tools</b><p><a href="/cv-maker/">CV Maker</a><br><a href="/visa-fee-calculator/">Visa Fee Calculator</a><br><a href="/visa-document-checklist-builder/">Document Checklist</a><br><a href="/all-tools/">All Tools</a></p></div>
 <div><b style="color:#fff">Company</b><p><a href="/about-neio/">About</a><br><a href="/contact/">Contact</a><br><a href="/privacy-policy/">Privacy Policy</a><br><a href="/disclaimer/">Disclaimer</a></p></div>
 </div><div class="wrap" style="margin-top:28px;font-size:13.5px">© ${new Date().getFullYear()} Neio.pk — Always confirm visa rules from official sources before applying.</div></footer>
 </body></html>`;

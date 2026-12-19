@@ -1,3 +1,340 @@
+insert into public.post_categories(post_id,category_id) values(1792,30) on conflict do nothing;
+insert into public.posts(id,slug,title,excerpt,content_html,featured_image,meta_title,meta_description,status,published_at,updated_at) values(1790,'canada-visitor-visa-guide-for-pakistanis','Canada Visitor Visa Guide for Pakistanis','Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 5 November 2026 | Reviewed against [&hellip;]','
+<p class="wp-block-paragraph">Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 5 November 2026 | Reviewed against IRCC pages on 5 November 2026</p>
+
+
+
+<p class="wp-block-paragraph">This guide helps you apply for a Canada visitor visa from Pakistan, from the fee to the decision.</p>
+
+
+
+<div id="ez-toc-container" class="ez-toc-v2_0_91 counter-hierarchy ez-toc-counter ez-toc-grey ez-toc-container-direction">
+<div class="ez-toc-title-container">
+<p class="ez-toc-title" style="cursor:inherit">Table of Contents</p>
+<span class="ez-toc-title-toggle"><a href="#" class="ez-toc-pull-right ez-toc-btn ez-toc-btn-xs ez-toc-btn-default ez-toc-toggle" aria-label="Toggle Table of Content"><span class="ez-toc-js-icon-con"><span class=""><span class="eztoc-hide" style="display:none;">Toggle</span><span class="ez-toc-icon-toggle-span"><svg style="fill: #999;color:#999" xmlns="http://www.w3.org/2000/svg" class="list-377408" width="20px" height="20px" viewBox="0 0 24 24" fill="none"><path d="M6 6H4v2h2V6zm14 0H8v2h12V6zM4 11h2v2H4v-2zm16 0H8v2h12v-2zM4 16h2v2H4v-2zm16 0H8v2h12v-2z" fill="currentColor"></path></svg><svg style="fill: #999;color:#999" class="arrow-unsorted-368013" xmlns="http://www.w3.org/2000/svg" width="10px" height="10px" viewBox="0 0 24 24" version="1.2" baseProfile="tiny"><path d="M18.2 9.3l-6.2-6.3-6.2 6.3c-.2.2-.3.4-.3.7s.1.5.3.7c.2.2.4.3.7.3h11c.3 0 .5-.1.7-.3.2-.2.3-.5.3-.7s-.1-.5-.3-.7zM5.8 14.7l6.2 6.3 6.2-6.3c.2-.2.3-.5.3-.7s-.1-.5-.3-.7c-.2-.2-.4-.3-.7-.3h-11c-.3 0-.5.1-.7.3-.2.2-.3.5-.3.7s.1.5.3.7z"/></svg></span></span></span></a></span></div>
+<nav><ul class=''ez-toc-list ez-toc-list-level-1 '' ><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-1" href="/canada-visitor-visa-guide-for-pakistanis/#At_a_glance" >At a glance</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-2" href="/canada-visitor-visa-guide-for-pakistanis/#The_short_answer" >The short answer</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-3" href="/canada-visitor-visa-guide-for-pakistanis/#Who_needs_a_Canada_visitor_visa_from_Pakistan" >Who needs a Canada visitor visa from Pakistan?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-4" href="/canada-visitor-visa-guide-for-pakistanis/#How_long_does_it_take" >How long does it take?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-5" href="/canada-visitor-visa-guide-for-pakistanis/#How_to_apply_%E2%80%94_official_steps" >How to apply — official steps</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-6" href="/canada-visitor-visa-guide-for-pakistanis/#Documents_checklist_by_applicant_type" >Documents checklist (by applicant type)</a><ul class=''ez-toc-list-level-3'' ><li class=''ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-7" href="/canada-visitor-visa-guide-for-pakistanis/#Every_applicant_needs" >Every applicant needs:</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-8" href="/canada-visitor-visa-guide-for-pakistanis/#Extra_documents_by_applicant_type" >Extra documents by applicant type:</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-9" href="/canada-visitor-visa-guide-for-pakistanis/#Translating_Urdu_documents" >Translating Urdu documents:</a></li></ul></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-10" href="/canada-visitor-visa-guide-for-pakistanis/#What_you_pay" >What you pay</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-11" href="/canada-visitor-visa-guide-for-pakistanis/#Purpose_of_visit_cover_letter_invitation_and_itinerary" >Purpose of visit: cover letter, invitation and itinerary</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-12" href="/canada-visitor-visa-guide-for-pakistanis/#Timeline_when_to_apply" >Timeline: when to apply</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-13" href="/canada-visitor-visa-guide-for-pakistanis/#Why_applications_are_refused" >Why applications are refused</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-14" href="/canada-visitor-visa-guide-for-pakistanis/#What_to_do_after_a_refusal" >What to do after a refusal</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-15" href="/canada-visitor-visa-guide-for-pakistanis/#Stay_safe_from_fake_agents" >Stay safe from fake agents</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-16" href="/canada-visitor-visa-guide-for-pakistanis/#FAQs" >FAQs</a><ul class=''ez-toc-list-level-3'' ><li class=''ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-17" href="/canada-visitor-visa-guide-for-pakistanis/#How_much_is_the_Canada_visa_fee_for_Pakistani_applicants" >How much is the Canada visa fee for Pakistani applicants?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-18" href="/canada-visitor-visa-guide-for-pakistanis/#How_long_does_a_Canada_visitor_visa_take_from_Pakistan" >How long does a Canada visitor visa take from Pakistan?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-19" href="/canada-visitor-visa-guide-for-pakistanis/#Where_do_I_give_biometrics_for_Canada_in_Pakistan" >Where do I give biometrics for Canada in Pakistan?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-20" href="/canada-visitor-visa-guide-for-pakistanis/#Do_Pakistani_citizens_need_a_visa_for_Canada_or_can_I_use_an_eTA" >Do Pakistani citizens need a visa for Canada, or can I use an eTA?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-21" href="/canada-visitor-visa-guide-for-pakistanis/#How_much_is_the_Canada_visa_fee_in_PKR" >How much is the Canada visa fee in PKR?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-22" href="/canada-visitor-visa-guide-for-pakistanis/#What_documents_do_I_need_as_a_salaried_employee_business_owner_or_housewife" >What documents do I need as a salaried employee, business owner or housewife?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-23" href="/canada-visitor-visa-guide-for-pakistanis/#Do_I_need_a_cover_letter" >Do I need a cover letter?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-24" href="/canada-visitor-visa-guide-for-pakistanis/#My_Canada_visitor_visa_was_refused_What_do_I_do" >My Canada visitor visa was refused. What do I do?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-25" href="/canada-visitor-visa-guide-for-pakistanis/#How_long_can_I_stay_in_Canada_on_a_visitor_visa" >How long can I stay in Canada on a visitor visa?</a></li><li class=''ez-toc-page-1 ez-toc-heading-level-3''><a class="ez-toc-link ez-toc-heading-26" href="/canada-visitor-visa-guide-for-pakistanis/#Can_an_agent_guarantee_my_Canada_visa" >Can an agent guarantee my Canada visa?</a></li></ul></li><li class=''ez-toc-page-1 ez-toc-heading-level-2''><a class="ez-toc-link ez-toc-heading-27" href="/canada-visitor-visa-guide-for-pakistanis/#Next_step" >Next step</a></li></ul></nav></div>
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="At_a_glance"></span>At a glance<span class="ez-toc-section-end"></span></h2>
+
+
+
+<figure class="wp-block-table"><table><tbody><tr><td>Visa</td><td>Visitor visa (temporary resident visa, TRV)</td></tr><tr><td>Fee</td><td>CAD 100 (visa) + CAD 85 (biometrics) = CAD 185 for one adult</td></tr><tr><td>Fee in rupees (approx.)</td><td>About Rs 36,600 for one adult (CAD 185 at about Rs 198 per CAD 1, 5 November 2026). Confirm on the day you pay.</td></tr><tr><td>Processing time</td><td>About 58 days for a visitor visa from Pakistan (IRCC update, 4 November 2026). An estimate, not a deadline.</td></tr><tr><td>Validity</td><td>Usually multiple-entry, valid up to 10 years or until your passport expires. Each stay is usually up to 6 months.</td></tr><tr><td>Biometrics</td><td>VFS Global Canada Visa Application Centres in Islamabad, Lahore and Karachi</td></tr><tr><td>Where to apply</td><td>Online through the IRCC Portal only</td></tr><tr><td>Last checked</td><td>5 November 2026. Fees and times change — the official IRCC pages are final.</td></tr></tbody></table></figure>
+
+
+
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="The_short_answer"></span>The short answer<span class="ez-toc-section-end"></span></h2>
+
+
+
+<p class="wp-block-paragraph">Pakistani citizens need a visitor visa before they travel to Canada for a short stay. You apply online through the IRCC Portal, pay CAD 185, and give your fingerprints and photo at a VFS Global centre in Islamabad, Lahore or Karachi. Processing takes about 58 days from Pakistan. The visa is usually multiple-entry and valid for up to 10 years, and each stay is usually up to 6 months.</p>
+
+
+
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="Who_needs_a_Canada_visitor_visa_from_Pakistan"></span>Who needs a Canada visitor visa from Pakistan?<span class="ez-toc-section-end"></span></h2>
+
+
+
+<p class="wp-block-paragraph">Pakistani citizens need a visitor visa (a temporary resident visa, or TRV) before they travel to Canada for tourism, visiting family or friends, or short business trips. It does not allow work or long-term study in Canada.</p>
+
+
+
+<p class="wp-block-paragraph">Pakistani passport holders need a full visitor visa. The CAD 7 eTA (electronic travel authorization) is not available for Pakistani citizens — do not apply for it.</p>
+
+
+
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="How_long_does_it_take"></span>How long does it take?<span class="ez-toc-section-end"></span></h2>
+
+
+
+<p class="wp-block-paragraph">About 58 days for a visitor visa from Pakistan, per IRCC&#8217;s processing-times update of 4 November 2026. IRCC updates this figure weekly. It is an estimate based on recently completed applications, not a deadline — your case can take less or more.</p>
+
+
+
+<p class="wp-block-paragraph">The clock moves slowly until your biometrics are in. An incomplete file or a security check can add weeks. Apply at least 3 months before travel. Use the <a href="/visa-timeline-planner/">Visa Timeline Planner</a> to plan your dates, and check the current figure on the IRCC Check processing times tool before you plan travel.</p>
+
+
+
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="How_to_apply_%E2%80%94_official_steps"></span>How to apply — official steps<span class="ez-toc-section-end"></span></h2>
+
+
+
+<ol class="wp-block-list">
+<li>Answer the eligibility questions on the IRCC Portal. The portal asks a few questions and builds your personal document checklist. Create an account on the IRCC Portal (or sign in with GCKey).</li>
+
+
+
+<li>Complete form IMM 5257 and upload your documents. IMM 5257 is the Application for Visitor Visa. Fill it in online and upload the documents from your checklist. The <a href="/visa-document-checklist-builder/">Visa Document Checklist Builder</a> helps you list what to prepare.</li>
+
+
+
+<li>Pay the fees by card. CAD 100 for the visitor visa plus CAD 85 for biometrics — CAD 185 for one adult. Use the <a href="/visa-fee-calculator/">Visa Fee Calculator</a> to work out your total in rupees before you pay.</li>
+
+
+
+<li>Wait for the Biometric Instruction Letter, then book biometrics. IRCC sends you the Biometric Instruction Letter (BIL) after you apply. Book an appointment at a VFS Global Canada Visa Application Centre in Islamabad, Lahore or Karachi as soon as the letter arrives. See <a href="/canada-visa-application-centre-pakistan/">Canada Visa Application Centre addresses and biometrics booking</a> for the addresses, hours and what to bring. Applicants aged 14–79 must give biometrics (fingerprints and photo). Under-14s and over-79s are exempt. Biometrics stay valid for 10 years.</li>
+
+
+
+<li>Wait for the decision. Processing takes about 58 days from Pakistan. You will be told by email. If you are approved, the visa is placed in your passport.</li>
+</ol>
+
+
+
+<p class="wp-block-paragraph">Interviews are rare for visitor visas. Most cases are decided on the documents alone.</p>
+
+
+
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="Documents_checklist_by_applicant_type"></span>Documents checklist (by applicant type)<span class="ez-toc-section-end"></span></h2>
+
+
+
+<p class="wp-block-paragraph">Your documents must match what you wrote in the form. Officers check that your funds, your spending, and your ties to Pakistan are consistent. There is no official fixed minimum bank balance — officers look at consistency, not one number.</p>
+
+
+
+<h3 class="wp-block-heading"><span class="ez-toc-section" id="Every_applicant_needs"></span>Every applicant needs:<span class="ez-toc-section-end"></span></h3>
+
+
+
+<figure class="wp-block-table"><table><tbody><tr><td>Valid passport</td><td>Must be valid for your trip. Bring previous passports that hold earlier visas.</td></tr><tr><td>Form IMM 5257</td><td>Application for Visitor Visa, completed online.</td></tr><tr><td>Recent photo</td><td>Follow the photo rules on the IRCC page.</td></tr><tr><td>Funds evidence (money proof)</td><td>Bank statements showing your funds and spending. They must match what you say in your form. Show enough months to prove the funds are genuinely yours.</td></tr><tr><td>Ties to Pakistan (strong reasons to return home)</td><td>To show you will go back home. Examples: a job letter, family ties, property papers, your CNIC (National Identity Card from NADRA) or FBR (Federal Board of Revenue) tax returns.</td></tr><tr><td>Purpose of visit and travel plans</td><td>To show why you are going. Examples: an invitation letter from family, bookings, or a travel plan (itinerary).</td></tr><tr><td>Previous travel</td><td>Old passports and visas, if you have travelled before.</td></tr></tbody></table></figure>
+
+
+
+<h3 class="wp-block-heading"><span class="ez-toc-section" id="Extra_documents_by_applicant_type"></span>Extra documents by applicant type:<span class="ez-toc-section-end"></span></h3>
+
+
+
+<figure class="wp-block-table"><table><tbody><tr><td>Salaried</td><td>Salary slips (last 6 months), employer letter on letterhead, bank statement.</td></tr><tr><td>Business owner</td><td>NTN (National Tax Number), FBR tax returns, business registration, business bank statement.</td></tr><tr><td>Freelancer</td><td>Client contracts or invoices, bank credits showing regular income, FBR tax return.</td></tr><tr><td>Student</td><td>Enrolment letter, fee proof, sponsor&#8217;s funds evidence and job or business proof.</td></tr><tr><td>Housewife</td><td>NADRA marriage certificate or Family Registration Certificate, sponsor&#8217;s (husband&#8217;s or family&#8217;s) bank statements and job or business proof.</td></tr><tr><td>Retired</td><td>Pension book or pension proof, bank statements, property papers.</td></tr><tr><td>Minor (child)</td><td>Birth certificate, consent of both parents, parents&#8217; passports.</td></tr></tbody></table></figure>
+
+
+
+<h3 class="wp-block-heading"><span class="ez-toc-section" id="Translating_Urdu_documents"></span>Translating Urdu documents:<span class="ez-toc-section-end"></span></h3>
+
+
+
+<p class="wp-block-paragraph">Any document not in English or French must come with a certified English or French translation and the translator&#8217;s affidavit. Do not submit Urdu-only documents.</p>
+
+
+
+<p class="wp-block-paragraph">The official checklist for your route is final — this table is general information only.</p>
+
+
+
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="What_you_pay"></span>What you pay<span class="ez-toc-section-end"></span></h2>
+
+
+
+<figure class="wp-block-table"><table><tbody><tr><td>Visitor visa</td><td>CAD 100</td><td>Per person.</td></tr><tr><td>Biometrics</td><td>CAD 85</td><td>Per person, ages 14–79.</td></tr><tr><td>Total for one adult</td><td>CAD 185</td><td>Visa + biometrics.</td></tr><tr><td>Family of 5 or more applying together</td><td>Visa fees capped at CAD 500</td><td>Biometrics capped at CAD 170 per family.</td></tr><tr><td>VFS service fee</td><td>Separate, at the centre</td><td>VFS Global charges a service fee at the visa application centre — for example, package transmission CAD 23.07 (about Rs 4,570) from 1 November 2026. Check the current amount on the VFS Pakistan page before you go.</td></tr></tbody></table></figure>
+
+
+
+<p class="wp-block-paragraph">Fees are not refunded if the visa is refused. You pay the PKR equivalent at the rate on the day you pay. Indicative only, checked 5 November 2026: CAD 185 is about Rs 36,600 at about Rs 198 per CAD 1 (Wise mid-market rate). Your bank&#8217;s rate and card charges will differ — the CAD amount is the official figure. Use the <a href="/visa-fee-calculator/">Visa Fee Calculator</a> to work out your total before you pay.</p>
+
+
+
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="Purpose_of_visit_cover_letter_invitation_and_itinerary"></span>Purpose of visit: cover letter, invitation and itinerary<span class="ez-toc-section-end"></span></h2>
+
+
+
+<p class="wp-block-paragraph">A cover letter is not listed as mandatory by IRCC, but a short letter helps the officer understand your purpose. Keep it to one page:</p>
+
+
+
+<ol class="wp-block-list">
+<li>Who you are — name, job or study, city in Pakistan.</li>
+
+
+
+<li>Why you are going — tourism, family visit, or business, in one or two lines.</li>
+
+
+
+<li>Where you will stay — hotel or host&#8217;s address.</li>
+
+
+
+<li>Why you will return — your job, family or property in Pakistan, and your return date.</li>
+</ol>
+
+
+
+<p class="wp-block-paragraph">If family or friends host you, their invitation letter should state: the host&#8217;s status in Canada, their address, your relationship to them, the dates of your stay, and what support they offer.</p>
+
+
+
+<p class="wp-block-paragraph">Your itinerary should be day by day, even in short form. For example: &#8220;Day 1–3 Toronto — hotel X; Day 4–6 Niagara — hotel Y; Day 7 return to Pakistan.&#8221; Use refundable bookings where you can. Do not pay for non-refundable travel before a decision is made.</p>
+
+
+
+<p class="wp-block-paragraph">Travel insurance is not required for a visitor visa, but it is recommended — medical care in Canada is expensive. Use the <a href="/cover-letter-outline-builder/">Cover Letter Outline Builder</a> to draft your letter.</p>
+
+
+
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="Timeline_when_to_apply"></span>Timeline: when to apply<span class="ez-toc-section-end"></span></h2>
+
+
+
+<p class="wp-block-paragraph">Apply at least 3 months before travel. The 58-day processing time plus biometrics booking and passport return leaves no room for delay.</p>
+
+
+
+<figure class="wp-block-table"><table><tbody><tr><td>Week 1</td><td>Gather documents, get translations, write the cover letter.</td></tr><tr><td>Week 2</td><td>Apply on the IRCC Portal and pay CAD 185.</td></tr><tr><td>Week 3</td><td>Book biometrics in Islamabad, Lahore or Karachi when the Biometric Instruction Letter arrives.</td></tr><tr><td>Then</td><td>Wait for the decision — about 58 days from Pakistan.</td></tr></tbody></table></figure>
+
+
+
+<p class="wp-block-paragraph">Use the <a href="/visa-timeline-planner/">Visa Timeline Planner</a> to plan your dates.</p>
+
+
+
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="Why_applications_are_refused"></span>Why applications are refused<span class="ez-toc-section-end"></span></h2>
+
+
+
+<p class="wp-block-paragraph">IRCC told the House of Commons immigration committee in May 2026 that the global temporary resident visa refusal rate was 54% in 2024, 51% in 2025 and 39% in 2023. These are global figures for all nationalities, not Pakistan. No reliable Pakistan-specific visitor visa refusal rate exists — do not trust any site that quotes one for Pakistan. These are group figures. They are not your personal odds. They do not predict what will happen in your case.</p>
+
+
+
+<p class="wp-block-paragraph">Common refusal grounds include:</p>
+
+
+
+<ul class="wp-block-list">
+<li>Misrepresentation. Giving false or misleading information. Fix: never hide or invent anything — misrepresentation can bar you from Canada for years. Read <a href="/if-your-visa-was-refused-what-refusal-letters-mean/">what your refusal letter means</a> to understand the letter first.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph">Check your own case with the <a href="/visa-refusal-self-audit/">Visa Refusal Self-Audit</a> before you apply.</p>
+
+
+
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="What_to_do_after_a_refusal"></span>What to do after a refusal<span class="ez-toc-section-end"></span></h2>
+
+
+
+<ol class="wp-block-list">
+<li>Read the officer decision notes in your refusal letter. Since 29 July 2025, IRCC includes the officer&#8217;s decision notes with most visitor-visa refusal letters — the written reasons recorded by the officer who decided your case. Read the letter first; the reasons are usually already in it.</li>
+
+
+
+<li>If the notes are missing, request your GCMS notes. You can request your full case notes through an ATIP (Access to Information and Privacy) request.</li>
+
+
+
+<li>Reapply only when something has genuinely changed. A fresh application with stronger documents or changed circumstances is the route. There is no formal appeal for a visitor-visa refusal — reapplication, or judicial review through a lawyer in limited cases, is the way forward. You pay the fee again when you reapply.</li>
+</ol>
+
+
+
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="Stay_safe_from_fake_agents"></span>Stay safe from fake agents<span class="ez-toc-section-end"></span></h2>
+
+
+
+<p class="wp-block-paragraph">Never pay large advance fees into a personal bank account. Never trust &#8220;guaranteed visa&#8221; promises — no agent can guarantee a visa. From 28 October 2026, IRCC can fine unauthorised paid representatives — CAD 5,000 for unauthorised paid advice, CAD 15,000 for false information, up to CAD 1.5 million for repeat violations. Check any adviser on the CICC (College of Immigration and Citizenship Consultants) public register before you pay anyone. About 3,158 agents have been arrested in an FIA crackdown since June 2023 (Dawn, 23 May 2026). Read <a href="/stay-safe-from-fake-agents/">Stay Safe from Fake Agents</a> for the full checklist.</p>
+
+
+
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="FAQs"></span>FAQs<span class="ez-toc-section-end"></span></h2>
+
+
+
+<h3 class="wp-block-heading"><span class="ez-toc-section" id="How_much_is_the_Canada_visa_fee_for_Pakistani_applicants"></span>How much is the Canada visa fee for Pakistani applicants?<span class="ez-toc-section-end"></span></h3>
+
+
+
+<p class="wp-block-paragraph">CAD 100 for the visitor visa plus CAD 85 for biometrics: CAD 185 for one adult. A family of 5 or more applying together pays at most CAD 500 for visas and CAD 170 for biometrics. Fees are not refunded if refused.</p>
+
+
+
+<h3 class="wp-block-heading"><span class="ez-toc-section" id="How_long_does_a_Canada_visitor_visa_take_from_Pakistan"></span>How long does a Canada visitor visa take from Pakistan?<span class="ez-toc-section-end"></span></h3>
+
+
+
+<p class="wp-block-paragraph">About 58 days, per IRCC&#8217;s processing-times update of 4 November 2026. It is an estimate, not a deadline, and IRCC updates it weekly. Apply at least 3 months before travel.</p>
+
+
+
+<h3 class="wp-block-heading"><span class="ez-toc-section" id="Where_do_I_give_biometrics_for_Canada_in_Pakistan"></span>Where do I give biometrics for Canada in Pakistan?<span class="ez-toc-section-end"></span></h3>
+
+
+
+<p class="wp-block-paragraph">At a VFS Global Canada Visa Application Centre in Islamabad, Lahore or Karachi, after IRCC sends the Biometric Instruction Letter. Applicants aged 14–79 must give biometrics; biometrics stay valid for 10 years.</p>
+
+
+
+<h3 class="wp-block-heading"><span class="ez-toc-section" id="Do_Pakistani_citizens_need_a_visa_for_Canada_or_can_I_use_an_eTA"></span>Do Pakistani citizens need a visa for Canada, or can I use an eTA?<span class="ez-toc-section-end"></span></h3>
+
+
+
+<p class="wp-block-paragraph">You need a full visitor visa. The CAD 7 eTA is not available on a Pakistani passport.</p>
+
+
+
+<h3 class="wp-block-heading"><span class="ez-toc-section" id="How_much_is_the_Canada_visa_fee_in_PKR"></span>How much is the Canada visa fee in PKR?<span class="ez-toc-section-end"></span></h3>
+
+
+
+<p class="wp-block-paragraph">There is no fixed PKR fee: you pay the PKR equivalent of CAD 185 at the rate on the day you pay. Indicative only, checked 5 November 2026: about Rs 36,600 at about Rs 198 per CAD 1. Your bank&#8217;s rate and card charges will differ.</p>
+
+
+
+<h3 class="wp-block-heading"><span class="ez-toc-section" id="What_documents_do_I_need_as_a_salaried_employee_business_owner_or_housewife"></span>What documents do I need as a salaried employee, business owner or housewife?<span class="ez-toc-section-end"></span></h3>
+
+
+
+<p class="wp-block-paragraph">Everyone needs a passport, form IMM 5257, a photo, funds proof and ties to Pakistan. Salaried: salary slips + employer letter. Business owner: NTN, FBR returns, business bank statement. Housewife: NADRA marriage/family certificate + sponsor&#8217;s documents.</p>
+
+
+
+<h3 class="wp-block-heading"><span class="ez-toc-section" id="Do_I_need_a_cover_letter"></span>Do I need a cover letter?<span class="ez-toc-section-end"></span></h3>
+
+
+
+<p class="wp-block-paragraph">IRCC does not list a cover letter as mandatory, but a short letter explaining who you are, why you are going, where you will stay and why you will return helps the officer understand your purpose. Use the free Cover Letter Builder.</p>
+
+
+
+<h3 class="wp-block-heading"><span class="ez-toc-section" id="My_Canada_visitor_visa_was_refused_What_do_I_do"></span>My Canada visitor visa was refused. What do I do?<span class="ez-toc-section-end"></span></h3>
+
+
+
+<p class="wp-block-paragraph">Read the officer decision notes included with your refusal letter (sent since 29 July 2025). Fix exactly the ground named, then reapply only if your circumstances or documents have genuinely changed. If the notes are missing, request GCMS notes through an ATIP request. There is no formal appeal for a visitor-visa refusal.</p>
+
+
+
+<h3 class="wp-block-heading"><span class="ez-toc-section" id="How_long_can_I_stay_in_Canada_on_a_visitor_visa"></span>How long can I stay in Canada on a visitor visa?<span class="ez-toc-section-end"></span></h3>
+
+
+
+<p class="wp-block-paragraph">Usually up to 6 months per stay, decided by the officer at the border. The visa itself is usually multiple-entry, valid up to 10 years or until your passport expires.</p>
+
+
+
+<h3 class="wp-block-heading"><span class="ez-toc-section" id="Can_an_agent_guarantee_my_Canada_visa"></span>Can an agent guarantee my Canada visa?<span class="ez-toc-section-end"></span></h3>
+
+
+
+<p class="wp-block-paragraph">No. No agent can guarantee a visa. Since 28 October 2026 IRCC can fine unauthorised paid representatives CAD 5,000 (CAD 15,000 for false information, up to CAD 1.5 million for repeat violations). Check any adviser on the CICC register before you pay anyone.</p>
+
+
+
+<p class="wp-block-paragraph">All figures in this guide come from the official pages linked in this guide. Rules and fees change — check the official page for your destination before you apply.</p>
+
+
+
+<p class="wp-block-paragraph">General information only — not immigration or legal advice. Neio is not affiliated with any embassy or consulate, and no outcome is promised or predicted. Do not send Neio passports, bank statements, or personal documents. Neio does not review files.</p>
+
+
+
+<h2 class="wp-block-heading"><span class="ez-toc-section" id="Next_step"></span>Next step<span class="ez-toc-section-end"></span></h2>
+
+
+
+<p class="wp-block-paragraph">Build your documents list with the <a href="/visa-document-checklist-builder/">Visa Document Checklist Builder</a>, then work out your total cost with the <a href="/visa-fee-calculator/">Visa Fee Calculator</a>.</p>
+
+
+
+<p class="wp-block-paragraph">Related guides: <a href="/uk-visit-visa-guide-for-pakistanis/">UK Visit Visa Guide for Pakistanis</a> · <a href="/usa-b1-b2-visit-visa-guide-for-pakistanis/">USA B1/B2 Visit Visa Guide for Pakistanis</a> · <a href="/australia-visitor-visa-guide-for-pakistanis/">Australia Visitor Visa Guide for Pakistanis</a> · <a href="/if-your-visa-was-refused-what-refusal-letters-mean/">If Your Visa Was Refused: What Refusal Letters Mean</a> · <a href="/how-to-check-visa-status/">How to Check Visa Status</a></p>
+','/images-webp/neio-post-canada-guide-v5.webp','Canada Visitor Visa Guide for Pakistanis','Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 5 November 2026 | Reviewed against [&hellip;]','publish','2026-11-02T19:44:40','2026-11-09T05:55:24') on conflict (id) do update set slug=excluded.slug,title=excluded.title,excerpt=excluded.excerpt,content_html=excluded.content_html,featured_image=excluded.featured_image,meta_title=excluded.meta_title,meta_description=excluded.meta_description,status=excluded.status,published_at=excluded.published_at,updated_at=excluded.updated_at;
 insert into public.post_categories(post_id,category_id) values(1790,29) on conflict do nothing;
 insert into public.posts(id,slug,title,excerpt,content_html,featured_image,meta_title,meta_description,status,published_at,updated_at) values(1788,'usa-b1-b2-visit-visa-guide-for-pakistanis','USA B1/B2 Visit Visa Guide for Pakistanis','Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 5 November 2026 — fee, wait [&hellip;]','
 <p class="wp-block-paragraph">Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: 5 November 2026 — fee, wait times, validity and refusal rates re-checked against travel.state.gov, the State Department wait-times tool and the reciprocity schedule.</p>
@@ -2846,7 +3183,14 @@ insert into public.media(url,title,alt) values('/images-webp/14.webp','','');
 insert into public.media(url,title,alt) values('/images-webp/p2.webp','','');
 insert into public.media(url,title,alt) values('/images-webp/p1.webp','','');
 insert into public.media(url,title,alt) values('/images-webp/reclaim6.webp','','');
-select setval(pg_get_serial_sequence('public.posts','id'), (select max(id) from public.posts));
-select setval(pg_get_serial_sequence('public.pages','id'), (select max(id) from public.pages));
-select setval(pg_get_serial_sequence('public.categories','id'), (select max(id) from public.categories));
-commit;
+do $$ begin perform setval(pg_get_serial_sequence('public.posts','id'), (select max(id) from public.posts)); end $$;
+do $$ begin perform setval(pg_get_serial_sequence('public.pages','id'), (select max(id) from public.pages)); end $$;
+do $$ begin perform setval(pg_get_serial_sequence('public.categories','id'), (select max(id) from public.categories)); end $$;
+-- SEO copy from live WordPress (Rank Math head) + FAQ schema, 19 Dec 2026
+alter table public.pages add column if not exists faq_json text default '';
+alter table public.posts add column if not exists faq_json text default '';
+alter table public.posts add column if not exists focus_keyword text default '';
+update public.posts set meta_title='Qatar Visit Visa for Pakistani: Fee, Hayya and Arrival',meta_description='Apply for a qatar visit visa for pakistani passport holders: Hayya fee QAR 100, free visa on arrival rules, documents, stay and status check, Dec 2026.',faq_json='[{"q": "Can Pakistani passport holders get a visa on arrival in Qatar?", "a": "Yes, under conditions. The Qatar Ministry of Interior lists a free on-arrival tourist visa for Pakistani nationals for a maximum of 30 days, or according to your hotel reservation. You must book your hotel through Discover Qatar before travelling, hold a confirmed return ticket and health insurance from an accredited company, and hold QAR 5,000 in cash or on a valid credit card. This facility changed during 2026, so re-check the official pages before you book."}, {"q": "What is the Qatar visit visa fee from Pakistan?", "a": "The free visa on arrival has no government fee if you meet its conditions, including the Discover Qatar hotel booking, which you pay for yourself. The Hayya tourist e-visa applied for before travel costs QAR 100, according to Visit Qatar. There is no official rupee fee; your card rate decides the rupee amount, roughly Rs 7,600 to Rs 7,700 at recent rates reported in late 2026."}, {"q": "Do I really have to book my hotel through Discover Qatar?", "a": "For the free on-arrival facility, yes. The Ministry of Interior states the confirmed hotel reservation must be through discoverqatar.qa only, and hotel reservations from other sites are not accepted. If your hotel is booked elsewhere, use the Hayya e-visa route before you fly and provide the accommodation proof the platform asks for."}, {"q": "How long can I stay in Qatar on a visit visa?", "a": "Up to 30 days on the free on-arrival visa, or the length of your hotel reservation if that is shorter. The Ministry of Interior states the visa can be extended for a similar period, with a confirmed return ticket before the extension. Apply for any extension before your permitted stay expires."}, {"q": "How much money do I need to show for Qatar?", "a": "The Ministry of Interior terms for Pakistanis ask you to hold QAR 5,000, or the equivalent on a valid credit card. This is proof of funds to show, not a fee you pay. Carry the card you plan to show and make sure the available limit covers the amount."}, {"q": "Is health insurance compulsory for Qatar?", "a": "Yes for the free on-arrival facility: the Ministry of Interior requires health insurance from an accredited insurance company. Visit Qatar recommends insurance for all travellers and says those without a policy can purchase one on arrival, but arranging accredited insurance before you fly is the safer choice."}, {"q": "How long does the Hayya tourist visa take?", "a": "The official pages checked for this guide do not publish a fixed processing time for the Hayya tourist visa. Apply well before your travel date, watch your application status in your Hayya account, and do not buy a non-refundable flight ticket until your e-visa is approved."}, {"q": "Can I work in Qatar on a visit visa?", "a": "No. A tourist or visit visa does not allow employment in Qatar. Legal work starts with a Qatari employer through the official work route. Anyone offering you a job on a visit visa is putting you at risk; read our Qatar jobs guide for the legal route instead."}, {"q": "How do I check my Qatar visa status?", "a": "For a Hayya application, check the status inside your account on hayya.qa or in the Hayya app. For Ministry of Interior records, use the official portal at portal.moi.gov.qa and its visa inquiry service, searching by passport number and nationality or by visa number. Follow the on-screen menu labels, because portal menus change."}, {"q": "What if my passport is valid for less than 6 months?", "a": "Official Ministry of Interior pages state both three months and 6 months for this facility, so the safe answer is to travel with at least 6 months validity from your arrival date. If your passport has less than that, renew it before booking, or confirm the current rule on the official pages before you pay for flights and a hotel."}]' where slug='qatar-visit-visa-guide-for-pakistanis';
+update public.posts set meta_title='UK Visit Visa Bank Statement for Pakistanis (2026) — How Much Money and How Old?',meta_description='UK visit visa bank statement for Pakistanis: there is no fixed minimum balance. See how much money to show, how many months of statements to submit, and what gets applications refused.',faq_json='[{"q": "Is there a minimum bank balance for a UK visit visa from Pakistan?", "a": "No. The Home Office publishes no minimum figure. The test is whether your funds cover all reasonable costs of your specific trip, including the return journey, without working or using public funds (Appendix V, V 4.2(e))."}, {"q": "How many months of bank statements do I need?", "a": "No number is prescribed. Three to six months is the usual range. Three months can be enough for a straightforward salaried case; six months is safer if you are self-employed, have irregular income, or have had large deposits."}, {"q": "How much money should be in the account?", "a": "Enough to cover your whole trip plus a buffer, judged against your normal income and spending. A balance that appeared suddenly, with no source shown, hurts more than it helps."}, {"q": "Can I use someone else’s bank statement?", "a": "Your sponsor’s statements can support the application if they are paying, with an invitation letter and proof of their status. Your own statements should still be included."}, {"q": "Do I need a 6-month statement if I have a sponsor?", "a": "It is still the safer choice. Six months of your own statements shows your own financial position in Pakistan, which is part of how the caseworker judges whether you will return."}, {"q": "What is the UK visit visa fee from Pakistan in 2026?", "a": "£135 for a Standard Visitor visa of up to 6 months (fee in force from 8 April 2026). Long-term visit visas cost more. Always check the GOV.UK fees table before you pay, because fees change."}]' where slug='uk-visit-visa-bank-statement-pakistanis';
+update public.posts set meta_title='Jobs in Malaysia for Pakistanis: Legal Route & Fees 2026',meta_description='Jobs in Malaysia for Pakistanis: the PLKS and Employment Pass routes, official levy and pass fees, and how to check an offer is real. Checked 11 Nov 2026.',faq_json='[{"q": "Can I apply for a Malaysia work permit myself from Pakistan?", "a": "No. Your Malaysian employer applies for the quota through FWCMS eQuota, then for the Visa with Reference through the Immigration Department. You cannot apply for a PLKS or an Employment Pass on your own."}, {"q": "Which sectors can Pakistanis work in under the PLKS?", "a": "Manufacturing, plantation, agriculture, construction and services. Pakistan is on the Immigration Department''s official list of approved source countries for foreign workers."}, {"q": "How long is the PLKS valid?", "a": "One year at a time, renewed yearly by your employer. The levy is charged per worker per year; the pass fee is RM60 with a RM125 process fee."}, {"q": "Who pays the levy?", "a": "Your employer. The levy is RM1,850 a year in Peninsular Malaysia for manufacturing, construction and services, and RM640 for plantation and agriculture. It must not be cut from your wages."}, {"q": "What is the minimum wage in Malaysia?", "a": "RM1,700 a month in basic pay, under the Minimum Wages Order 2024. It applies to foreign workers as well as Malaysians, and to every employer since 1 August 2025. Domestic workers are excluded. A rise to RM2,000 from June 2027 was announced in Budget 2027 but is not law yet."}, {"q": "What is a calling visa?", "a": "A Visa with Reference (VDR), applied for by your Malaysian employer through the Immigration Department — the visa you enter Malaysia on to take up the job. For a Pakistani worker the visa fee is RM20 and the security bond is RM750, both paid by the employer."}, {"q": "What is the difference between the PLKS and the Employment Pass?", "a": "The PLKS is for semi-skilled and unskilled workers in the five approved sectors, handled through FWCMS and the Immigration Department. The Employment Pass is for professionals, managers and technical experts, handled through the ESD, with three salary categories."}, {"q": "Can I bring my family on a PLKS?", "a": "We could not verify any dependant route for PLKS holders on an official page — it is a single-worker pass for one employer and one sector. Check with the Immigration Department before you make family plans."}, {"q": "Can I work in Malaysia on a tourist visa?", "a": "No. A tourist or visit visa does not let you work. You need a VDR and then a PLKS or an Employment Pass."}, {"q": "I paid an agent and got nothing. What do I do?", "a": "Complain to BEOE or the Protector of Emigrants office, or contact FIA on helpline 1991. Keep every receipt, message and document."}]' where slug='jobs-in-malaysia-for-pakistanis';
+update public.posts set meta_title='Jobs in Japan for Pakistanis: Legal Route & Fees 2026',meta_description='Jobs in Japan for Pakistanis: the SSW test route, Certificate of Eligibility, BEOE protector fees, and how to check an offer is real. Checked 11 Nov 2026.',faq_json='[{"q": "Do I need a degree to work in Japan?", "a": "Not for SSW (i) — it needs a skills test and a Japanese test, not a degree. The professional route (Engineer / Specialist in Humanities / International Services) needs higher expertise, such as an academic background or career history, plus a contract."}, {"q": "What Japanese level do I need for SSW?", "a": "JFT-Basic or JLPT N4 or higher. Some fields need a higher level or an extra test — nursing care has its own Japanese test. Check your field''s page on ssw.go.jp."}, {"q": "How long does the Certificate of Eligibility take?", "a": "We could not find an official COE processing time. Once you apply for the visa with the COE, the Consulate General in Karachi says it generally takes a minimum of six working days — longer if the case is referred to Tokyo. Do not trust an agent''s timeline."}, {"q": "Can my family come with me on SSW (i)?", "a": "No — not on SSW (i). On SSW (ii), family members may accompany you."}, {"q": "Can I change my employer in Japan?", "a": "On SSW (i), yes — within the same job category. On Technical Intern Training, changing workplace is basically not permitted."}, {"q": "How much is the Japan visa fee for Pakistanis?", "a": "Nothing — Pakistanis are exempt from the Japan visa fee on the official fee schedule. You may still pay a visa application centre''s service charge if you submit through a centre; that charge was not verified on an official page."}, {"q": "Do I need an agent to go to Japan on SSW?", "a": "No. You can find an employer directly, pass the tests yourself, and register directly with BEOE for Rs 9,200 in total. If you use an agent, it must be a licensed OEP on BEOE''s list."}, {"q": "Can I work in Japan on a tourist visa?", "a": "No. A tourist visa does not let you work — you need a work status and a COE first."}, {"q": "What is the difference between SSW and Technical Intern Training?", "a": "SSW is a work status — you are hired to work. Technical Intern Training is a training programme — you go to learn skills through on-the-job training. Both last up to 5 years, but SSW (i) lets you change employer in the same field while Technical Intern Training generally does not. Completing Technical Intern Training (ii) exempts you from the SSW (i) tests."}, {"q": "I paid an agent and got nothing. What do I do?", "a": "Complain to BEOE or the Protector of Emigrants office, or contact FIA on helpline 1991. Keep every receipt, message and document."}]' where slug='jobs-in-japan-for-pakistanis';

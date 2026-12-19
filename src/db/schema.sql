@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS post_categories(
  PRIMARY KEY(post_id,category_id));
 CREATE TABLE IF NOT EXISTS pages(
  id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL,
- content_html TEXT NOT NULL, meta_title TEXT DEFAULT '', meta_description TEXT DEFAULT '', status TEXT NOT NULL DEFAULT 'publish');
+ content_html TEXT NOT NULL, meta_title TEXT DEFAULT '', meta_description TEXT DEFAULT '', faq_json TEXT DEFAULT '', status TEXT NOT NULL DEFAULT 'publish');
 CREATE TABLE IF NOT EXISTS cv_data(
  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  name TEXT NOT NULL DEFAULT 'My CV', data_json TEXT NOT NULL,

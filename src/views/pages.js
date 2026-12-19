@@ -1,5 +1,6 @@
 import {layout,esc,card} from './layout.js';
-export const home=(posts=[],cats=[],user,settings={},msg='')=>{posts=Array.isArray(posts)?posts:[];cats=Array.isArray(cats)?cats:[];settings=settings||{};return layout({settings,title:'Free Visa Guides Pakistan | Neio',desc:'Complete free visa guides and jobs guides for Pakistanis with tables and official sources. UK, Schengen, USA, Canada, UAE, Saudi and more.',user,canonical:'https://neio.pk/',body:`
+import {articleSchema,breadcrumbSchema,faqSchema,parseFaqs,itemListSchema,webAppSchema} from '../seo.js';
+export const home=(posts=[],cats=[],user,settings={},msg='')=>{posts=Array.isArray(posts)?posts:[];cats=Array.isArray(cats)?cats:[];settings=settings||{};return layout({settings,title:'Free Visa Guides Pakistan | Neio',desc:'Complete free visa guides and jobs guides for Pakistanis with tables and official sources. UK, Schengen, USA, Canada, UAE, Saudi and more.',user,canonical:'https://neio.pk/',schema:[itemListSchema('Latest Visa and Jobs Guides',posts.slice(0,9).map(p=>({name:p.title,url:'/'+p.slug+'/'})))],body:`
 ${msg?`<div class="ok" style="margin:18px auto;max-width:760px">${esc(msg)}</div>`:''}<div class="hero"><div class="wrap"><h1>Free Visa Guides for Pakistanis</h1>
 <p>Complete guides for the UK, Schengen, USA, Canada, Australia, UAE and Saudi — with tables, fees and official sources. 100% free, no agents.</p>
 <form class="searchbar" action="/search"><input name="q" placeholder="Search: UK visa, jobs in UAE, CV maker..."><button class="btn">Search</button></form>
@@ -21,23 +22,23 @@ export const toolsList=[
  {slug:'cover-letter-outline-builder',icon:'✉️',name:'Cover Letter Builder',desc:'Cover letter ka outline tayyar karen.'}];
 export const toolCard=t=>`<div class="card"><div class="tool-ic">${t.icon}</div><div class="pad"><h3><a href="/${t.slug}/">${t.name}</a></h3><p>${t.desc}</p></div></div>`;
 
-export const blog=(posts=[],user,settings={},title='All Visa & Jobs Guides',desc='')=>{posts=Array.isArray(posts)?posts:[];settings=settings||{};return layout({title:title+' | Neio',desc,user,settings,body:`
-<section class="block"><div class="wrap"><h2 class="sec">${esc(title)}</h2><p class="sub">${posts.length} guides — free, official sources ke sath.</p>
+export const blog=(posts=[],user,settings={},title='All Visa & Jobs Guides',desc='',canonical='https://neio.pk/blog/')=>{posts=Array.isArray(posts)?posts:[];settings=settings||{};return layout({title:title+' | Neio',desc:desc||'Free visa guides and jobs guides for Pakistanis, with fees, documents and official sources.',user,settings,canonical,schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:title,url:canonical}]),itemListSchema(title,posts.map(p=>({name:p.title,url:'/'+p.slug+'/'})))],body:`
+<section class="block"><div class="wrap"><h1 class="sec">${esc(title)}</h1><p class="sub">${posts.length} guides — free, official sources ke sath.</p>
 <div class="grid">${posts.length?posts.map(card).join(''):'<p class="sub">Guides jald aa rahi hain.</p>'}</div></div></section>`})};
 
-export const guide=(p,user,settings={})=>layout({settings,title:p.meta_title||p.title,desc:p.meta_description||p.excerpt,user,canonical:'https://neio.pk/'+p.slug+'/',body:`
-<div class="wrap"><article class="guide"><h1>${esc(p.title)}</h1>
+export const guide=(p,user,settings={})=>{const faqs=parseFaqs(p.faq_json);return layout({settings,title:p.meta_title||p.title,desc:p.meta_description||p.excerpt,user,canonical:'https://neio.pk/'+p.slug+'/',image:p.featured_image,type:'article',
+schema:[articleSchema(p),breadcrumbSchema([{name:'Home',url:'/'},{name:'Guides',url:'/blog/'},{name:p.title,url:'/'+p.slug+'/'}]),...(faqs.length?[faqSchema(faqs)]:[])],body:`
+<div class="wrap"><nav aria-label="Breadcrumb" style="padding:16px 0 0;font-size:14px"><a href="/">Home</a> &rsaquo; <a href="/blog/">Guides</a> &rsaquo; ${esc(p.title)}</nav><article class="guide"><h1>${esc(p.title)}</h1>
 <div class="byline">Written by Neio editorial team | Reviewed by Neio editorial team | Last checked: ${esc((p.updated_at||p.published_at||'').slice(0,10))}</div>
 ${p.featured_image?`<img src="${esc(p.featured_image)}" alt="${esc(p.title)}">`:''}
 ${p.content_html}
-${p.faq_json?`<script type="application/ld+json">${p.faq_json}<\/script>`:''}
-</article></div>`});
+</article></div>`})};
 
-export const toolsHub=(user,settings={})=>layout({settings,title:'Free Tools | Neio',desc:'Free CV maker, visa fee calculator, document checklist and more tools for Pakistanis.',user,body:`
-<section class="block"><div class="wrap"><h2 class="sec">Free Tools</h2><p class="sub">Sab tools free hain. Free account banayen aur advanced options unlock karen.</p>
+export const toolsHub=(user,settings={})=>layout({settings,title:'Free Tools | Neio',desc:'Free CV maker, visa fee calculator, document checklist and more tools for Pakistanis.',user,canonical:'https://neio.pk/all-tools/',schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:'Free Tools',url:'/all-tools/'}]),itemListSchema('Free Tools',toolsList.map(t=>({name:t.name,url:'/'+t.slug+'/'})))],body:`
+<section class="block"><div class="wrap"><h1 class="sec">Free Tools</h1><p class="sub">Sab tools free hain. Free account banayen aur advanced options unlock karen.</p>
 <div class="grid">${toolsList.map(toolCard).join('')}</div></div></section>`});
 
-export const authForm=(kind,csrf,msg='',err='',googleHtml='',settings={})=>layout({settings,title:(kind==='signup'?'Create Free Account':kind==='login'?'Login':kind==='forgot'?'Forgot Password':'Reset Password')+' | Neio',body:`
+export const authForm=(kind,csrf,msg='',err='',googleHtml='',settings={})=>layout({settings,noindex:true,title:(kind==='signup'?'Create Free Account':kind==='login'?'Login':kind==='forgot'?'Forgot Password':'Reset Password')+' | Neio',body:`
 <form class="auth" method="post" action="/${kind==='signup'?'signup':kind}">
 <h1>${kind==='signup'?'Free Account Banayen':kind==='login'?'Welcome Back':kind==='forgot'?'Forgot Password':'New Password'}</h1>
 <p style="color:var(--muted)">${kind==='signup'?'Saare CV templates aur advanced tools unlock karen. Account bilkul free hai.':kind==='login'?'Login karke apne saved CV aur tools kholen.':'Email par reset link bheja jayega.'}</p>

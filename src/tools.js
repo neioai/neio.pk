@@ -6,6 +6,7 @@
 // max 20 saved sets per tool. Guests use every tool in full; only saving, restoring
 // and keeping multiple saved sets need a free account.
 
+import {webAppSchema,breadcrumbSchema,faqSchema,parseFaqs} from './seo.js';
 export const TOOL_META = {
   'visa-document-checklist-builder': {
     name: 'Visa Document Checklist',
@@ -457,9 +458,11 @@ export function toolPage({ slug, page, user, layout, esc, toolConfig } = {}) {
   const toolCfg = JSON.stringify({ slug, name: meta.name }).replace(/</g, '\\u003c');
   const userCfg = user ? JSON.stringify({ name: user.name || '' }).replace(/</g, '\\u003c') : 'null';
 
+  const faqs=parseFaqs(page && page.faq_json);
   return layout({
     title: (page && page.meta_title) || `${title} | Neio`,
     desc, user, canonical: `https://neio.pk/${slug}/`,
+    schema:[webAppSchema({slug,name:title,desc}),breadcrumbSchema([{name:'Home',url:'/'},{name:'Free Tools',url:'/all-tools/'},{name:title,url:'/'+slug+'/'}]),...(faqs.length?[faqSchema(faqs)]:[])],
     body: `<div class="neio-tool-page"><style>${CSS}</style>${hero}
     <div class="neio-tool-main"><div class="wrap">
       ${banner}

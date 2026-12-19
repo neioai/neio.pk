@@ -8,6 +8,7 @@ import {handleDashboard} from './dashboard.js';
 import {toolPage,TOOL_META} from './tools.js';
 import {createDb} from './supabase.js';
 import {passwordResetEmail,welcomeEmail,adminNewUserEmail} from './email.js';
+import {breadcrumbSchema,itemListSchema,webAppSchema,faqSchema,parseFaqs} from './seo.js';
 
 const html=(body,status=200,headers={})=>new Response(body,{status,headers:{'content-type':'text/html;charset=utf-8',...headers}});
 const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json'}});
@@ -49,6 +50,16 @@ const safeArr=async(fn)=>{ try{ const r=await fn(); return Array.isArray(r)?r:[]
 export default{async fetch(req,env){
   const url=new URL(req.url); let path=url.pathname;
   // Images: GitHub push binary nahi leta, is liye WebP base64 .txt assets mein hain; yahan decode karke serve.
+  if(['/favicon-32.png','/favicon-192.png','/favicon-512.png','/apple-touch-icon.png','/favicon.ico'].includes(path)){
+    const name=path==='/favicon.ico'?'favicon-32.png':path.slice(1);
+    try{ const assetUrl=new URL('/images-b64/'+name+'.txt',url.origin);
+      const r=env.ASSETS?await env.ASSETS.fetch(new Request(assetUrl)):await fetch(assetUrl);
+      if(!r.ok) return new Response('Not found',{status:404});
+      const bin=atob((await r.text()).trim()); const bytes=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      return new Response(bytes,{headers:{'content-type':'image/png','cache-control':'public,max-age=31536000,immutable'}});
+    }catch(e){ return new Response('Not found',{status:404}); }
+  }
   if(path.startsWith('/images-webp/')&&path.endsWith('.webp')){
     const name=decodeURIComponent(path.slice('/images-webp/'.length));
     if(!/^[A-Za-z0-9._-]+\.webp$/.test(name)) return new Response('Not found',{status:404});
@@ -83,7 +94,7 @@ export default{async fetch(req,env){
       return json({ok:true,already_seeded:true,counts:before});
     let statements=0, chunks=0;
     try{
-      for(let part=1;part<=4;part++){
+      for(let part=1;part<=5;part++){
         const res=await fetch(`https://raw.githubusercontent.com/neioai/neio.pk/main/supabase/seed-parts/seed-${part}.sql`);
         if(!res.ok) return json({ok:false,error:`Seed part ${part} fetch failed (${res.status})`,counts:await tableCounts(db)},502);
         const stmts=splitSql(await res.text());
@@ -104,6 +115,22 @@ export default{async fetch(req,env){
       return json({ok:false,error:String(e.message||e).slice(0,300),statements,chunks,counts:await tableCounts(db)},500);
     }
     return json({ok:true,seeded:true,statements,chunks,counts:await tableCounts(db)});
+  }
+  if(path==='/api/admin/seo-seed'&&req.method==='POST'){
+    // SEO meta/FAQ copy + missing pages. Ek dafa bina key (jab tak about page/FAQ na hon), phir key lazmi.
+    const about=await db.prepare("SELECT id FROM pages WHERE slug='about-neio'").first().catch(()=>null);
+    let faqN=0; try{ faqN=Number((await db.prepare("SELECT COUNT(*) n FROM posts WHERE faq_json IS NOT NULL AND faq_json<>'' AND faq_json<>'[]'").first())?.n||0); }catch(e){}
+    const given=req.headers.get('x-seed-key')||'';
+    if(about&&faqN>0&&given!==env.SUPABASE_SERVICE_ROLE_KEY) return json({ok:false,error:'Unauthorized'},401);
+    try{
+      const res=await fetch('https://raw.githubusercontent.com/neioai/neio.pk/main/supabase/seo-update.sql');
+      if(!res.ok) return json({ok:false,error:'seo-update fetch '+res.status},502);
+      const stmts=splitSql(await res.text()); let batch='',chunks=0;
+      const flush=async()=>{ if(!batch.trim())return; await db.raw('do $neio$ begin\n'+batch+'\nend $neio$'); chunks++; batch=''; };
+      for(const st of stmts){ if(batch.length+st.length>180000) await flush(); batch+=st+';\n'; }
+      await flush();
+      return json({ok:true,statements:stmts.length,chunks,counts:await tableCounts(db)});
+    }catch(e){ return json({ok:false,error:String(e.message||e).slice(0,300)},500); }
   }
   // ---- JSON auth (CV Maker + app) ----
   if(path==='/api/auth/me') return json({ok:true,user});
@@ -257,7 +284,7 @@ export default{async fetch(req,env){
   if(path==='/blog'||path==='/blog/') return html(blog(await safeArr(()=>postsWithCat(db)),user,settings||{},'All Visa & Jobs Guides','Free visa and jobs guides for Pakistanis.'));
   if(path==='/categories'||path==='/categories/'){
     const cats=await safeArr(async()=>(await db.prepare('SELECT c.*,COUNT(pc.post_id) n FROM categories c LEFT JOIN post_categories pc ON pc.category_id=c.id GROUP BY c.id ORDER BY n DESC').all()).results);
-    return html(L({title:'Categories | Neio',user,body:`<section class="block"><div class="wrap"><h2 class="sec">Categories</h2>
+    return html(L({title:'Visa & Jobs Categories | Neio',desc:'Browse free visa guides and jobs guides for Pakistanis by country and topic.',user,canonical:'https://neio.pk/categories/',schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:'Categories',url:'/categories/'}]),itemListSchema('Categories',cats.map(c=>({name:c.name,url:'/category/'+c.slug+'/'})))],body:`<section class="block"><div class="wrap"><h1 class="sec">Categories</h1>
       <div class="grid">${cats.map(c=>`<div class="card"><div class="pad"><h3><a href="/category/${c.slug}/">${esc(c.name)}</a></h3><p>${c.n} guides</p></div></div>`).join('')}</div></div></section>`}));
   }
   const catM=path.match(/^\/category\/([a-z0-9-]+)\/?$/);
@@ -265,30 +292,55 @@ export default{async fetch(req,env){
     const c=await db.prepare('SELECT * FROM categories WHERE slug=?').bind(catM[1]).first();
     if(!c) return html(L({title:'Not Found | Neio',user,body:'<section class="block"><div class="wrap"><h2 class="sec">Category nahi mili</h2></div></section>'}),404);
     const posts=await postsWithCat(db,'AND p.id IN (SELECT post_id FROM post_categories WHERE category_id=?)',[c.id]);
-    return html(blog(posts,user,settings,c.name+' Guides'));
+    return html(blog(posts,user,settings,c.name+' Guides',c.description||('Free '+c.name+' guides for Pakistanis with fees, documents and official sources.'),'https://neio.pk/category/'+c.slug+'/'));
   }
   if(path==='/tools'||path==='/tools/'||path==='/all-tools'||path==='/all-tools/') return html(toolsHub(user,settings));
   if(path==='/search'){
     const q='%'+(url.searchParams.get('q')||'').slice(0,80)+'%';
-    return html(blog(await safeArr(()=>postsWithCat(db,'AND (p.title LIKE ? OR p.excerpt LIKE ?)',[q,q])),user,settings||{},'Search Results'));
+    return html(blog(await safeArr(()=>postsWithCat(db,'AND (p.title LIKE ? OR p.excerpt LIKE ?)',[q,q])),user,settings||{},'Search Results','','https://neio.pk/search'));
   }
   if(path==='/cv-maker'||path==='/cv-maker/'){
     // Guest: 2 templates; login: saare unlock — v4 tool /api/auth/me se check karta hai, save /api/tool-data?tool=cv-maker
     return html(L({title:'CV Maker Pakistan: Free Online CV Builder | Neio',
       desc:'Free CV maker Pakistan tool. 22 templates, guest 2 free, free account se saare unlock. PDF download.',
-      user,canonical:'https://neio.pk/cv-maker/',
+      user,canonical:'https://neio.pk/cv-maker/',schema:[webAppSchema({slug:'cv-maker',name:'CV Maker Pakistan',desc:'Free online CV builder with 22 templates and PDF download.'}),breadcrumbSchema([{name:'Home',url:'/'},{name:'Free Tools',url:'/all-tools/'},{name:'CV Maker',url:'/cv-maker/'}])],
       body:`<style>${cvCss}</style><script>window.NEIO_USER=${JSON.stringify(user)};<\/script>${cvBody}`}));
   }
   if(path==='/sitemap.xml'){
-    const posts=await db.prepare("SELECT slug,updated_at FROM posts WHERE status='publish'").all();
-    const urls=['','blog/','categories/','tools/','cv-maker/',...TOOL_SLUGS.map(s=>s+'/'),
-      ...posts.results.map(p=>p.slug+'/')];
+    const posts=await safeArr(async()=>(await db.prepare("SELECT slug,updated_at FROM posts WHERE status='publish' ORDER BY updated_at DESC").all()).results);
+    const cats=await safeArr(async()=>(await db.prepare("SELECT slug FROM categories").all()).results);
+    const entries=[['',null],['blog/',null],['categories/',null],['all-tools/',null],['cv-maker/',null],
+      ['about-neio/',null],['contact/',null],['privacy-policy/',null],['disclaimer/',null],['stay-safe-from-fake-agents/',null],
+      ...TOOL_SLUGS.filter(x=>x!=='cv-maker').map(x=>[x+'/',null]),
+      ...cats.map(c=>['category/'+c.slug+'/',null]),
+      ...posts.map(p=>[p.slug+'/',p.updated_at?String(p.updated_at).slice(0,10):null])];
+    const seen=new Set(); const urls=entries.filter(([u])=>!seen.has(u)&&seen.add(u));
     return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`+
-      [...new Set(urls)].map(u=>`<url><loc>https://neio.pk/${u}</loc></url>`).join('')+'</urlset>',
-      {headers:{'content-type':'application/xml'}});
+      urls.map(([u,d])=>`<url><loc>https://neio.pk/${u}</loc>${d?`<lastmod>${d}</lastmod>`:''}</url>`).join('')+'</urlset>',
+      {headers:{'content-type':'application/xml','cache-control':'public,max-age=3600'}});
   }
-  if(path==='/robots.txt') return new Response(settings.indexing_on==='0'?'User-agent: *\nDisallow: /\n':'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /dashboard\nSitemap: https://neio.pk/sitemap.xml\n',{headers:{'content-type':'text/plain'}});
-
+  if(path==='/robots.txt'){
+    if(settings.indexing_on==='0') return new Response('User-agent: *\nDisallow: /\n',{headers:{'content-type':'text/plain'}});
+    const ai=['GPTBot','OAI-SearchBot','ChatGPT-User','ClaudeBot','Claude-Web','anthropic-ai','PerplexityBot','Perplexity-User','Google-Extended','Applebot-Extended','CCBot','Meta-ExternalAgent','Bytespider','Amazonbot','cohere-ai'];
+    const body=['User-agent: *','Allow: /','Disallow: /admin','Disallow: /dashboard','Disallow: /api/','',
+      ...ai.flatMap(b=>['User-agent: '+b,'Allow: /','']),
+      'Sitemap: https://neio.pk/sitemap.xml',''].join('\n');
+    return new Response(body,{headers:{'content-type':'text/plain','cache-control':'public,max-age=86400'}});
+  }
+  if(path==='/llms.txt'){
+    const posts=await safeArr(()=>postsWithCat(db,'',[],100));
+    const lines=['# Neio.pk','',
+      '> Free visa guides, jobs guides and free tools for Pakistanis. Every guide is based on official sources, with fees, documents and step-by-step routes. No agents, no visa promises. Contact: contact@neio.pk','',
+      '## Guides','',
+      ...posts.map(p=>`- [${p.title}](https://neio.pk/${p.slug}/): ${(p.meta_description||p.excerpt||'').slice(0,160)}`),
+      '','## Free Tools','',
+      ...toolsList.map(t=>`- [${t.name}](https://neio.pk/${t.slug}/): ${t.desc}`),
+      '','## Key Pages','',
+      '- [All Guides](https://neio.pk/blog/)','- [Categories](https://neio.pk/categories/)',
+      '- [About Neio](https://neio.pk/about-neio/)','- [Contact](https://neio.pk/contact/)',
+      '- [Stay Safe from Fake Agents](https://neio.pk/stay-safe-from-fake-agents/)',''];
+    return new Response(lines.join('\n'),{headers:{'content-type':'text/plain;charset=utf-8','cache-control':'public,max-age=3600'}});
+  }
   // Guide / page by slug (existing URLs)
   const slug=path.replace(/^\/|\/$/g,'');
   if(/^[a-z0-9-]+$/.test(slug)){
@@ -300,8 +352,11 @@ export default{async fetch(req,env){
         const cfg=await db.prepare('SELECT * FROM tools_config WHERE slug=?').bind(slug).first().catch(()=>null);
         return html(toolPage({slug,page:pg,user,layout:L,esc,toolConfig:cfg||{enabled:1}}));
       }
+      const faqs=parseFaqs(pg.faq_json);
+      const hasH1=/<h1[\s>]/i.test(pg.content_html||'');
       return html(L({title:pg.meta_title||pg.title,desc:pg.meta_description,user,canonical:'https://neio.pk/'+slug+'/',
-        body:`<div class="wrap"><article class="guide"><h1>${esc(pg.title)}</h1>${pg.content_html}</article></div>`}));
+        schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:pg.title,url:'/'+slug+'/'}]),...(faqs.length?[faqSchema(faqs)]:[])],
+        body:`<div class="wrap"><article class="guide">${hasH1?'':`<h1>${esc(pg.title)}</h1>`}${pg.content_html}</article></div>`}));
     }
   }
   return html(L({title:'Page Not Found | Neio',user,body:'<section class="block"><div class="wrap"><h2 class="sec">Page nahi mila</h2><p class="sub"><a href="/">Home par jayen</a></p></div></section>'}),404);
