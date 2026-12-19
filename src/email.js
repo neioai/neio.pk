@@ -9,7 +9,7 @@ export async function sendEmail(env, { to, subject, text, html }, fetchFn = fetc
       method: 'POST',
       headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify({
-        from: env.EMAIL_FROM || 'Neio.pk <noreply@neio.pk>',
+        from: env.EMAIL_FROM || 'Neio.pk <contact@neio.pk>',
         to, subject, text, ...(html ? { html } : {}),
       }),
     });
