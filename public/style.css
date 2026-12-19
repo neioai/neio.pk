@@ -386,3 +386,40 @@ html,body{overflow-x:clip}
 .about-cta .about-btns{justify-content:center}
 @media(max-width:900px){.about-grid{grid-template-columns:1fr}.about-grid4{grid-template-columns:1fr 1fr}.about-stats{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.about-grid4{grid-template-columns:1fr}.about-owner{flex-direction:column}.about-hero{padding:32px 0}}
+
+/* Auth polish 19 Dec 2026 */
+.authwrap{max-width:980px;margin:44px auto;padding:0 16px;display:grid;grid-template-columns:1fr 460px;gap:26px;align-items:stretch}
+.authside{background:linear-gradient(150deg,var(--navy),var(--green) 65%,var(--emerald-d));color:#fff;border-radius:24px;padding:38px 34px;box-shadow:var(--shadow-lg)}
+.authlogo{height:46px;width:auto;background:#fff;border-radius:12px;padding:6px 12px;object-fit:contain}
+.authlogo.mobile{display:none;margin:0 auto 14px}
+.authside h2{font-size:29px;line-height:1.25;margin:26px 0 10px;color:#fff}
+.authside>p{color:#d7e9dd;margin:0 0 24px}
+.authside ul{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.authside li{display:flex;gap:13px;align-items:flex-start}
+.authside li span{font-size:22px;background:rgba(255,255,255,.14);border-radius:12px;padding:8px;line-height:1}
+.authside li b{display:block}
+.authside li small{color:#cfe5d6}
+.authtrust{margin-top:28px!important;font-weight:800;color:#fff!important;font-size:14px}
+.authwrap form.auth{margin:0;max-width:none;border-radius:24px;padding:36px 34px}
+.authsub{color:var(--muted);margin:0 0 8px}
+.authdiv{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13.5px;margin:4px 0 6px}
+.authdiv:before,.authdiv:after{content:"";flex:1;height:1px;background:var(--border)}
+.pwwrap{position:relative}
+.pwwrap input{padding-right:52px}
+.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:19px;cursor:pointer;padding:8px;border-radius:10px;line-height:1}
+.pwmeter{height:7px;background:#e5eee8;border-radius:99px;margin-top:10px;overflow:hidden}
+.pwmeter span{display:block;height:100%;width:0;border-radius:99px;transition:width .25s,background .25s}
+.pwhint{font-size:13px;color:var(--muted);margin:7px 0 0}
+.authrow{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:18px}
+.remember{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:14.5px}
+.remember input{width:19px;height:19px;accent-color:var(--emerald);flex-shrink:0}
+.remember small{display:block;color:var(--muted);font-size:12px}
+.authbtnwrap{margin:24px 0 0}
+.authbtn{width:100%;justify-content:center;padding:15px 20px;font-size:16.5px;border-radius:14px}
+.authbtn:disabled{opacity:.65;cursor:wait}
+.authswitch{text-align:center;font-size:15px;margin:18px 0 0}
+.authswitch a{font-weight:800}
+.authnote{text-align:center;color:var(--muted);font-size:12.5px;margin:16px 0 0}
+form.auth input.invalid{border-color:#dc2626;box-shadow:0 0 0 3px rgba(220,38,38,.13)}
+form.auth .err,form.auth .ok{font-weight:700}
+@media(max-width:900px){.authwrap{grid-template-columns:1fr;margin:24px auto}.authside{display:none}.authlogo.mobile{display:block}.authwrap form.auth{padding:30px 22px}}

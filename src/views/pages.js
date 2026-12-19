@@ -116,20 +116,32 @@ export const toolsHub=(user,settings={},lang='en')=>{const T=t(lang);return layo
 <section class="block"><div class="wrap"><h1 class="sec">${esc(T.freeTools)}</h1><p class="sub">${esc(T.toolsHubSub)}</p>
 <div class="grid">${toolsList.map(x=>toolCard(x,lang)).join('')}</div></div></section>`})};
 
-export const authForm=(kind,csrf,msg='',err='',googleHtml='',settings={},lang='en',token='')=>{const T=t(lang),A=T.auth;const path=kind==='signup'?'signup':kind==='forgot'?'forgot-password':kind==='reset'?'reset-password':'login';return layout({settings,lang,path:'/'+path,noindex:true,title:(kind==='signup'?A.signupTitle:kind==='login'?A.loginTitle:kind==='forgot'?A.forgotTitle:A.resetTitle)+' | Neio',body:`
-<form class="auth" method="post" action="/${path}">
+export const authForm=(kind,csrf,msg='',err='',googleHtml='',settings={},lang='en',token='')=>{const T=t(lang),A=T.auth;const path=kind==='signup'?'signup':kind==='forgot'?'forgot-password':kind==='reset'?'reset-password':'login';const logo=(settings&&settings.logo_url)||'/images-webp/neio-logo-transparent-300x107.webp';const benefits=[['📄','All 22 CV templates','Free account unlocks every template and design option.'],['💾','Your work stays saved','CVs and tool results saved in your account.'],['🛂','Visa tools for Pakistanis','Fee calculator, checklist, timeline and more.'],['🔒','Free and private','No card needed. Your data stays in your account.']];return layout({settings,lang,path:'/'+path,noindex:true,title:(kind==='signup'?A.signupTitle:kind==='login'?A.loginTitle:kind==='forgot'?A.forgotTitle:A.resetTitle)+' | Neio',body:`
+<section class="authwrap">
+<aside class="authside">
+<img class="authlogo" src="${esc(logo)}" alt="Neio.pk" width="150" height="54">
+<h2>Free visa guides, jobs routes and tools for Pakistanis.</h2>
+<p>One free account for your CVs, saved tools and dashboard.</p>
+<ul>${benefits.map(b=>`<li><span aria-hidden="true">${b[0]}</span><div><b>${b[1]}</b><small>${b[2]}</small></div></li>`).join('')}</ul>
+<p class="authtrust">Official sources linked · No agents · 100% free</p>
+</aside>
+<form class="auth" method="post" action="/${path}" novalidate>
+<img class="authlogo mobile" src="${esc(logo)}" alt="Neio.pk" width="130" height="46">
 <h1>${esc(kind==='signup'?A.signupH:kind==='login'?A.loginH:kind==='forgot'?A.forgotH:A.resetH)}</h1>
-<p style="color:var(--muted)">${esc(kind==='signup'?A.signupSub:kind==='login'?A.loginSub:A.forgotSub)}</p>
-${err?`<div class="err">${esc(err)}</div>`:''}${msg?`<div class="ok">${esc(msg)}</div>`:''}
+<p class="authsub">${esc(kind==='signup'?A.signupSub:kind==='login'?A.loginSub:A.forgotSub)}</p>
+${err?`<div class="err" role="alert">⚠️ ${esc(err)}</div>`:''}${msg?`<div class="ok" role="status">✅ ${esc(msg)}</div>`:''}
 <input type="hidden" name="_csrf" value="${csrf}">${kind==='reset'&&token?`<input type="hidden" name="token" value="${esc(token)}">`:''}
-${kind==='signup'?`<label class="fl">${esc(A.fullName)}</label><input type="text" name="name" required maxlength="60" autocomplete="name">`:''}
-${kind!=='reset'?`<label class="fl">${esc(A.email)}</label><input type="email" name="email" required maxlength="254" autocomplete="email">`:''}
-${kind!=='forgot'?`<label class="fl">${esc(A.password)}</label><input type="password" name="password" required minlength="8" maxlength="200" autocomplete="${kind==='login'?'current-password':'new-password'}" placeholder="${esc(A.pwPh)}">`:''}
-${kind==='login'?`<label style="display:flex;align-items:center;gap:10px;margin-top:16px;cursor:pointer;font-size:15px"><input type="checkbox" name="remember" value="1" checked style="width:18px;height:18px;accent-color:var(--emerald)"><span><b>Remember me</b> <span style="color:var(--muted)">— keep me logged in for 30 days</span></span></label>`:''}
-${(kind==='login'||kind==='signup')&&googleHtml?googleHtml+`<p style="text-align:center;color:var(--muted);margin:14px 0 4px">${esc(A.orEmail)}</p>`:''}
-<p style="margin-top:22px"><button class="btn" style="width:100%;justify-content:center">${esc(kind==='signup'?A.signupBtn:kind==='login'?A.loginBtn:kind==='forgot'?A.forgotBtn:A.resetBtn)}</button></p>
-<p style="font-size:14.5px">${kind==='login'?`<a href="/forgot-password">${esc(A.forgotLink)}</a> · <a href="/signup">${esc(A.makeAccount)}</a>`:kind==='signup'?`<a href="/login">${esc(A.haveAccount)}</a>`:`<a href="/login">${esc(A.backLogin)}</a>`}</p>
-</form>`})};
+${(kind==='login'||kind==='signup')&&googleHtml?googleHtml+`<div class="authdiv"><span>${esc(A.orEmail.replace(/—/g,'').trim())}</span></div>`:''}
+${kind==='signup'?`<label class="fl" for="authName">${esc(A.fullName)}</label><input id="authName" type="text" name="name" required maxlength="60" autocomplete="name" placeholder="Your full name">`:''}
+${kind!=='reset'?`<label class="fl" for="authEmail">${esc(A.email)}</label><input id="authEmail" type="email" name="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="you@example.com">`:''}
+${kind!=='forgot'?`<label class="fl" for="authPw">${esc(A.password)}</label><div class="pwwrap"><input id="authPw" type="password" name="password" required minlength="8" maxlength="200" autocomplete="${kind==='login'?'current-password':'new-password'}" placeholder="${esc(A.pwPh)}"><button type="button" class="pweye" aria-label="Show password" onclick="var i=document.getElementById('authPw');var s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'🙈':'👁️';this.setAttribute('aria-label',s?'Hide password':'Show password')">👁️</button></div>${kind!=='login'?`<div class="pwmeter" aria-hidden="true"><span id="pwBar"></span></div><p class="pwhint" id="pwHint">Use 8+ characters with letters and numbers.</p>`:''}`:''}
+${kind==='login'?`<div class="authrow"><label class="remember"><input type="checkbox" name="remember" value="1" checked><span><b>Remember me</b><small>30 days</small></span></label><a href="/forgot-password">${esc(A.forgotLink)}</a></div>`:''}
+<p class="authbtnwrap"><button class="btn authbtn" type="submit">${esc(kind==='signup'?A.signupBtn:kind==='login'?A.loginBtn:kind==='forgot'?A.forgotBtn:A.resetBtn)}</button></p>
+<p class="authswitch">${kind==='login'?`New to Neio? <a href="/signup">${esc(A.makeAccount)}</a>`:kind==='signup'?`<a href="/login">${esc(A.haveAccount)}</a>`:`<a href="/login">${esc(A.backLogin)}</a>`}</p>
+<p class="authnote">🔒 Your password is stored securely. We never ask for it by email or WhatsApp.</p>
+</form>
+</section>
+<script>(function(){var pw=document.getElementById('authPw'),bar=document.getElementById('pwBar'),hint=document.getElementById('pwHint');if(pw&&bar){pw.addEventListener('input',function(){var v=pw.value,score=0;if(v.length>=8)score++;if(v.length>=12)score++;if(/[a-z]/.test(v)&&/[A-Z]/.test(v))score++;if(/[0-9]/.test(v))score++;if(/[^A-Za-z0-9]/.test(v))score++;var labels=['Too weak','Weak','Okay','Good','Strong','Very strong'];bar.style.width=(score*20)+'%';bar.style.background=score<2?'#dc2626':score<4?'#f59e0b':'#059669';if(hint)hint.textContent=v?('Password strength: '+labels[score]):'Use 8+ characters with letters and numbers.';});}var f=document.querySelector('form.auth');if(f){f.addEventListener('submit',function(e){var bad=null;f.querySelectorAll('input[required]').forEach(function(i){i.classList.remove('invalid');if(!i.value.trim()||(i.type==='email'&&!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(i.value))||(i.name==='password'&&i.value.length<8)){i.classList.add('invalid');if(!bad)bad=i;}});if(bad){e.preventDefault();bad.focus();var h=document.getElementById('pwHint');if(h&&bad.name==='password')h.textContent='Password must be at least 8 characters.';return;}var b=f.querySelector('.authbtn');if(b){b.disabled=true;b.textContent='Please wait…';}});}})();</script>`})};
 
 // About Us — professional redesign (owner 19 Dec 2026). Owner naam sirf
 // "Muhammad Mudassar", koi photo / invented bio nahi. Stats asal DB counts
