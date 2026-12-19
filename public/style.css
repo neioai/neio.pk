@@ -305,3 +305,30 @@ html,body{overflow-x:clip}
 .cardmeta time{color:var(--muted);font-size:13px;font-weight:700}
 .cardmeta .readmore{margin-top:0}
 @media(max-width:900px){.latestgrid{grid-template-columns:1fr}.latestfeat .card img{height:210px}.latestfeat .card h3{font-size:20px}}
+
+/* Compact header (owner screenshot 19 Dec): mobile logo + user pill + hamburger
+   ek saaf line mein, pill bara nahi. */
+.umenu summary{min-height:44px;padding:4px 12px 4px 5px;gap:8px;font-size:14.5px}
+.uava{width:34px;height:34px;font-size:13px}
+@media(max-width:900px){
+ header.site .wrap{padding:0 12px}
+ .nav{gap:8px;min-height:56px;padding-top:4px;padding-bottom:4px}
+ .logo{min-height:40px}
+ .logo img{height:28px;max-width:96px}
+ .umenu{margin-left:auto}
+ .umenu summary{height:40px;min-height:40px;padding:3px 10px 3px 4px;gap:6px;font-size:13.5px;line-height:1}
+ .uava{width:30px;height:30px;font-size:12px}
+ .uname{display:block;max-width:56px;font-size:13.5px}
+ .uplan{display:none}
+ .ucaret{font-size:11px}
+ .upanel{top:62px}
+ .mnav{margin-left:0}
+ .mnav summary{width:40px;height:40px;font-size:20px;border-radius:10px;padding:0}
+ .mnav .mpanel{top:64px}
+ .nav>.btn{min-height:40px}
+}
+@media(max-width:380px){
+ .logo img{height:26px;max-width:86px}
+ .uname{max-width:44px}
+ .umenu summary{padding-right:8px}
+}
