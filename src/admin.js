@@ -857,7 +857,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
       <div class="adm-box"><h3>Edit User</h3>
         <label class="fl">Name *</label><input type="text" name="name" value="${esc(u.name)}" required maxlength="60">
         <label class="fl">Email *</label><input type="email" name="email" value="${esc(u.email)}" required maxlength="254">
-        <label class="fl">Photo URL</label><input type="url" name="photo_url" value="${esc(u.photo_url || '')}" maxlength="500" placeholder="https://...">
+        <label class="fl">Photo URL</label><input type="url" name="photo_url" value="${esc(String(u.photo_url || '').startsWith('data:image/') ? '' : (u.photo_url || ''))}" maxlength="500" placeholder="${String(u.photo_url || '').startsWith('data:image/') ? 'Uploaded profile photo saved — leave empty to keep it' : 'https://...'}">
         <div class="adm-two">
           <div><label class="fl">Role</label><select name="role">
             <option value="user" ${role === 'user' ? 'selected' : ''}>User</option>
@@ -909,10 +909,13 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
     if (id === user.id) role = 'admin'; // apna admin access galti se khatam na ho
     const name = field(form, 'name').slice(0, 60) || existing.name;
     const email = (field(form, 'email') || existing.email).toLowerCase().slice(0, 254);
-    const photo = field(form, 'photo_url').slice(0, 500);
+    const photoInput = field(form, 'photo_url').slice(0, 500);
+    // User ki uploaded (data URL) photo admin form mein nahi aati; khaali
+    // field par wohi photo mehfooz rahe, admin https link likhe to badal jaye.
+    const photo = photoInput || (String(existing.photo_url || '').startsWith('data:image/') ? existing.photo_url : '');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
       return redirect(`/admin/users/${id}?err=` + encodeURIComponent('Enter a valid email address.'));
-    if (photo && !/^https:\/\/[^\s]+$/.test(photo))
+    if (photo && !/^https:\/\/[^\s]+$/.test(photo) && !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo))
       return redirect(`/admin/users/${id}?err=` + encodeURIComponent('Photo URL must start with https://'));
     const clash = await safeFirst('SELECT id FROM users WHERE email=? AND id<>?', [email, id]);
     if (clash) return redirect(`/admin/users/${id}?err=` + encodeURIComponent('Another account already uses this email.'));

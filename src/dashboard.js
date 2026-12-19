@@ -70,13 +70,18 @@ const CSS = `<style>
 .nd-guide img{width:100%;height:118px;object-fit:cover;display:block;background:#e8f1ec}
 .nd-guide .pad{padding:14px}.nd-guide b{display:block;font-size:15px;line-height:1.4}
 .nd-guide span{color:#5b7186;font-size:12.5px;font-weight:700}
+.nd-photo-row{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.nd-photo-prev{width:92px;height:92px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:800 32px Inter,system-ui,sans-serif;color:#fff;background:linear-gradient(140deg,#059669,#0B2A4A);border:3px solid #d7e8dd;overflow:hidden}
+.nd-photo-prev img{width:100%;height:100%;object-fit:cover}
+.nd-photo-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.nd-file{font-size:14px;color:#0B2A4A;max-width:100%}
 @media(max-width:860px){.nd{grid-template-columns:1fr}.nd-side{position:static}.nd-nav{display:flex;flex-wrap:wrap;gap:6px}.nd-nav a{margin:0}}
 </style>`;
 
 export async function handleDashboard(req, env, url, user, helpers) {
   const { html, redirect, layout, esc, csrfToken, checkCsrf, hashPassword, verifyPassword, randHex, toolsList, clearCookie, sha256 } = helpers;
   const path = url.pathname.replace(/\/+$/, '') || '/';
-  const ROUTES = ['/dashboard', '/dashboard/profile', '/dashboard/delete-save', '/dashboard/delete-account'];
+  const ROUTES = ['/dashboard', '/dashboard/profile', '/dashboard/photo', '/dashboard/delete-save', '/dashboard/delete-account'];
   if (!ROUTES.includes(path)) return null;
   if (!user) return redirect('/login');
 
@@ -154,6 +159,38 @@ export async function handleDashboard(req, env, url, user, helpers) {
     return redirect('/?msg=' + encodeURIComponent('Your account has been deleted.'), { 'set-cookie': clear });
   }
 
+  // ---------- POST: profile photo upload / delete ----------
+  // Store: photo browser mein 256x256 JPEG compress ho kar choti data URL
+  // (base64) ki surat mein Supabase Postgres users.photo_url mein save hoti
+  // hai. Alag storage bucket setup nahi chahiye, sirf apna account badal
+  // sakta hai (session user id), type + size + magic bytes server par check.
+  if (path === '/dashboard/photo') {
+    if (req.method !== 'POST') return redirect('/dashboard/profile');
+    const form = await req.formData();
+    if (!await checkCsrf(req, form)) return redirect('/dashboard/profile?err=' + encodeURIComponent('Security check failed. Please try again.'));
+    const action = String(form.get('action') || '');
+    if (action === 'photo-delete') {
+      await db.prepare("UPDATE users SET photo_url='' WHERE id=?").bind(me.id).run();
+      return redirect('/dashboard/profile?msg=' + encodeURIComponent('Profile photo deleted.'));
+    }
+    if (action !== 'photo-upload') return redirect('/dashboard/profile');
+    const data = String(form.get('photo_data') || '').trim();
+    const m = data.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+    // 256px JPEG aam tor par 15-40KB hota hai; 150KB data URL hard cap hai.
+    if (!m || data.length > 150000)
+      return redirect('/dashboard/profile?err=' + encodeURIComponent('Photo could not be saved. Choose a JPG, PNG or WebP photo under 5 MB.'));
+    let head = '';
+    try { head = atob(m[2].slice(0, 24)); } catch { head = ''; }
+    const magicOk =
+      (m[1] === 'jpeg' && head.charCodeAt(0) === 0xff && head.charCodeAt(1) === 0xd8) ||
+      (m[1] === 'png' && head.charCodeAt(0) === 0x89 && head.slice(1, 4) === 'PNG') ||
+      (m[1] === 'webp' && head.slice(0, 4) === 'RIFF' && head.slice(8, 12) === 'WEBP');
+    if (!magicOk)
+      return redirect('/dashboard/profile?err=' + encodeURIComponent('That file is not a valid JPG, PNG or WebP photo.'));
+    await db.prepare('UPDATE users SET photo_url=? WHERE id=?').bind(data, me.id).run();
+    return redirect('/dashboard/profile?msg=' + encodeURIComponent('Profile photo updated.'));
+  }
+
   // ---------- Profile ----------
   if (path === '/dashboard/profile') {
     if (req.method === 'POST') {
@@ -163,13 +200,10 @@ export async function handleDashboard(req, env, url, user, helpers) {
 
       if (action === 'profile') {
         const name = String(form.get('name') || '').trim().slice(0, 60);
-        const photo = String(form.get('photo_url') || '').trim().slice(0, 500);
         if (name.length < 2)
           return redirect('/dashboard/profile?err=' + encodeURIComponent('Name must be at least 2 characters.'));
-        if (photo && !/^https:\/\/[^\s]+$/.test(photo))
-          return redirect('/dashboard/profile?err=' + encodeURIComponent('Photo link must start with https://, or leave it empty.'));
-        await db.prepare('UPDATE users SET name=?, photo_url=? WHERE id=?').bind(name, photo, me.id).run()
-          .catch(async () => { await db.prepare('UPDATE users SET name=? WHERE id=?').bind(name, me.id).run(); });
+        // Photo yahan touch nahi hoti — upload/delete alag /dashboard/photo se hai.
+        await db.prepare('UPDATE users SET name=? WHERE id=?').bind(name, me.id).run();
         return redirect('/dashboard/profile?msg=' + encodeURIComponent('Profile updated.'));
       }
 
@@ -206,13 +240,74 @@ export async function handleDashboard(req, env, url, user, helpers) {
       <p class="nd-sub">${esc(me.email)} · ${isAdmin ? 'Admin' : isPro ? 'Pro Plan' : 'Free Plan'}${me.created_at ? ' · Member since ' + esc(String(me.created_at).slice(0, 10)) : ''}</p>
 
       <div class="nd-card">
-        <h3>Your Information</h3><p class="hint">Your name and photo appear on the dashboard and in tools.</p>
+        <h3>Profile Photo</h3>
+        <p class="hint">Upload a JPG, PNG or WebP photo (maximum 5 MB). It is resized automatically and shown in the header and dashboard.</p>
+        <div class="nd-photo-row">
+          <div class="nd-photo-prev" id="ndPhotoPrev">${me.photo_url
+            ? `<img src="${esc(me.photo_url)}" alt="${esc(me.name)}" referrerpolicy="no-referrer">`
+            : esc(initials)}</div>
+          <div>
+            <form method="post" action="/dashboard/photo" id="ndPhotoForm">
+              <input type="hidden" name="_csrf" value="${csrf}">
+              <input type="hidden" name="action" value="photo-upload">
+              <input type="hidden" name="photo_data" id="ndPhotoData">
+              <label class="fl" for="ndPhotoFile">Choose photo</label>
+              <input class="nd-file" type="file" id="ndPhotoFile" accept="image/jpeg,image/png,image/webp">
+              <div class="nd-photo-actions">
+                <button class="btn" type="submit" id="ndPhotoBtn">Upload Photo</button>
+                <span class="hint" id="ndPhotoStatus" style="margin:0"></span>
+              </div>
+            </form>
+            ${me.photo_url ? `<form method="post" action="/dashboard/photo" style="margin-top:12px"
+                  onsubmit="return confirm('Delete your profile photo?')">
+              <input type="hidden" name="_csrf" value="${csrf}">
+              <input type="hidden" name="action" value="photo-delete">
+              <button class="nd-del" type="submit">Delete Photo</button>
+            </form>` : ''}
+          </div>
+        </div>
+      </div>
+      <script>
+      (function(){
+        var form=document.getElementById('ndPhotoForm'),file=document.getElementById('ndPhotoFile'),
+            data=document.getElementById('ndPhotoData'),prev=document.getElementById('ndPhotoPrev'),
+            status=document.getElementById('ndPhotoStatus'),btn=document.getElementById('ndPhotoBtn'),ready=false;
+        function fail(msg){status.textContent=msg;ready=false;data.value='';btn.disabled=false;}
+        file.addEventListener('change',function(){
+          var f=file.files&&file.files[0];ready=false;data.value='';status.textContent='';
+          if(!f)return;
+          if(['image/jpeg','image/png','image/webp'].indexOf(f.type)<0){fail('Choose a JPG, PNG or WebP photo.');return;}
+          if(f.size>5*1024*1024){fail('Photo is too large. Maximum size is 5 MB.');return;}
+          status.textContent='Preparing photo...';btn.disabled=true;
+          var url=URL.createObjectURL(f),img=new Image();
+          img.onload=function(){
+            try{
+              var side=Math.min(img.naturalWidth,img.naturalHeight);
+              if(!side)throw new Error('bad image');
+              var c=document.createElement('canvas');c.width=256;c.height=256;
+              c.getContext('2d').drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,256,256);
+              data.value=c.toDataURL('image/jpeg',0.82);
+              if(data.value.length>150000)data.value=c.toDataURL('image/jpeg',0.65);
+              prev.innerHTML='';var p=document.createElement('img');p.src=data.value;p.alt='';prev.appendChild(p);
+              ready=true;status.textContent='Ready. Press Upload Photo.';btn.disabled=false;
+            }catch(e){fail('This photo could not be read. Try another photo.');}
+            URL.revokeObjectURL(url);
+          };
+          img.onerror=function(){URL.revokeObjectURL(url);fail('This photo could not be read. Try another photo.');};
+          img.src=url;
+        });
+        form.addEventListener('submit',function(e){
+          if(!ready||!data.value){e.preventDefault();status.textContent='Choose a photo first and wait for Ready.';}
+        });
+      })();
+      </script>
+
+      <div class="nd-card">
+        <h3>Your Information</h3><p class="hint">Your name appears on the dashboard and in tools.</p>
         <form method="post" action="/dashboard/profile">
           <input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="action" value="profile">
           <label class="fl">Full name</label>
           <input type="text" name="name" value="${esc(me.name)}" required maxlength="60">
-          <label class="fl">Photo link (https://...)</label>
-          <input type="url" name="photo_url" value="${esc(me.photo_url || '')}" maxlength="500" placeholder="https://example.com/my-photo.jpg">
           <p style="margin-top:18px"><button class="btn">Save Profile</button></p>
         </form>
       </div>

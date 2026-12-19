@@ -164,6 +164,43 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   assert('session db expiry 30d + 1d',sessDays.includes(30)&&sessDays.includes(1));
   const cvPage=await (await worker.fetch(new Request('https://neio.pk/cv-maker/'),env)).text();
   assert('new cv blank reset',cvPage.includes('Start a new blank CV?')&&cvPage.includes('New blank CV started'));
+  // profile photo upload (256px compressed data URL -> Supabase users.photo_url)
+  const profPhoto=await (await worker.fetch(new Request('https://neio.pk/dashboard/profile',{headers:{cookie}}),env)).text();
+  assert('profile photo upload ui',profPhoto.includes('id="ndPhotoFile"')&&profPhoto.includes('accept="image/jpeg,image/png,image/webp"')
+    &&profPhoto.includes('Upload Photo')&&profPhoto.includes('maximum 5 MB'));
+  const csrfP=profPhoto.match(/name="_csrf" value="([a-f0-9]+)"/)[1];
+  // 1x1 JPEG (magic bytes sahi), browser asal mein 256x256 compress karta hai
+  const jpegData='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==';
+  const pf=new FormData();pf.set('_csrf',csrfP);pf.set('action','photo-upload');pf.set('photo_data',jpegData);
+  const pr=await worker.fetch(new Request('https://neio.pk/dashboard/photo',{method:'POST',headers:{cookie},body:pf}),env);
+  assert('photo upload saves to db',pr.status===302&&(pr.headers.get('location')||'').includes('msg=')
+    &&sql.prepare('SELECT photo_url FROM users WHERE id=?').get(uid).photo_url===jpegData);
+  const homePhoto=await (await worker.fetch(new Request('https://neio.pk/',{headers:{cookie}}),env)).text();
+  assert('header avatar shows uploaded photo',homePhoto.includes('class="uava"><img src="data:image/jpeg;base64,'));
+  const badf=new FormData();badf.set('_csrf',csrfP);badf.set('action','photo-upload');
+  badf.set('photo_data','data:image/jpeg;base64,'+Buffer.from('<script>alert(1)</script>').toString('base64'));
+  const badr=await worker.fetch(new Request('https://neio.pk/dashboard/photo',{method:'POST',headers:{cookie},body:badf}),env);
+  assert('fake photo rejected by magic bytes',badr.status===302&&(badr.headers.get('location')||'').includes('err=')
+    &&sql.prepare('SELECT photo_url FROM users WHERE id=?').get(uid).photo_url===jpegData);
+  const bigf=new FormData();bigf.set('_csrf',csrfP);bigf.set('action','photo-upload');
+  bigf.set('photo_data','data:image/jpeg;base64,/9j/'+'A'.repeat(160000));
+  const bigr=await worker.fetch(new Request('https://neio.pk/dashboard/photo',{method:'POST',headers:{cookie},body:bigf}),env);
+  assert('oversize photo rejected',bigr.status===302&&(bigr.headers.get('location')||'').includes('err='));
+  const guestPhoto=await worker.fetch(new Request('https://neio.pk/dashboard/photo',{method:'POST',body:pf}),env);
+  assert('guest photo upload blocked',guestPhoto.status===302&&(guestPhoto.headers.get('location')||'')==='/login');
+  // admin edit uploaded photo ko khaali field par delete na kare
+  const ud3=await (await worker.fetch(new Request('https://neio.pk/admin/users/'+uid,{headers:{cookie}}),env)).text();
+  assert('admin form hides data url, keeps note',!ud3.includes('value="data:image/')&&ud3.includes('leave empty to keep it'));
+  const csrfA=ud3.match(/name="_csrf" value="([a-f0-9]+)"/)[1];
+  const af=new FormData();af.set('_csrf',csrfA);af.set('name','Test User Edited');af.set('email','test@example.com');
+  af.set('photo_url','');af.set('role','admin');af.set('plan','pro');
+  const ar=await worker.fetch(new Request('https://neio.pk/admin/users/'+uid+'/save',{method:'POST',headers:{cookie},body:af}),env);
+  assert('admin edit preserves uploaded photo',ar.status===302
+    &&sql.prepare('SELECT photo_url FROM users WHERE id=?').get(uid).photo_url===jpegData);
+  const delf=new FormData();delf.set('_csrf',csrfP);delf.set('action','photo-delete');
+  const delr=await worker.fetch(new Request('https://neio.pk/dashboard/photo',{method:'POST',headers:{cookie},body:delf}),env);
+  assert('photo delete clears db',delr.status===302
+    &&sql.prepare('SELECT photo_url FROM users WHERE id=?').get(uid).photo_url==='');
   // account delete (db.batch crash fix) — test user abhi admin hai, cookie maujood hai
   const prof=await (await worker.fetch(new Request('https://neio.pk/dashboard/profile',{headers:{cookie}}),env)).text();
   const csrfD=prof.match(/name="_csrf" value="([a-f0-9]+)"/)[1];

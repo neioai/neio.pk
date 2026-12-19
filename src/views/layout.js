@@ -3,7 +3,7 @@ import {t,prefix} from '../i18n.js';
 import {webpImage,webpSize} from '../lib/images.js';
 export const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 // Settings/user URLs: sirf https:// ya site-relative path — javascript:/data:/protocol-relative band.
-export const safeUrl=u=>{u=String(u||'').trim();return (/^https:\/\/[^\s]+$/.test(u)||/^\/(?![/\\])[^\s]*$/.test(u))?u:'';};
+export const safeUrl=u=>{u=String(u||'').trim();return (/^https:\/\/[^\s]+$/.test(u)||/^\/(?![/\\])[^\s]*$/.test(u)||/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u))?u:'';};
 // Urdu/Arabic versions: internal links usi language mein rahen, assets/api/dashboard/admin nahi.
 function localizeLinks(html,lang){
  if(lang==='en')return html;
