@@ -379,6 +379,12 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   const editHtml=await (await worker.fetch(new Request('https://neio.pk/admin/posts/'+crudRow.id+'/edit',{headers:{cookie:admCookie}}),env)).text();
   assert('editor has delete confirm box',editHtml.includes('Delete this guide')
     &&editHtml.includes("confirm('Are you sure you want to delete this?"));
+  assert('rich editor toolbar visual html tabs',editHtml.includes('adm-rte-bar')&&editHtml.includes('data-cmd="bold"')
+    &&editHtml.includes('id="adm-tab-visual"')&&editHtml.includes('id="adm-tab-html"')&&editHtml.includes('contenteditable="true"'));
+  assert('rich editor table quote link image buttons',editHtml.includes('adm-table-btn')&&editHtml.includes('adm-quote-btn')
+    &&editHtml.includes('adm-link-btn')&&editHtml.includes('adm-img-btn'));
+  assert('featured media picker + autosave + seo checks',editHtml.includes('adm-picker')&&editHtml.includes('adm-feat-pick')
+    &&editHtml.includes('neio-admin-post-')&&editHtml.includes('adm-seo-checks')&&editHtml.includes('adm-word-count'));
   const csrfCrud=editHtml.match(/name="_csrf" value="([a-f0-9]+)"/)[1];
   const editForm=new FormData();for(const [k,v] of newForm.entries()) editForm.set(k,v);
   editForm.set('_csrf',csrfCrud);editForm.set('title','Admin CRUD Test Guide Updated');

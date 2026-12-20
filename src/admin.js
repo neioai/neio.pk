@@ -114,6 +114,43 @@ table.adm-table td{padding:10px 14px;border-bottom:1px solid #dce8df;vertical-al
 .adm-score{height:14px;background:#e2e9f1;border-radius:99px;overflow:hidden;margin:8px 0 4px}
 .adm-score i{display:block;height:100%;background:linear-gradient(90deg,#059669,#10b981);border-radius:99px}
 .adm-swatch{display:inline-block;width:18px;height:18px;border-radius:6px;vertical-align:-3px;border:1px solid #dce8df;margin-right:7px}
+
+.adm-edit-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.adm-edit-side{position:sticky;top:82px}
+.adm-edit-side .adm-box{margin-bottom:16px}
+.adm-title-input{font-size:22px!important;font-weight:800;padding:16px!important}
+.adm-rte{border:1.5px solid #dce8df;border-radius:14px;overflow:hidden;background:#fff}
+.adm-rte-bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:#f4f8f5;border-bottom:1.5px solid #dce8df;padding:8px;position:sticky;top:0;z-index:3}
+.adm-rte-bar button,.adm-rte-bar select{min-height:38px;min-width:38px;padding:6px 9px;border:1px solid transparent;border-radius:9px;background:transparent;font:inherit;font-weight:800;color:#0B2A4A;cursor:pointer}
+.adm-rte-bar button:hover{background:#e6f4ec;border-color:#cfe5d8}
+.adm-rte-bar select{background:#fff;border-color:#dce8df;min-width:118px}
+.adm-rte-sep{width:1px;height:26px;background:#dce8df;margin:0 3px}
+.adm-rte-tabs{display:flex;gap:6px;margin-left:auto}
+.adm-rte-tabs button.on{background:#059669;color:#fff}
+.adm-visual{min-height:520px;padding:24px 28px;outline:none;line-height:1.75;color:#22384c;font-size:16.5px;overflow-wrap:anywhere}
+.adm-visual:focus{box-shadow:inset 0 0 0 2px #a7d8bf}
+.adm-visual h2{color:#0B2A4A;font-size:27px;line-height:1.25;margin:1.1em 0 .45em}
+.adm-visual h3{color:#0B2A4A;font-size:21px;margin:1em 0 .4em}
+.adm-visual p{margin:0 0 1em}.adm-visual img{max-width:100%;height:auto;border-radius:12px}
+.adm-visual table{border-collapse:collapse;width:100%;margin:1em 0;display:block;overflow-x:auto}
+.adm-visual td,.adm-visual th{border:1px solid #cbd9d0;padding:9px 12px;text-align:left}
+.adm-visual th{background:#0B2A4A;color:#fff}
+.adm-visual blockquote{border-left:4px solid #059669;background:#f0f8f3;margin:1em 0;padding:14px 18px;border-radius:0 12px 12px 0}
+.adm-html{width:100%;min-height:520px;border:0!important;border-radius:0!important;font-family:ui-monospace,Menlo,Consolas,monospace!important;font-size:13.5px!important;line-height:1.6;padding:20px!important}
+.adm-rte-foot{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;background:#fbfdfc;border-top:1px solid #e6efe9;padding:9px 14px;color:#5b6b78;font-size:13px;font-weight:700}
+.adm-seo-check{font-size:13.5px;margin:6px 0;color:#5b6b78}.adm-seo-check b.ok{color:#047857}.adm-seo-check b.no{color:#b45309}
+.adm-picker{position:fixed;inset:0;background:rgba(11,42,74,.55);z-index:80;display:none;align-items:center;justify-content:center;padding:18px}
+.adm-picker.open{display:flex}
+.adm-picker-card{background:#fff;border-radius:18px;max-width:860px;width:100%;max-height:86vh;overflow:auto;padding:20px}
+.adm-picker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.adm-picker-grid button{border:2px solid #dce8df;background:#fff;border-radius:14px;padding:6px;cursor:pointer;text-align:left;font:inherit}
+.adm-picker-grid button:hover{border-color:#059669}
+.adm-picker-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:9px;display:block}
+.adm-picker-grid span{display:block;font-size:12px;color:#5b6b78;padding:6px 2px;word-break:break-all}
+.adm-feat-preview{width:100%;border-radius:12px;margin-top:10px;display:block}
+.adm-autosave{display:none;background:#fff8e6;border:1px solid #f0d48a;color:#7c5a00;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:700}
+.adm-publish-bar{position:sticky;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid #dce8df;padding:12px 0;z-index:20;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media(max-width:980px){.adm-edit-grid{grid-template-columns:1fr}.adm-edit-side{position:static}.adm-visual{min-height:420px;padding:18px}.adm-rte-tabs{margin-left:0}.adm-title-input{font-size:19px!important}}
 @media(max-width:640px){.adm-cv-sheet{padding:24px 18px}.adm-cv-head{flex-direction:column;text-align:center}.adm-cv-head h3{font-size:23px}}
 @media print{.adm-side,.adm-noprint{display:none!important}.adm{grid-template-columns:1fr;padding:0}.adm-cv-sheet{box-shadow:none;border:0;max-width:none}}
 @media(max-width:900px){.adm{grid-template-columns:1fr}.adm-side{position:static}.adm-side nav{display:flex;flex-wrap:wrap;gap:4px}.adm-side a{min-height:44px}.adm-tablewrap{border-radius:12px}table.adm-table{min-width:560px}.adm-stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.adm-two{grid-template-columns:1fr}}
@@ -338,33 +375,73 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
   // ================= Posts =================
   const postEditor = async (p, selectedCats, error = '') => {
     const cats = await safeAll('SELECT id,name,slug FROM categories ORDER BY name');
+    const mediaItems = await safeAll(`SELECT id,title,alt,CASE WHEN url LIKE 'data:%' THEN '' ELSE url END AS url,CASE WHEN url LIKE 'data:%' THEN 1 ELSE 0 END AS is_db FROM media ORDER BY id DESC LIMIT 80`);
     const isNew = !p.id;
     const v = k => esc(p[k] ?? '');
     return shell(isNew ? 'New Guide' : 'Guide Edit', '/admin/posts', `
       <h2>${isNew ? 'Create New Guide' : 'Edit Guide'}</h2>
       <p class="adm-sub">${isNew ? 'Enter a title and the slug will be created automatically.' : `/${esc(p.slug)}/ ${p.status === 'publish' ? `· <a href="/${esc(p.slug)}/" target="_blank" rel="noopener">View live guide ↗</a>` : ''}`}</p>
       ${error ? `<div class="err">${esc(error)}</div>` : ''}
-      <form class="adm-row" method="get" action="/admin/media">
-        <div class="grow"><label class="fl">Search Media</label><input type="search" name="q" value="${esc(url.searchParams.get('q') || '')}" placeholder="Image title, URL or alt text..."></div>
-        <button class="btn">Search</button>
-      </form>
       <form method="post" action="${isNew ? '/admin/posts/new' : `/admin/posts/${p.id}/edit`}">${csrfField}
+      <div class="adm-autosave" id="adm-autosave-box">💾 Browser mein autosaved draft mila hai. <button type="button" class="btn ghost adm-btn-small" id="adm-autosave-restore">Restore Draft</button> <button type="button" class="btn ghost adm-btn-small" id="adm-autosave-discard">Discard</button></div>
+      <div class="adm-edit-grid"><div>
       <div class="adm-box">
         <label class="fl">Title *</label>
-        <input type="text" name="title" id="adm-title" value="${v('title')}" required maxlength="220">
+        <input type="text" name="title" id="adm-title" class="adm-title-input" value="${v('title')}" required maxlength="220" placeholder="Guide title likhen">
         <label class="fl">Slug (URL) *</label>
         <input type="text" name="slug" id="adm-slug" value="${v('slug')}" required pattern="[a-z0-9-]+" ${isNew ? '' : 'data-locked="1"'}>
         <p class="adm-muted">URL: neio.pk/<span id="adm-slug-preview">${v('slug') || 'slug'}</span>/ ${isNew ? '' : '— changing the slug of a live guide will break the old URL, be careful.'}</p>
-        <label class="fl">Categories</label>
-        <div class="adm-cats">${cats.length ? cats.map(cat =>
-          `<label class="adm-check"><input type="checkbox" name="categories" value="${cat.id}" ${selectedCats.includes(cat.id) ? 'checked' : ''}> ${esc(cat.name)}</label>`).join('')
-          : '<span class="adm-muted">No categories yet — <a href="/admin/categories">create a category</a> first.</span>'}</div>
-        <label class="fl">Tags (separated by commas)</label>
-        <input type="text" name="tags" value="${v('tags')}" placeholder="uk visa, bank statement, pakistan">
-        <label class="fl">Featured Image URL</label>
-        <input type="text" name="featured_image" id="adm-featured" value="${v('featured_image')}" placeholder="https://... or /media-db/123 (uploaded image)">
-        <p class="adm-muted"><a href="/admin/media" target="_blank" rel="noopener">Open media library ↗</a> — copy an image URL from there and paste it here.</p>
-        ${p.featured_image ? `<p><img src="${v('featured_image')}" alt="" style="max-width:320px;border-radius:12px"></p>` : ''}
+      </div>
+      <div class="adm-box"><h3>Content</h3>
+        <div class="adm-rte">
+          <div class="adm-rte-bar" role="toolbar" aria-label="Editor toolbar">
+            <select id="adm-block" title="Paragraph style"><option value="p">Paragraph</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="h4">Heading 4</option></select>
+            <span class="adm-rte-sep"></span>
+            <button type="button" data-cmd="bold" title="Bold"><b>B</b></button>
+            <button type="button" data-cmd="italic" title="Italic"><i>I</i></button>
+            <button type="button" data-cmd="underline" title="Underline"><u>U</u></button>
+            <button type="button" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+            <span class="adm-rte-sep"></span>
+            <button type="button" data-cmd="insertUnorderedList" title="Bullet list">• List</button>
+            <button type="button" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+            <button type="button" data-cmd="justifyLeft" title="Align left">⬅</button>
+            <button type="button" data-cmd="justifyCenter" title="Align center">↔</button>
+            <button type="button" data-cmd="justifyRight" title="Align right">➡</button>
+            <span class="adm-rte-sep"></span>
+            <button type="button" id="adm-link-btn" title="Add link">🔗 Link</button>
+            <button type="button" id="adm-img-btn" title="Insert image">🖼️ Image</button>
+            <button type="button" id="adm-table-btn" title="Insert table">▦ Table</button>
+            <button type="button" id="adm-quote-btn" title="Quote">❝ Quote</button>
+            <button type="button" data-cmd="insertHorizontalRule" title="Divider">―</button>
+            <span class="adm-rte-sep"></span>
+            <button type="button" data-cmd="undo" title="Undo">↶</button>
+            <button type="button" data-cmd="redo" title="Redo">↷</button>
+            <button type="button" data-cmd="removeFormat" title="Clear formatting">✕ Format</button>
+            <span class="adm-rte-tabs"><button type="button" id="adm-tab-visual" class="on">Visual</button><button type="button" id="adm-tab-html">HTML</button></span>
+          </div>
+          <div class="adm-visual" id="adm-visual" contenteditable="true" spellcheck="true" aria-label="Guide content visual editor"></div>
+          <textarea name="content_html" id="adm-content" class="adm-html" rows="26" spellcheck="false" style="display:none">${v('content_html')}</textarea>
+          <div class="adm-rte-foot"><span id="adm-word-count">0 words</span><span id="adm-autosave-status">Autosave on</span></div>
+        </div>
+        <p style="margin-top:14px"><button type="button" class="btn ghost adm-btn-small" id="adm-preview-btn">Show / Hide Preview</button></p>
+        <iframe class="adm-preview" id="adm-preview" sandbox="" title="Guide preview" style="display:none"></iframe>
+      </div>
+      <div class="adm-box"><label class="fl">Excerpt (short summary)</label>
+        <textarea name="excerpt" id="adm-excerpt" rows="3">${v('excerpt')}</textarea></div>
+      <div class="adm-box"><h3>SEO</h3>
+        <label class="fl">Meta Title <span class="adm-count" data-count-for="adm-meta-title" data-limit="60"></span></label>
+        <input type="text" name="meta_title" id="adm-meta-title" value="${v('meta_title')}">
+        <label class="fl">Meta Description <span class="adm-count" data-count-for="adm-meta-desc" data-limit="160"></span></label>
+        <textarea name="meta_description" id="adm-meta-desc" rows="3">${v('meta_description')}</textarea>
+        <label class="fl">Focus Keyword <span class="adm-count" data-count-for="adm-focus-kw" data-limit="60"></span></label>
+        <input type="text" name="focus_keyword" id="adm-focus-kw" value="${v('focus_keyword')}">
+        <div id="adm-seo-checks"></div>
+        <label class="fl">FAQ Schema JSON (optional — must be valid JSON)</label>
+        <textarea name="faq_json" rows="6" spellcheck="false" placeholder='{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[...]}'>${v('faq_json')}</textarea>
+      </div>
+      </div>
+      <aside class="adm-edit-side">
+      <div class="adm-box"><h3>Publish</h3>
         <label class="fl">Status</label>
         <select name="status" id="adm-status">
           <option value="publish" ${p.status === 'publish' || !p.status ? 'selected' : ''}>Publish — make live now</option>
@@ -374,36 +451,43 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
         <div id="adm-schedule-box" style="${p.status === 'scheduled' ? '' : 'display:none'}">
           <label class="fl">Publish date &amp; time (Pakistan time)</label>
           <input type="datetime-local" name="publish_at_pkt" value="${esc(utcSqlToPktInput(p.published_at))}">
-          <p class="adm-muted">Is waqt par guide khud live ho jayegi. Content bohat chota (outline) ho to auto-publish ruk jayega — pehle content complete karen.</p>
+          <p class="adm-muted">Is waqt par guide khud live ho jayegi. Content bohat chota (outline) ho to auto-publish ruk jayega.</p>
         </div>
-        <script>document.getElementById('adm-status').addEventListener('change',function(){document.getElementById('adm-schedule-box').style.display=this.value==='scheduled'?'block':'none';});</script>
-        <label class="fl">Excerpt (short summary)</label>
-        <textarea name="excerpt" rows="3">${v('excerpt')}</textarea>
+        <p><button class="btn" style="width:100%">${isNew ? 'Publish / Save Guide' : 'Save Changes'}</button></p>
+        <p><a class="btn ghost" style="width:100%;text-align:center" href="/admin/posts">Back to List</a></p>
       </div>
-      <div class="adm-box"><h3>SEO</h3>
-        <label class="fl">Meta Title <span class="adm-count" data-count-for="adm-meta-title" data-limit="60"></span></label>
-        <input type="text" name="meta_title" id="adm-meta-title" value="${v('meta_title')}">
-        <label class="fl">Meta Description <span class="adm-count" data-count-for="adm-meta-desc" data-limit="160"></span></label>
-        <textarea name="meta_description" id="adm-meta-desc" rows="3">${v('meta_description')}</textarea>
-        <label class="fl">Focus Keyword <span class="adm-count" data-count-for="adm-focus-kw" data-limit="60"></span></label>
-        <input type="text" name="focus_keyword" id="adm-focus-kw" value="${v('focus_keyword')}">
-        <label class="fl">FAQ Schema JSON (optional — must be valid JSON)</label>
-        <textarea name="faq_json" rows="6" spellcheck="false" placeholder='{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[...]}'>${v('faq_json')}</textarea>
+      <div class="adm-box"><h3>Featured Image</h3>
+        <img id="adm-feat-preview" class="adm-feat-preview" src="${v('featured_image')}" alt="" style="${p.featured_image ? '' : 'display:none'}">
+        <label class="fl">Image URL</label>
+        <input type="text" name="featured_image" id="adm-featured" value="${v('featured_image')}" placeholder="https://... or /media-db/123">
+        <p style="margin-top:10px"><button type="button" class="btn ghost adm-btn-small" id="adm-feat-pick">🖼️ Media Library se Choose</button>
+        <button type="button" class="btn ghost adm-btn-small" id="adm-feat-clear">Remove</button></p>
+        <p class="adm-muted"><a href="/admin/media" target="_blank" rel="noopener">Upload new image ↗</a></p>
       </div>
-      <div class="adm-box"><h3>Content (HTML)</h3>
-        <textarea name="content_html" id="adm-content" rows="26" spellcheck="false">${v('content_html')}</textarea>
-        <p style="margin-top:14px"><button type="button" class="btn ghost adm-btn-small" id="adm-preview-btn">Show / Hide Preview</button></p>
-        <iframe class="adm-preview" id="adm-preview" sandbox="" title="Guide preview" style="display:none"></iframe>
+      <div class="adm-box"><h3>Categories</h3>
+        <div class="adm-cats" style="grid-template-columns:1fr">${cats.length ? cats.map(cat =>
+          `<label class="adm-check"><input type="checkbox" name="categories" value="${cat.id}" ${selectedCats.includes(cat.id) ? 'checked' : ''}> ${esc(cat.name)}</label>`).join('')
+          : '<span class="adm-muted">No categories yet — <a href="/admin/categories">create a category</a> first.</span>'}</div>
+        <label class="fl">Tags (separated by commas)</label>
+        <input type="text" name="tags" id="adm-tags" value="${v('tags')}" placeholder="uk visa, bank statement, pakistan">
       </div>
-      <p><button class="btn">${isNew ? 'Publish / Save Guide' : 'Save Changes'}</button>
-      <a class="btn ghost" href="/admin/posts">Back to List</a></p>
+      </aside></div>
+      <div class="adm-publish-bar"><button class="btn">${isNew ? 'Publish / Save Guide' : 'Save Changes'}</button>
+      <a class="btn ghost" href="/admin/posts">Back to List</a><span class="adm-muted" id="adm-bar-status"></span></div>
       </form>
+      <div class="adm-picker" id="adm-picker" role="dialog" aria-modal="true" aria-label="Media library picker">
+        <div class="adm-picker-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3 style="margin:0;color:#0B2A4A">Media Library</h3><button type="button" class="btn ghost adm-btn-small" id="adm-picker-close">Close ✕</button></div>
+        <p class="adm-muted">Image par click karen — featured image ya content mein lag jayegi.</p>
+        <div class="adm-picker-grid">${mediaItems.length ? mediaItems.map(it => { const u = it.is_db ? '/media-db/' + it.id : it.url; return `<button type="button" class="adm-pick" data-url="${esc(u)}" data-alt="${esc(it.alt || it.title || '')}"><img src="${esc(u)}" alt="" loading="lazy"><span>${esc(it.title || u)}</span></button>`; }).join('') : '<p class="adm-muted">Media library khaali hai. Pehle <a href="/admin/media">image upload</a> karen.</p>'}</div>
+        </div></div>
       ${isNew ? '' : `<div class="adm-box" style="border-color:#f3c2c2"><h3>Delete this guide</h3>
         <p class="adm-muted">Guide aur us ke category links delete ho jayenge. Ye wapas nahi aayega.</p>
         ${deleteForm(`/admin/posts/${p.id}/delete`, 'Delete Guide')}</div>`}
       <script>
       (function(){
         var title=document.getElementById('adm-title'),slug=document.getElementById('adm-slug'),prev=document.getElementById('adm-slug-preview');
+        var visual=document.getElementById('adm-visual'),htmlBox=document.getElementById('adm-content');
+        var form=title.closest('form'),mode='visual',pickerMode='featured';
         function slugify(s){return s.toLowerCase().trim().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');}
         if(slug&&!slug.dataset.locked){slug.addEventListener('input',function(){slug.dataset.touched='1';prev.textContent=slug.value||'slug';});
           title.addEventListener('input',function(){if(!slug.dataset.touched){slug.value=slugify(title.value);prev.textContent=slug.value||'slug';}});}
@@ -412,13 +496,87 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
           var input=document.getElementById(el.dataset.countFor),limit=+el.dataset.limit;
           function upd(){var n=input.value.length;el.textContent='('+n+' / '+limit+' characters)';el.classList.toggle('over',n>limit);}
           input.addEventListener('input',upd);upd();});
+        document.getElementById('adm-status').addEventListener('change',function(){document.getElementById('adm-schedule-box').style.display=this.value==='scheduled'?'block':'none';});
+        function syncFromVisual(){htmlBox.value=visual.innerHTML;}
+        function syncFromHtml(){visual.innerHTML=htmlBox.value||'<p></p>';}
+        function words(){var t=(visual.innerText||'').trim();var n=t?t.split(/\s+/).length:0;
+          document.getElementById('adm-word-count').textContent=n+' words · '+Math.max(1,Math.round(n/200))+' min read';seoChecks();}
+        function seoChecks(){var kw=document.getElementById('adm-focus-kw').value.trim().toLowerCase();var box=document.getElementById('adm-seo-checks');
+          if(!kw){box.innerHTML='<p class="adm-seo-check">Focus keyword likhen, SEO checks yahan ayenge.</p>';return;}
+          function has(s){return (s||'').toLowerCase().indexOf(kw)>-1;}
+          var rows=[['Title mein keyword',has(title.value)],['Meta title mein keyword',has(document.getElementById('adm-meta-title').value)],
+            ['Meta description mein keyword',has(document.getElementById('adm-meta-desc').value)],['Content mein keyword',has(visual.innerText)],
+            ['Slug mein keyword',has(slug.value.replace(/-/g,' '))],['Featured image set',!!document.getElementById('adm-featured').value.trim()]];
+          box.innerHTML=rows.map(function(r){return '<p class="adm-seo-check"><b class="'+(r[1]?'ok':'no')+'">'+(r[1]?'✅':'⚠️')+'</b> '+r[0]+'</p>';}).join('');}
+        syncFromHtml();words();
+        function setMode(m){if(m===mode)return;if(m==='html'){syncFromVisual();visual.style.display='none';htmlBox.style.display='block';}
+          else{syncFromHtml();htmlBox.style.display='none';visual.style.display='block';}
+          mode=m;document.getElementById('adm-tab-visual').classList.toggle('on',m==='visual');
+          document.getElementById('adm-tab-html').classList.toggle('on',m==='html');words();}
+        document.getElementById('adm-tab-visual').addEventListener('click',function(){setMode('visual');});
+        document.getElementById('adm-tab-html').addEventListener('click',function(){setMode('html');});
+        document.querySelectorAll('[data-cmd]').forEach(function(btn){btn.addEventListener('mousedown',function(e){e.preventDefault();});
+          btn.addEventListener('click',function(){setMode('visual');visual.focus();document.execCommand(btn.dataset.cmd,false,null);syncFromVisual();words();queueSave();});});
+        document.getElementById('adm-block').addEventListener('change',function(){setMode('visual');visual.focus();
+          document.execCommand('formatBlock',false,this.value);syncFromVisual();words();queueSave();});
+        function insertHtml(h){setMode('visual');visual.focus();document.execCommand('insertHTML',false,h);syncFromVisual();words();queueSave();}
+        document.getElementById('adm-link-btn').addEventListener('click',function(){var u=prompt('Link URL likhen (https://...)');if(!u)return;
+          setMode('visual');visual.focus();document.execCommand('createLink',false,u);syncFromVisual();queueSave();});
+        document.getElementById('adm-table-btn').addEventListener('click',function(){
+          insertHtml('<table><thead><tr><th>Item</th><th>Details</th></tr></thead><tbody><tr><td>—</td><td>—</td></tr><tr><td>—</td><td>—</td></tr></tbody></table><p></p>');});
+        document.getElementById('adm-quote-btn').addEventListener('click',function(){setMode('visual');visual.focus();
+          document.execCommand('formatBlock',false,'blockquote');syncFromVisual();queueSave();});
+        var picker=document.getElementById('adm-picker');
+        function openPicker(m){pickerMode=m;picker.classList.add('open');}
+        function closePicker(){picker.classList.remove('open');}
+        document.getElementById('adm-img-btn').addEventListener('click',function(){openPicker('content');});
+        document.getElementById('adm-feat-pick').addEventListener('click',function(){openPicker('featured');});
+        document.getElementById('adm-picker-close').addEventListener('click',closePicker);
+        picker.addEventListener('click',function(e){if(e.target===picker)closePicker();});
+        document.querySelectorAll('.adm-pick').forEach(function(btn){btn.addEventListener('click',function(){
+          var u=btn.dataset.url,alt=(btn.dataset.alt||'').replace(/"/g,'&quot;');
+          if(pickerMode==='featured'){var f=document.getElementById('adm-featured');f.value=u;featPreview();seoChecks();}
+          else insertHtml('<p><img src="'+u+'" alt="'+alt+'"></p><p></p>');
+          closePicker();queueSave();});});
+        function featPreview(){var u=document.getElementById('adm-featured').value.trim();var img=document.getElementById('adm-feat-preview');
+          img.src=u;img.style.display=u?'block':'none';}
+        document.getElementById('adm-featured').addEventListener('input',function(){featPreview();seoChecks();});
+        document.getElementById('adm-feat-clear').addEventListener('click',function(){document.getElementById('adm-featured').value='';featPreview();seoChecks();queueSave();});
+        ['adm-focus-kw','adm-meta-title','adm-meta-desc'].forEach(function(id){document.getElementById(id).addEventListener('input',seoChecks);});
+        visual.addEventListener('input',function(){syncFromVisual();words();queueSave();});
+        htmlBox.addEventListener('input',function(){syncFromHtml();words();queueSave();});
         var btn=document.getElementById('adm-preview-btn'),frame=document.getElementById('adm-preview');
         btn.addEventListener('click',function(){
-          if(frame.style.display==='none'){
-            var body=document.getElementById('adm-content').value;
-            frame.srcdoc='<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;line-height:1.65;padding:22px;color:#12212e}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:8px 12px}<\\/style></head><body><h1>'+title.value.replace(/</g,'&lt;')+'</h1>'+body+'</body></html>';
+          if(frame.style.display==='none'){if(mode==='visual')syncFromVisual();
+            frame.srcdoc='<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;line-height:1.65;padding:22px;color:#12212e}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:8px 12px}blockquote{border-left:4px solid #059669;padding:10px 16px;background:#f0f8f3}<\/style></head><body><h1>'+title.value.replace(/</g,'&lt;')+'</h1>'+htmlBox.value+'</body></html>';
             frame.style.display='block';
           }else{frame.style.display='none';}});
+        // Autosave draft browser mein
+        var key='neio-admin-post-'+(location.pathname.indexOf('/new')>-1?'new':location.pathname);
+        var saveTimer=null;
+        function snapshot(){if(mode==='visual')syncFromVisual();var data={};
+          form.querySelectorAll('input,textarea,select').forEach(function(el){if(!el.name||el.name==='_csrf')return;
+            if(el.type==='checkbox'){data[el.name]=data[el.name]||[];if(el.checked)data[el.name].push(el.value);}
+            else data[el.name]=el.value;});
+          data._savedAt=new Date().toISOString();return data;}
+        function queueSave(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){try{localStorage.setItem(key,JSON.stringify(snapshot()));
+          var t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+          document.getElementById('adm-autosave-status').textContent='Autosaved '+t;
+          document.getElementById('adm-bar-status').textContent='Draft autosaved '+t;}catch(e){}},700);}
+        form.addEventListener('input',queueSave);form.addEventListener('change',queueSave);
+        try{var saved=JSON.parse(localStorage.getItem(key)||'null');
+          if(saved&&(saved.title||saved.content_html)&&saved.content_html!==htmlBox.value){
+            document.getElementById('adm-autosave-box').style.display='block';
+            document.getElementById('adm-autosave-restore').addEventListener('click',function(){
+              form.querySelectorAll('input,textarea,select').forEach(function(el){if(!el.name||!(el.name in saved))return;
+                if(el.type==='checkbox')el.checked=(saved[el.name]||[]).indexOf(el.value)>-1;else el.value=saved[el.name];});
+              syncFromHtml();featPreview();words();prev.textContent=slug.value||'slug';
+              document.getElementById('adm-status').dispatchEvent(new Event('change'));
+              document.getElementById('adm-autosave-box').style.display='none';});
+            document.getElementById('adm-autosave-discard').addEventListener('click',function(){
+              localStorage.removeItem(key);document.getElementById('adm-autosave-box').style.display='none';});
+          }}catch(e){}
+        form.addEventListener('submit',function(){if(mode==='visual')syncFromVisual();try{localStorage.removeItem(key);}catch(e){}});
       })();
       <\/script>`, error ? 400 : 200);
   };
