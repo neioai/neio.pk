@@ -18,6 +18,7 @@ SITE_URL = "https://neio.pk"
 SUPABASE_URL = "https://fxxiqjbnmqsgnicajhab.supabase.co"
 EMAIL_FROM = "Neio.pk <contact@neio.pk>"
 GOOGLE_CLIENT_ID = "178734924676-8555pn3n39nomrlchjm9u05ap1llb96j.apps.googleusercontent.com"
+ADMIN_EMAIL = "contact@neio.pk"
 # Turkey guide deploy ke baad pehli request par auto-publish (idempotent).
 AUTO_PUBLISH_TURKEY = "1"
 # Malaysia full draft scheduled post mein load (20 Dec 9 AM PKT publish).
