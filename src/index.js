@@ -162,7 +162,19 @@ async function handle(req,env,url){
   // Turkey guide auto-publish deploy ke baad pehli request par
   // (AUTO_PUBLISH_TURKEY=1 var). Dono idempotent hain, fail hon to page
   // phir bhi chalta hai aur agle minute dobara try hota hai.
-  if(!path.startsWith('/images')&&path!=='/style.css') await runMaintenance(db,env).catch(()=>{});
+  if(!path.startsWith('/images')&&!path.startsWith('/media-db/')&&path!=='/style.css') await runMaintenance(db,env).catch(()=>{});
+  // Admin uploaded images (R2 off): database media.url data URL se serve.
+  const mediaDbM=path.match(/^\/media-db\/(\d+)$/);
+  if(mediaDbM){
+    try{
+      const row=await db.prepare('SELECT url FROM media WHERE id=?').bind(+mediaDbM[1]).first();
+      const dm=String(row?.url||'').match(/^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/);
+      if(!dm) return new Response('Not found',{status:404});
+      const bin=atob(dm[2]); const bytes=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      return new Response(bytes,{headers:{'content-type':'image/'+dm[1],'cache-control':'public,max-age=31536000,immutable','content-security-policy':"default-src 'none'; sandbox",'x-content-type-options':'nosniff'}});
+    }catch(e){ return new Response('Not found',{status:404}); }
+  }
   if(path==='/style.css') return new Response(CSS,{headers:{'content-type':'text/css','cache-control':'public,max-age=31536000,immutable'}});
   const publicApi=['/api/posts','/api/categories','/api/search','/sitemap.xml','/llms.txt','/llms-full.txt'].includes(path);
   const user=publicApi?null:await currentUser(db,req).catch(()=>null);

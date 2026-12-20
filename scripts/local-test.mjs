@@ -334,4 +334,63 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   ef3.set('publish_at_pkt','2020-01-01T09:00');
   const er3=await worker.fetch(new Request('https://neio.pk/admin/posts/'+thaiId+'/edit',{method:'POST',headers:{cookie:admCookie},body:ef3}),env);
   assert('past schedule rejected',er3.status===400&&(await er3.text()).includes('guzar chuka'));
+
+  // ---- Media upload bina R2 (database) + post publish/edit/delete ----
+  const mediaPageHtml=await (await worker.fetch(new Request('https://neio.pk/admin/media',{headers:{cookie:admCookie}}),env)).text();
+  assert('media upload on, no R2 off',mediaPageHtml.includes('Upload Image')&&!mediaPageHtml.includes('R2 is off')
+    &&mediaPageHtml.includes('adm-upload-data'));
+  const csrfMedia=mediaPageHtml.match(/name="_csrf" value="([a-f0-9]+)"/)[1];
+  // 1x1 PNG
+  const pngB64='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+  const upForm=new FormData();upForm.set('_csrf',csrfMedia);
+  upForm.set('image_data','data:image/png;base64,'+pngB64);
+  upForm.set('file_name','Test Guide Image.png');upForm.set('title','Test Guide Image');upForm.set('alt','test image');
+  const upResp=await worker.fetch(new Request('https://neio.pk/admin/media/upload',{method:'POST',headers:{cookie:admCookie},body:upForm}),env);
+  const upLoc=decodeURIComponent(upResp.headers.get('location')||'');
+  const mediaRow=sql.prepare("SELECT id,url FROM media WHERE title='Test Guide Image'").get();
+  assert('media upload saves to db',upResp.status===302&&!!mediaRow&&mediaRow.url.startsWith('data:image/png;base64,')
+    &&upLoc.includes('/media-db/'+mediaRow.id));
+  const served=await worker.fetch(new Request('https://neio.pk/media-db/'+mediaRow.id),env);
+  assert('media-db serves image bytes',served.status===200
+    &&(served.headers.get('content-type')||'').includes('image/png')
+    &&(await served.arrayBuffer()).byteLength>50);
+  const mediaList2=await (await worker.fetch(new Request('https://neio.pk/admin/media',{headers:{cookie:admCookie}}),env)).text();
+  assert('media list clean url, no data leak',mediaList2.includes('/media-db/'+mediaRow.id)
+    &&!mediaList2.includes('data:image/png;base64,iVBOR'));
+  // fake image reject
+  const fakeForm=new FormData();fakeForm.set('_csrf',csrfMedia);
+  fakeForm.set('image_data','data:image/png;base64,'+Buffer.from('<script>alert(1)</script>').toString('base64'));
+  const fakeResp=await worker.fetch(new Request('https://neio.pk/admin/media/upload',{method:'POST',headers:{cookie:admCookie},body:fakeForm}),env);
+  assert('fake image rejected',fakeResp.status===400);
+  // new post publish with uploaded featured image
+  const newForm=new FormData();newForm.set('_csrf',csrfMedia);
+  newForm.set('title','Admin CRUD Test Guide');newForm.set('slug','admin-crud-test-guide');
+  newForm.set('status','publish');newForm.set('tags','test');newForm.set('featured_image','/media-db/'+mediaRow.id);
+  newForm.set('excerpt','x');newForm.set('meta_title','t');newForm.set('meta_description','d');
+  newForm.set('focus_keyword','test');newForm.set('faq_json','');
+  newForm.set('content_html','<p>'+'z'.repeat(2000)+'</p>');
+  const newResp=await worker.fetch(new Request('https://neio.pk/admin/posts/new',{method:'POST',headers:{cookie:admCookie},body:newForm}),env);
+  const crudRow=sql.prepare("SELECT id,status,featured_image FROM posts WHERE slug='admin-crud-test-guide'").get();
+  assert('admin publish new post',newResp.status===302&&crudRow&&crudRow.status==='publish'
+    &&crudRow.featured_image==='/media-db/'+mediaRow.id);
+  const crudLive=await worker.fetch(new Request('https://neio.pk/admin-crud-test-guide/'),env);
+  assert('new post live 200',crudLive.status===200);
+  // edit post
+  const editHtml=await (await worker.fetch(new Request('https://neio.pk/admin/posts/'+crudRow.id+'/edit',{headers:{cookie:admCookie}}),env)).text();
+  assert('editor has delete confirm box',editHtml.includes('Delete this guide')
+    &&editHtml.includes("confirm('Are you sure you want to delete this?"));
+  const csrfCrud=editHtml.match(/name="_csrf" value="([a-f0-9]+)"/)[1];
+  const editForm=new FormData();for(const [k,v] of newForm.entries()) editForm.set(k,v);
+  editForm.set('_csrf',csrfCrud);editForm.set('title','Admin CRUD Test Guide Updated');
+  const editResp=await worker.fetch(new Request('https://neio.pk/admin/posts/'+crudRow.id+'/edit',{method:'POST',headers:{cookie:admCookie},body:editForm}),env);
+  assert('admin edit post saves',editResp.status===302
+    &&sql.prepare('SELECT title FROM posts WHERE id=?').get(crudRow.id).title==='Admin CRUD Test Guide Updated');
+  // delete post
+  const delForm=new FormData();delForm.set('_csrf',csrfCrud);
+  const delResp=await worker.fetch(new Request('https://neio.pk/admin/posts/'+crudRow.id+'/delete',{method:'POST',headers:{cookie:admCookie},body:delForm}),env);
+  assert('admin delete post works',delResp.status===302
+    &&!sql.prepare('SELECT id FROM posts WHERE id=?').get(crudRow.id));
+  const crudGone=await worker.fetch(new Request('https://neio.pk/admin-crud-test-guide/'),env);
+  assert('deleted post 404 public',crudGone.status===404);
+
 console.log('ALL ASSERTIONS DONE');

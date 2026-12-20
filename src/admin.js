@@ -292,7 +292,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
         <div class="kv"><span>Database (Supabase)</span><b>${env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY ? 'Connected' : 'Not configured'}</b></div>
         <div class="kv"><span>Email (Resend)</span><b>${eh.resendKeySet ? 'Key set' : 'Key missing'}</b></div>
         <div class="kv"><span>Google Login</span><b>${env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? 'Configured' : 'Not configured'}</b></div>
-        <div class="kv"><span>Media Upload (R2)</span><b>${env.MEDIA ? 'On' : 'Off — add by URL'}</b></div>
+        <div class="kv"><span>Media Upload</span><b>On — database storage</b></div>
       </div></div>
       <div class="adm-cards">
         <div class="adm-card"><h3>📝 New Guide</h3><p>Write and publish a visa or jobs guide.</p><a class="btn adm-btn-small" href="/admin/posts/new">Create Guide</a></div>
@@ -362,7 +362,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
         <label class="fl">Tags (separated by commas)</label>
         <input type="text" name="tags" value="${v('tags')}" placeholder="uk visa, bank statement, pakistan">
         <label class="fl">Featured Image URL</label>
-        <input type="url" name="featured_image" id="adm-featured" value="${v('featured_image')}" placeholder="https://...">
+        <input type="text" name="featured_image" id="adm-featured" value="${v('featured_image')}" placeholder="https://... or /media-db/123 (uploaded image)">
         <p class="adm-muted"><a href="/admin/media" target="_blank" rel="noopener">Open media library ↗</a> — copy an image URL from there and paste it here.</p>
         ${p.featured_image ? `<p><img src="${v('featured_image')}" alt="" style="max-width:320px;border-radius:12px"></p>` : ''}
         <label class="fl">Status</label>
@@ -395,9 +395,12 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
         <p style="margin-top:14px"><button type="button" class="btn ghost adm-btn-small" id="adm-preview-btn">Show / Hide Preview</button></p>
         <iframe class="adm-preview" id="adm-preview" sandbox="" title="Guide preview" style="display:none"></iframe>
       </div>
-      <p><button class="btn">${isNew ? 'Save Guide' : 'Save Changes'}</button>
+      <p><button class="btn">${isNew ? 'Publish / Save Guide' : 'Save Changes'}</button>
       <a class="btn ghost" href="/admin/posts">Back to List</a></p>
       </form>
+      ${isNew ? '' : `<div class="adm-box" style="border-color:#f3c2c2"><h3>Delete this guide</h3>
+        <p class="adm-muted">Guide aur us ke category links delete ho jayenge. Ye wapas nahi aayega.</p>
+        ${deleteForm(`/admin/posts/${p.id}/delete`, 'Delete Guide')}</div>`}
       <script>
       (function(){
         var title=document.getElementById('adm-title'),slug=document.getElementById('adm-slug'),prev=document.getElementById('adm-slug-preview');
@@ -698,7 +701,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
   const mediaPage = async (error = '', status = 200) => {
     const mq = (url.searchParams.get('q') || '').slice(0, 80);
     const mlike = '%' + mq + '%';
-    const items = await safeAll(`SELECT * FROM media WHERE (?='' OR title LIKE ? OR url LIKE ? OR alt LIKE ?) ORDER BY id DESC LIMIT 300`, [mq, mlike, mlike, mlike]);
+    const items = await safeAll(`SELECT id,title,alt,created_at, CASE WHEN url LIKE 'data:%' THEN '' ELSE url END AS url, CASE WHEN url LIKE 'data:%' THEN 1 ELSE 0 END AS is_db FROM media WHERE (?='' OR title LIKE ? OR alt LIKE ? OR (url NOT LIKE 'data:%' AND url LIKE ?)) ORDER BY id DESC LIMIT 300`, [mq, mlike, mlike, mlike]);
     return shell('Media Library', '/admin/media', `
       <h2>Media Library (${items.length})</h2>
       <p class="adm-sub">Copy an image URL and paste it into a guide Featured Image or content.</p>
@@ -711,25 +714,61 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
             <label class="fl">Alt Text (for SEO)</label><input type="text" name="alt">
             <p style="margin-top:16px"><button class="btn">Add</button></p>
           </form></div>
-        <div class="adm-box"><h3>Upload ${env.MEDIA ? '' : '<span class="adm-badge off">R2 is off</span>'}</h3>
-          <form method="post" action="/admin/media/upload" enctype="multipart/form-data">${csrfField}
-            <label class="fl">Image File *</label><input type="file" name="file" accept="image/*" required>
+        <div class="adm-box"><h3>Upload Image</h3>
+          <form method="post" action="/admin/media/upload" enctype="multipart/form-data" id="adm-upload-form">${csrfField}
+            <label class="fl">Image File *</label><input type="file" name="file" id="adm-upload-file" accept="image/png,image/jpeg,image/webp,image/gif" required>
+            <input type="hidden" name="image_data" id="adm-upload-data">
+            <input type="hidden" name="file_name" id="adm-upload-name">
+            <p id="adm-upload-note" class="adm-muted">Image khud compress ho kar (max 1200px) database mein save hogi — R2 ki zaroorat nahi.</p>
+            <p id="adm-upload-preview"></p>
             <label class="fl">Title</label><input type="text" name="title">
             <label class="fl">Alt Text (for SEO)</label><input type="text" name="alt">
-            <p style="margin-top:16px"><button class="btn">Upload</button></p>
-            ${env.MEDIA ? '' : '<p class="adm-muted">R2 storage is not configured yet — uploads will not work, add by URL instead.</p>'}
+            <p style="margin-top:16px"><button class="btn" id="adm-upload-btn">Upload</button></p>
           </form></div>
       </div>
       <div class="adm-media">
-      ${items.map(it => `<figure>
-        <img src="${esc(it.url)}" alt="${esc(it.alt || it.title || '')}" loading="lazy">
-        <figcaption><b>${esc(it.title || 'Untitled')}</b>${esc(it.url)}<br>
+      ${items.map(it => { const durl = it.is_db ? '/media-db/' + it.id : it.url; return `<figure>
+        <img src="${esc(durl)}" alt="${esc(it.alt || it.title || '')}" loading="lazy">
+        <figcaption><b>${esc(it.title || 'Untitled')}</b>${esc(durl)}<br>
         <span class="adm-muted">${esc(String(it.created_at || '').slice(0, 10))}</span>
-        <p style="margin:10px 0 0"><button type="button" class="btn ghost adm-btn-small adm-copy" data-url="${esc(it.url)}">Copy URL</button>
-        ${deleteForm(`/admin/media/${it.id}/delete`)}</p></figcaption></figure>`).join('')
+        <p style="margin:10px 0 0"><button type="button" class="btn ghost adm-btn-small adm-copy" data-url="${esc(durl)}">Copy URL</button>
+        ${deleteForm(`/admin/media/${it.id}/delete`)}</p></figcaption></figure>`; }).join('')
         || '<p class="adm-muted">No media yet — add your first image above.</p>'}
       </div>
       <script>
+      (function(){
+        var file=document.getElementById('adm-upload-file'),data=document.getElementById('adm-upload-data'),
+            name=document.getElementById('adm-upload-name'),note=document.getElementById('adm-upload-note'),
+            prev=document.getElementById('adm-upload-preview'),form=document.getElementById('adm-upload-form');
+        if(!file)return;
+        file.addEventListener('change',function(){
+          data.value='';prev.innerHTML='';
+          var f=file.files&&file.files[0];if(!f)return;
+          name.value=f.name||'image';
+          if(f.size>15*1024*1024){note.textContent='File 15 MB se bari hai — choti image select karen.';file.value='';return;}
+          var img=new Image(),url=URL.createObjectURL(f);
+          img.onload=function(){
+            URL.revokeObjectURL(url);
+            var scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));
+            var c=document.createElement('canvas');
+            c.width=Math.max(1,Math.round(img.naturalWidth*scale));
+            c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+            c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+            var out=c.toDataURL('image/webp',0.82);
+            if(out.indexOf('data:image/webp')!==0)out=c.toDataURL('image/jpeg',0.85);
+            data.value=out;
+            note.textContent='Ready: '+c.width+'x'+c.height+', lagbhag '+Math.round(out.length*3/4096)+' KB — Upload dabayen.';
+            prev.innerHTML='<img alt="" style="max-width:260px;border-radius:12px">';
+            prev.firstChild.src=out;
+          };
+          img.onerror=function(){URL.revokeObjectURL(url);note.textContent='Ye image parhi nahi gayi — JPG, PNG ya WebP select karen.';};
+          img.src=url;
+        });
+        form.addEventListener('submit',function(){
+          var btn=document.getElementById('adm-upload-btn');
+          if(btn){btn.disabled=true;btn.textContent='Uploading…';}
+        });
+      })();
       document.querySelectorAll('.adm-copy').forEach(function(b){b.addEventListener('click',function(){
         var u=b.dataset.url;
         if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(function(){b.textContent='Copied ✓';});}
@@ -747,20 +786,43 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
     return redirect('/admin/media?msg=' + encodeURIComponent('Media added.'));
   }
   if (path === '/admin/media/upload' && isPost) {
-    if (!env.MEDIA) return mediaPage('R2 is not configured, add by URL', 400);
+    // R2 off hai — image compress ho kar Supabase database (media.url data URL)
+    // mein save hoti hai aur /media-db/<id> saaf URL se serve hoti hai.
+    let dataUrl = String(form.get('image_data') || '').trim();
     const file = form.get('file');
-    if (!file || typeof file === 'string' || !file.size) return mediaPage('Choose an image file first.', 400);
-    if (file.size > 10 * 1024 * 1024) return mediaPage('File is larger than 10 MB — upload a smaller image.', 400);
-    if (!/^image\/(png|jpe?g|webp|gif|avif)$/.test(file.type || '')) return mediaPage('Upload a PNG, JPG, WebP, GIF or AVIF image only (SVG is not allowed).', 400);
-    const safeName = String(file.name || 'image').toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-+|-+$/g, '') || 'image';
-    const key = `${Date.now()}-${randHex(6)}-${safeName}`;
-    await env.MEDIA.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type || 'application/octet-stream' } });
-    const s = await readSettings();
-    const base = String(s.media_base_url || '').replace(/\/+$/, '');
-    const mediaUrl = base ? `${base}/${key}` : `/media/${key}`;
-    await db.prepare('INSERT INTO media(url,title,alt,created_at) VALUES(?,?,?,?)')
-      .bind(mediaUrl, field(form, 'title') || safeName, field(form, 'alt'), nowSql()).run();
-    return redirect('/admin/media?msg=' + encodeURIComponent('Image uploaded.'));
+    if (!dataUrl && file && typeof file !== 'string' && file.size) {
+      // JS band ho to raw file server par base64 — sirf choti file.
+      if (file.size > 2 * 1024 * 1024) return mediaPage('Image bohat bari hai — browser mein compress nahi hui. 2 MB se choti image ya dobara try karen.', 400);
+      if (!/^image\/(png|jpe?g|webp|gif)$/.test(file.type || '')) return mediaPage('Upload a PNG, JPG, WebP or GIF image only (SVG is not allowed).', 400);
+      const buf = new Uint8Array(await file.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
+      dataUrl = `data:${file.type};base64,${btoa(bin)}`;
+    }
+    const dm = dataUrl.match(/^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/);
+    if (!dm) return mediaPage('Choose an image file first (JPG, PNG, WebP or GIF).', 400);
+    const approxBytes = Math.floor(dm[2].length * 3 / 4);
+    if (approxBytes > 900 * 1024) return mediaPage('Compressed image ab bhi bohat bari hai (900 KB se zyada) — choti ya kam detail wali image try karen.', 400);
+    // Magic bytes check — fake/script file reject.
+    let head = '';
+    try { head = atob(dm[2].slice(0, 24)); } catch { return mediaPage('Image data sahi nahi hai — dobara select karen.', 400); }
+    const magicOk =
+      (dm[1] === 'jpeg' && head.charCodeAt(0) === 0xff && head.charCodeAt(1) === 0xd8) ||
+      (dm[1] === 'png' && head.startsWith('\x89PNG')) ||
+      (dm[1] === 'gif' && head.startsWith('GIF8')) ||
+      (dm[1] === 'webp' && head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP');
+    if (!magicOk) return mediaPage('Ye file asal image nahi lagti — JPG, PNG, WebP ya GIF select karen.', 400);
+    const rawName = String(form.get('file_name') || (file && file.name) || 'image');
+    const safeName = rawName.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'image';
+    try {
+      const r = await db.prepare('INSERT INTO media(url,title,alt,created_at) VALUES(?,?,?,?)')
+        .bind(dataUrl, field(form, 'title') || safeName, field(form, 'alt'), nowSql()).run();
+      const mediaId = r?.meta?.last_row_id;
+      return redirect('/admin/media?msg=' + encodeURIComponent(
+        mediaId ? `Image uploaded. URL: /media-db/${mediaId} — Copy URL se guide mein lagayen.` : 'Image uploaded.'));
+    } catch (e) {
+      return mediaPage('Upload save nahi hua: ' + String(e?.message || e).slice(0, 200), 500);
+    }
   }
   m = path.match(/^\/admin\/media\/(\d+)\/delete$/);
   if (m && isPost) {
