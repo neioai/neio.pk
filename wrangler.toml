@@ -30,3 +30,7 @@ AUTO_PUBLISH_MALAYSIA = "1"
 [[rules]]
 type = "Text"
 globs = ["**/*.css"]
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "neio-media"
