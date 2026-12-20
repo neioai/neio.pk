@@ -97,6 +97,7 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   assert('contact submit redirects msg',cr.status===302&&(cr.headers.get('location')||'').includes('msg='));
   const adm=await (await worker.fetch(new Request('https://neio.pk/admin',{headers:{cookie}}),env)).text();
   assert('overview email health + system health',adm.includes('Email Health')&&adm.includes('System Health')&&adm.includes('Signups'));
+  assert('overview stat cards clickable',adm.includes('class="adm-stat" href="/admin/posts?status=publish"')&&adm.includes('href="/admin/users?plan=pro"')&&adm.includes('href="/admin/cvs"')&&adm.includes('href="/admin/media"')&&adm.includes('href="/admin/categories"')&&adm.includes('href="/admin/pages"'));
   const ul=await (await worker.fetch(new Request('https://neio.pk/admin/users',{headers:{cookie}}),env)).text();
   assert('users list counts + last login',ul.includes('Saved CVs')&&ul.includes('Last Login'));
   const uid=sql.prepare("SELECT id FROM users WHERE email='test@example.com'").get().id;

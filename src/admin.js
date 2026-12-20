@@ -39,6 +39,13 @@ const ADMIN_CSS = `<style>
 .adm-stat{background:#fff;border:1px solid #dce8df;border-radius:16px;padding:16px;box-shadow:0 4px 18px rgba(11,42,74,.05)}
 .adm-stat b{display:block;font-size:30px;color:#0B2A4A;line-height:1.1}
 .adm-stat span{color:#5b6b78;font-weight:700;font-size:13.5px}
+a.adm-stat{display:block;text-decoration:none;cursor:pointer;transition:.15s}
+a.adm-stat:hover{border-color:#059669;box-shadow:0 8px 24px rgba(5,150,105,.15);transform:translateY(-2px)}
+a.adm-stat:focus-visible{outline:3px solid #059669;outline-offset:2px}
+.adm-health a.h{display:block;text-decoration:none;cursor:pointer}
+.adm-health a.h:hover{border-color:#059669}
+.adm-kv a.kv{text-decoration:none;color:inherit;display:flex}
+.adm-kv a.kv:hover b{color:#059669}
 .adm-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:20px}
 .adm-card{background:#fff;border:1px solid #dce8df;border-radius:16px;padding:18px;box-shadow:0 4px 18px rgba(11,42,74,.05)}
 .adm-card h3{margin:0 0 6px;color:#0B2A4A;font-size:17px}
@@ -249,7 +256,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
       return rows.length ? rows.map(r => `<div class="adm-bar-row"><span>${esc(label(r))}</span><span class="adm-bar"><i style="width:${Math.round((Number(r.n) || 0) / max * 100)}%"></i></span><b>${esc(r.n)}</b></div>`).join('')
         : '<p class="adm-muted">No data yet.</p>';
     };
-    const healthCard = (n, label) => `<div class="h ${Number(n) > 0 ? 'warn' : 'good'}"><b>${esc(n ?? 0)}</b><span>${label}</span></div>`;
+    const healthCard = (n, label) => `<a class="h ${Number(n) > 0 ? 'warn' : 'good'}" href="/admin/posts?status=publish" title="Open published guides to fix"><b>${esc(n ?? 0)}</b><span>${label} →</span></a>`;
     const extra = await safeFirst(`SELECT
       (SELECT COUNT(*) FROM users WHERE created_at > datetime('now','-7 days')) users7,
       (SELECT COUNT(*) FROM users WHERE created_at > datetime('now','-30 days')) users30,
@@ -270,14 +277,14 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
     const upcoming = await safeAll("SELECT id,slug,title,published_at,LENGTH(content_html) len FROM posts WHERE status='scheduled' ORDER BY published_at ASC LIMIT 10");
     const turkeyLive = await turkeyGuideLive(db).catch(() => false);
     const recent = await safeAll('SELECT id,slug,title,status,published_at,updated_at FROM posts ORDER BY COALESCE(updated_at,published_at) DESC LIMIT 5');
-    const stat = (n, label) => `<div class="adm-stat"><b>${esc(n ?? 0)}</b><span>${label}</span></div>`;
+    const stat = (n, label, href) => `<a class="adm-stat" href="${href}" title="Open ${label}"><b>${esc(n ?? 0)}</b><span>${label} →</span></a>`;
     return shell('Dashboard', '/admin', `
       <h2>Hello, ${esc((user.name || '').split(' ')[0])}</h2>
       <p class="adm-sub">The full state of the site at a glance — guides, users and tools.</p>
       <div class="adm-stats">
-        ${stat(c.pub, 'Published Guides')}${stat(c.draft, 'Draft Guides')}${stat(schedN.n, 'Scheduled Guides')}${stat(c.pages, 'Pages')}
-        ${stat(c.users, 'Total Users')}${stat(pro.n, 'Pro Users')}${stat(c.saves, 'Tool Saves')}
-        ${stat(c.cats, 'Categories')}${stat(mediaN.n, 'Media Files')}${stat(extra.users7, 'New Users (7 days)')}${stat(extra.users30, 'New Users (30 days)')}${stat(extra.active_sessions, 'Active Sessions')}${stat(extra.cv_saves, 'Saved CVs')}
+        ${stat(c.pub, 'Published Guides', '/admin/posts?status=publish')}${stat(c.draft, 'Draft Guides', '/admin/posts?status=draft')}${stat(schedN.n, 'Scheduled Guides', '/admin/posts?status=scheduled')}${stat(c.pages, 'Pages', '/admin/pages')}
+        ${stat(c.users, 'Total Users', '/admin/users')}${stat(pro.n, 'Pro Users', '/admin/users?plan=pro')}${stat(c.saves, 'Tool Saves', '/admin/tools')}
+        ${stat(c.cats, 'Categories', '/admin/categories')}${stat(mediaN.n, 'Media Files', '/admin/media')}${stat(extra.users7, 'New Users (7 days)', '/admin/users')}${stat(extra.users30, 'New Users (30 days)', '/admin/users')}${stat(extra.active_sessions, 'Active Sessions', '/admin/users')}${stat(extra.cv_saves, 'Saved CVs', '/admin/cvs')}
       </div>
       <div class="adm-quick">
         <a class="btn adm-btn-small" href="/admin/posts/new">+ New Guide</a>
@@ -326,10 +333,10 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
         ${recentSaves.length ? recentSaves.map(r => `<p>• <b>${esc(r.name || 'Saved')}</b> <span class="adm-muted">${esc((toolsList.find(t => t.slug === r.tool) || {}).name || r.tool)} · ${esc(r.user_name)} (${esc(r.user_email)}) · ${esc(String(r.updated_at || '').slice(0, 16))}</span></p>`).join('') : '<p class="adm-muted">No tool saves yet.</p>'}
       </div>
       <div class="adm-box"><h3>🩺 System Health</h3><div class="adm-kv">
-        <div class="kv"><span>Database (Supabase)</span><b>${env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY ? 'Connected' : 'Not configured'}</b></div>
-        <div class="kv"><span>Email (Resend)</span><b>${eh.resendKeySet ? 'Key set' : 'Key missing'}</b></div>
-        <div class="kv"><span>Google Login</span><b>${env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? 'Configured' : 'Not configured'}</b></div>
-        <div class="kv"><span>Media Upload</span><b>On — database storage</b></div>
+        <a class="kv" href="/admin/settings"><span>Database (Supabase)</span><b>${env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY ? 'Connected' : 'Not configured'}</b></a>
+        <a class="kv" href="/admin/settings"><span>Email (Resend)</span><b>${eh.resendKeySet ? 'Key set' : 'Key missing'}</b></a>
+        <a class="kv" href="/admin/settings"><span>Google Login</span><b>${env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? 'Configured' : 'Not configured'}</b></a>
+        <a class="kv" href="/admin/media"><span>Media Upload</span><b>On — database storage →</b></a>
       </div></div>
       <div class="adm-cards">
         <div class="adm-card"><h3>📝 New Guide</h3><p>Write and publish a visa or jobs guide.</p><a class="btn adm-btn-small" href="/admin/posts/new">Create Guide</a></div>
