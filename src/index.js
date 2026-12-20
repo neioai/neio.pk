@@ -8,7 +8,7 @@ import {handleDashboard} from './dashboard.js';
 import {toolPage,TOOL_META} from './tools.js';
 import {createDb} from './supabase.js';
 import {passwordResetEmail,welcomeEmail,adminNewUserEmail,contactFormEmail,contactReplyEmail} from './email.js';
-import {publishTurkeyGuide,turkeyGuideLive,publishMalaysiaGuide,malaysiaGuideLoaded,publishThailandGuide,thailandGuideLoaded,promoteScheduled} from './lib/publish.js';
+import {publishTurkeyGuide,turkeyGuideLive,publishMalaysiaGuide,malaysiaGuideLoaded,publishThailandGuide,thailandGuideLoaded,publishItalyGuide,italyGuideLoaded,publishJapanGuide,japanGuideLoaded,publishBankGuide,bankGuideLoaded,publishGulfCvGuide,gulfCvGuideLoaded,promoteScheduled} from './lib/publish.js';
 import {breadcrumbSchema,itemListSchema,webAppSchema,faqSchema,parseFaqs} from './seo.js';
 import {t,langFromPath} from './i18n.js';
 
@@ -96,6 +96,15 @@ const safeArr=async(fn)=>{ try{ const r=await fn(); return Array.isArray(r)?r:[]
 // Scheduled publish + Turkey auto-publish. Isolate-level throttle: promote
 // har 60s, Turkey check jab tak live na ho har 5 min, live ho jaye to band.
 let _maintAt=0,_turkeyAt=0,_turkeyDone=false,_malaysiaAt=0,_malaysiaDone=false,_thailandAt=0,_thailandDone=false;
+const _guideState={};
+async function loadGuideOnce(env,db,key,loaded,publish){
+  const st=_guideState[key]||(_guideState[key]={at:0,done:false});
+  if(env['AUTO_PUBLISH_'+key]!=='1'||st.done||Date.now()-st.at<=300000) return;
+  st.at=Date.now();
+  if(await loaded(db).catch(()=>false)) st.done=true;
+  else { const r=await publish(db).catch(e=>({ok:false,error:String(e?.message||e)}));
+    if(r.ok) st.done=true; else console.error(key.toLowerCase()+' load failed:',r.error||'unknown'); }
+}
 async function runMaintenance(db,env){
   const now=Date.now();
   // Malaysia full content pehle load, phir promote (9 AM ke baad deploy ho to bhi live).
@@ -111,6 +120,10 @@ async function runMaintenance(db,env){
     else { const r=await publishThailandGuide(db).catch(e=>({ok:false,error:String(e?.message||e)}));
       if(r.ok) _thailandDone=true; else console.error('thailand load failed:',r.error||'unknown'); }
   }
+  await loadGuideOnce(env,db,'ITALY',italyGuideLoaded,publishItalyGuide);
+  await loadGuideOnce(env,db,'JAPAN',japanGuideLoaded,publishJapanGuide);
+  await loadGuideOnce(env,db,'BANK',bankGuideLoaded,publishBankGuide);
+  await loadGuideOnce(env,db,'GULF_CV',gulfCvGuideLoaded,publishGulfCvGuide);
   if(now-_maintAt>60000){ _maintAt=now; await promoteScheduled(db).catch(()=>{}); }
   if(env.AUTO_PUBLISH_TURKEY==='1'&&!_turkeyDone&&now-_turkeyAt>300000){
     _turkeyAt=now;
@@ -387,6 +400,14 @@ $func$`);
     try{
       const r=await publishThailandGuide(db);
       if(r.ok){ _thailandDone=true; await promoteScheduled(db).catch(()=>{}); }
+      return json({...r,counts:await tableCounts(db)});
+    }catch(e){ return json({ok:false,error:String(e.message||e).slice(0,300)},500); }
+  }
+  const _guideEndpoints={'/api/admin/publish-italy':publishItalyGuide,'/api/admin/publish-japan':publishJapanGuide,'/api/admin/publish-bank':publishBankGuide,'/api/admin/publish-gulf-cv':publishGulfCvGuide};
+  if(_guideEndpoints[path]&&req.method==='POST'){
+    try{
+      const r=await _guideEndpoints[path](db);
+      if(r.ok) await promoteScheduled(db).catch(()=>{});
       return json({...r,counts:await tableCounts(db)});
     }catch(e){ return json({ok:false,error:String(e.message||e).slice(0,300)},500); }
   }

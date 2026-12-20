@@ -221,3 +221,39 @@ export async function publishThailandGuide(db, fetchFn = fetch) {
   return { ok: !!post && Number(post.n) > 1500, post, statements, chunks,
     url: 'https://neio.pk/' + THAILAND_SLUG + '/' };
 }
+
+// Italy/Japan/Bank Statement/Gulf CV (Day 4-7): full drafts scheduled posts
+// mein load, Malaysia pattern. Status scheduled, waqt par promote publish.
+function guideLoader(slug, sqlFile) {
+  const url = 'https://raw.githubusercontent.com/neioai/neio.pk/main/supabase/' + sqlFile;
+  return {
+    loaded: async db => {
+      const post = await db.prepare(
+        'SELECT id,status,LENGTH(content_html) n FROM posts WHERE slug=?'
+      ).bind(slug).first().catch(() => null);
+      return !!post && Number(post.n) > 1500;
+    },
+    publish: async (db, fetchFn = fetch) => {
+      const res = await fetchFn(url);
+      if (!res.ok) throw new Error(sqlFile + ' fetch ' + res.status);
+      const { statements, chunks } = await runSqlText(db, await res.text());
+      const post = await db.prepare(
+        'SELECT id,slug,title,status,published_at,LENGTH(content_html) n FROM posts WHERE slug=?'
+      ).bind(slug).first().catch(() => null);
+      return { ok: !!post && Number(post.n) > 1500, post, statements, chunks,
+        url: 'https://neio.pk/' + slug + '/' };
+    },
+  };
+}
+const _italy = guideLoader('italy-visit-visa-guide-for-pakistanis', 'italy-guide.sql');
+export const italyGuideLoaded = _italy.loaded;
+export const publishItalyGuide = _italy.publish;
+const _japan = guideLoader('japan-visit-visa-guide-for-pakistanis', 'japan-guide.sql');
+export const japanGuideLoaded = _japan.loaded;
+export const publishJapanGuide = _japan.publish;
+const _bank = guideLoader('bank-statement-required-for-visit-visa-pakistan', 'bank-statement-guide.sql');
+export const bankGuideLoaded = _bank.loaded;
+export const publishBankGuide = _bank.publish;
+const _gulfCv = guideLoader('cv-format-for-gulf-jobs-pakistan', 'gulf-cv-guide.sql');
+export const gulfCvGuideLoaded = _gulfCv.loaded;
+export const publishGulfCvGuide = _gulfCv.publish;

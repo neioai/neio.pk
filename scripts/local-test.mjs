@@ -405,4 +405,13 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
     &&pageEditHtml.includes('id="adm-tab-visual"')&&pageEditHtml.includes('id="adm-tab-html"')&&pageEditHtml.includes('contenteditable="true"'));
   assert('page editor media picker autosave seo',pageEditHtml.includes('adm-picker')&&pageEditHtml.includes('adm-img-pick')
     &&pageEditHtml.includes('neio-admin-page-')&&pageEditHtml.includes('adm-seo-checks')&&pageEditHtml.includes('adm-word-count'));
+  // chaaron full guides scheduled SQL (22-25 Dec 9 AM PKT = 04:00 UTC)
+  for(const [f,slug,dt] of [['italy-guide.sql','italy-visit-visa-guide-for-pakistanis','2026-12-22 04:00:00'],
+    ['japan-guide.sql','japan-visit-visa-guide-for-pakistanis','2026-12-23 04:00:00'],
+    ['bank-statement-guide.sql','bank-statement-required-for-visit-visa-pakistan','2026-12-24 04:00:00'],
+    ['gulf-cv-guide.sql','cv-format-for-gulf-jobs-pakistan','2026-12-25 04:00:00']]){
+    const gsql=fs.readFileSync('supabase/'+f,'utf8');
+    assert(f+' scheduled full content',gsql.includes(slug)&&gsql.includes("'scheduled','"+dt+"'")
+      &&gsql.length>15000&&(gsql.match(/"q":/g)||[]).length===8&&!gsql.includes('/blog/'+slug));
+  }
 console.log('ALL ASSERTIONS DONE');
