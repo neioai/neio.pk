@@ -23,6 +23,8 @@ ADMIN_EMAIL = "contact@neio.pk"
 AUTO_PUBLISH_TURKEY = "1"
 # Malaysia full draft scheduled post mein load (20 Dec 9 AM PKT publish).
 AUTO_PUBLISH_MALAYSIA = "1"
+# Thailand full draft scheduled post mein load (21 Dec 9 AM PKT publish).
+AUTO_PUBLISH_THAILAND = "1"
 # ADMIN_EMAIL = "owner email for new-user notices (optional)"
 # GOOGLE_CLIENT_ID = "REPLACE_WITH_GOOGLE_CLIENT_ID"
 # Secrets (wrangler secret put ...): SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, GOOGLE_CLIENT_SECRET

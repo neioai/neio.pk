@@ -199,3 +199,25 @@ export async function publishMalaysiaGuide(db, fetchFn = fetch) {
   return { ok: !!post && Number(post.n) > 1500, post, statements, chunks,
     url: 'https://neio.pk/' + MALAYSIA_SLUG + '/' };
 }
+
+// Thailand guide (Day 3): full draft scheduled post mein load karo.
+// Status scheduled rehta hai (21 Dec 2026 04:00 UTC = 9 AM PKT), waqt par
+// promoteScheduled publish karega. Pehle se publish ho to SQL status rakhta hai.
+export const THAILAND_SLUG = 'thailand-evisa-guide-for-pakistanis';
+export const THAILAND_SQL_URL = 'https://raw.githubusercontent.com/neioai/neio.pk/main/supabase/thailand-guide.sql';
+export async function thailandGuideLoaded(db) {
+  const post = await db.prepare(
+    "SELECT id,status,LENGTH(content_html) n FROM posts WHERE slug='thailand-evisa-guide-for-pakistanis'"
+  ).first().catch(() => null);
+  return !!post && Number(post.n) > 1500;
+}
+export async function publishThailandGuide(db, fetchFn = fetch) {
+  const res = await fetchFn(THAILAND_SQL_URL);
+  if (!res.ok) throw new Error('thailand-guide fetch ' + res.status);
+  const { statements, chunks } = await runSqlText(db, await res.text());
+  const post = await db.prepare(
+    "SELECT id,slug,title,status,published_at,LENGTH(content_html) n FROM posts WHERE slug='thailand-evisa-guide-for-pakistanis'"
+  ).first().catch(() => null);
+  return { ok: !!post && Number(post.n) > 1500, post, statements, chunks,
+    url: 'https://neio.pk/' + THAILAND_SLUG + '/' };
+}
