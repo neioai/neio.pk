@@ -399,4 +399,9 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   const crudGone=await worker.fetch(new Request('https://neio.pk/admin-crud-test-guide/'),env);
   assert('deleted post 404 public',crudGone.status===404);
 
+  const pageEditHtml=await (await worker.fetch(new Request('https://neio.pk/admin/pages/new',{headers:{cookie:admCookie}}),env)).text();
+  assert('page rich editor toolbar visual html tabs',pageEditHtml.includes('adm-rte-bar')&&pageEditHtml.includes('data-cmd="bold"')
+    &&pageEditHtml.includes('id="adm-tab-visual"')&&pageEditHtml.includes('id="adm-tab-html"')&&pageEditHtml.includes('contenteditable="true"'));
+  assert('page editor media picker autosave seo',pageEditHtml.includes('adm-picker')&&pageEditHtml.includes('adm-img-pick')
+    &&pageEditHtml.includes('neio-admin-page-')&&pageEditHtml.includes('adm-seo-checks')&&pageEditHtml.includes('adm-word-count'));
 console.log('ALL ASSERTIONS DONE');

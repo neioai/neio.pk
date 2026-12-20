@@ -688,51 +688,175 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
   }
 
   // ================= Pages =================
-  const pageEditor = (p, error = '') => {
+  const pageEditor = async (p, error = '') => {
+    const mediaItems = await safeAll(`SELECT id,title,alt,CASE WHEN url LIKE 'data:%' THEN '' ELSE url END AS url,CASE WHEN url LIKE 'data:%' THEN 1 ELSE 0 END AS is_db FROM media ORDER BY id DESC LIMIT 80`);
     const isNew = !p.id;
     const v = k => esc(p[k] ?? '');
     const status = p.status || 'publish';
     return shell(isNew ? 'New Page' : 'Page Edit', '/admin/pages', `
       <h2>${isNew ? 'Create New Page' : 'Edit Page'}</h2>
-      <p class="adm-sub">${isNew ? 'Pages like About and Contact are created here.' : `/${esc(p.slug)}/`}</p>
+      <p class="adm-sub">${isNew ? 'Pages like About and Contact are created here.' : `/${esc(p.slug)}/ ${status === 'publish' ? `· <a href="/${esc(p.slug)}/" target="_blank" rel="noopener">View live page ↗</a>` : ''}`}</p>
       ${error ? `<div class="err">${esc(error)}</div>` : ''}
       <form method="post" action="${isNew ? '/admin/pages/new' : `/admin/pages/${p.id}/edit`}">${csrfField}
+      <div class="adm-autosave" id="adm-autosave-box">💾 Browser mein autosaved draft mila hai. <button type="button" class="btn ghost adm-btn-small" id="adm-autosave-restore">Restore Draft</button> <button type="button" class="btn ghost adm-btn-small" id="adm-autosave-discard">Discard</button></div>
+      <div class="adm-edit-grid"><div>
       <div class="adm-box">
-        <label class="fl">Title *</label><input type="text" name="title" id="adm-title" value="${v('title')}" required maxlength="220">
-        <label class="fl">Slug (URL) *</label><input type="text" name="slug" id="adm-slug" value="${v('slug')}" required pattern="[a-z0-9-]+" ${isNew ? '' : 'data-locked="1"'}>
-        <p class="adm-muted">URL: neio.pk/<span id="adm-slug-preview">${v('slug') || 'slug'}</span>/</p>
-        <label class="fl">Status</label>
-        <select name="status">
-          <option value="publish" ${status !== 'draft' ? 'selected' : ''}>Publish — make live</option>
-          <option value="draft" ${status === 'draft' ? 'selected' : ''}>Draft — keep hidden for now</option>
-        </select>
+        <label class="fl">Title *</label>
+        <input type="text" name="title" id="adm-title" class="adm-title-input" value="${v('title')}" required maxlength="220" placeholder="Page title likhen">
+        <label class="fl">Slug (URL) *</label>
+        <input type="text" name="slug" id="adm-slug" value="${v('slug')}" required pattern="[a-z0-9-]+" ${isNew ? '' : 'data-locked="1"'}>
+        <p class="adm-muted">URL: neio.pk/<span id="adm-slug-preview">${v('slug') || 'slug'}</span>/ ${isNew ? '' : '— changing the slug of a live page will break the old URL, be careful.'}</p>
+      </div>
+      <div class="adm-box"><h3>Content</h3>
+        <div class="adm-rte">
+          <div class="adm-rte-bar" role="toolbar" aria-label="Editor toolbar">
+            <select id="adm-block" title="Paragraph style"><option value="p">Paragraph</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="h4">Heading 4</option></select>
+            <span class="adm-rte-sep"></span>
+            <button type="button" data-cmd="bold" title="Bold"><b>B</b></button>
+            <button type="button" data-cmd="italic" title="Italic"><i>I</i></button>
+            <button type="button" data-cmd="underline" title="Underline"><u>U</u></button>
+            <button type="button" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+            <span class="adm-rte-sep"></span>
+            <button type="button" data-cmd="insertUnorderedList" title="Bullet list">• List</button>
+            <button type="button" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+            <button type="button" data-cmd="justifyLeft" title="Align left">⬅</button>
+            <button type="button" data-cmd="justifyCenter" title="Align center">↔</button>
+            <button type="button" data-cmd="justifyRight" title="Align right">➡</button>
+            <span class="adm-rte-sep"></span>
+            <button type="button" id="adm-link-btn" title="Add link">🔗 Link</button>
+            <button type="button" id="adm-img-btn" title="Insert image">🖼️ Image</button>
+            <button type="button" id="adm-table-btn" title="Insert table">▦ Table</button>
+            <button type="button" id="adm-quote-btn" title="Quote">❝ Quote</button>
+            <button type="button" data-cmd="insertHorizontalRule" title="Divider">―</button>
+            <span class="adm-rte-sep"></span>
+            <button type="button" data-cmd="undo" title="Undo">↶</button>
+            <button type="button" data-cmd="redo" title="Redo">↷</button>
+            <button type="button" data-cmd="removeFormat" title="Clear formatting">✕ Format</button>
+            <span class="adm-rte-tabs"><button type="button" id="adm-tab-visual" class="on">Visual</button><button type="button" id="adm-tab-html">HTML</button></span>
+          </div>
+          <div class="adm-visual" id="adm-visual" contenteditable="true" spellcheck="true" aria-label="Page content visual editor"></div>
+          <textarea name="content_html" id="adm-content" class="adm-html" rows="26" spellcheck="false" style="display:none">${v('content_html')}</textarea>
+          <div class="adm-rte-foot"><span id="adm-word-count">0 words</span><span id="adm-autosave-status">Autosave on</span></div>
+        </div>
+        <p style="margin-top:14px"><button type="button" class="btn ghost adm-btn-small" id="adm-preview-btn">Show / Hide Preview</button></p>
+        <iframe class="adm-preview" id="adm-preview" sandbox="" title="Page preview" style="display:none"></iframe>
+      </div>
+      <div class="adm-box"><h3>SEO</h3>
         <label class="fl">Meta Title <span class="adm-count" data-count-for="adm-meta-title" data-limit="60"></span></label>
         <input type="text" name="meta_title" id="adm-meta-title" value="${v('meta_title')}">
         <label class="fl">Meta Description <span class="adm-count" data-count-for="adm-meta-desc" data-limit="160"></span></label>
         <textarea name="meta_description" id="adm-meta-desc" rows="3">${v('meta_description')}</textarea>
-        <label class="fl">Content (HTML)</label>
-        <textarea name="content_html" id="adm-content" rows="22" spellcheck="false">${v('content_html')}</textarea>
-        <p style="margin-top:14px"><button type="button" class="btn ghost adm-btn-small" id="adm-preview-btn">Show / Hide Preview</button></p>
-        <iframe class="adm-preview" id="adm-preview" sandbox="" title="Page preview" style="display:none"></iframe>
+        <div id="adm-seo-checks"></div>
       </div>
-      <p><button class="btn">${isNew ? 'Save Page' : 'Save Changes'}</button>
-      <a class="btn ghost" href="/admin/pages">Back to List</a></p></form>
+      </div>
+      <aside class="adm-edit-side">
+      <div class="adm-box"><h3>Publish</h3>
+        <label class="fl">Status</label>
+        <select name="status" id="adm-status">
+          <option value="publish" ${status !== 'draft' ? 'selected' : ''}>Publish — make live</option>
+          <option value="draft" ${status === 'draft' ? 'selected' : ''}>Draft — keep hidden for now</option>
+        </select>
+        <p><button class="btn" style="width:100%">${isNew ? 'Publish / Save Page' : 'Save Changes'}</button></p>
+        <p><a class="btn ghost" style="width:100%;text-align:center" href="/admin/pages">Back to List</a></p>
+      </div>
+      <div class="adm-box"><h3>Page Image</h3>
+        <p class="adm-muted">Content mein image lagane ke liye Media Library se choose karen, ya nayi image upload karen.</p>
+        <p><button type="button" class="btn ghost adm-btn-small" id="adm-img-pick">🖼️ Media Library se Choose</button></p>
+        <p class="adm-muted"><a href="/admin/media" target="_blank" rel="noopener">Upload new image ↗</a></p>
+      </div>
+      </aside></div>
+      <div class="adm-publish-bar"><button class="btn">${isNew ? 'Publish / Save Page' : 'Save Changes'}</button>
+      <a class="btn ghost" href="/admin/pages">Back to List</a><span class="adm-muted" id="adm-bar-status"></span></div>
+      </form>
+      <div class="adm-picker" id="adm-picker" role="dialog" aria-modal="true" aria-label="Media library picker">
+        <div class="adm-picker-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3 style="margin:0;color:#0B2A4A">Media Library</h3><button type="button" class="btn ghost adm-btn-small" id="adm-picker-close">Close ✕</button></div>
+        <p class="adm-muted">Image par click karen — page content mein lag jayegi.</p>
+        <div class="adm-picker-grid">${mediaItems.length ? mediaItems.map(it => { const u = it.is_db ? '/media-db/' + it.id : it.url; return `<button type="button" class="adm-pick" data-url="${esc(u)}" data-alt="${esc(it.alt || it.title || '')}"><img src="${esc(u)}" alt="" loading="lazy"><span>${esc(it.title || u)}</span></button>`; }).join('') : '<p class="adm-muted">Media library khaali hai. Pehle <a href="/admin/media">image upload</a> karen.</p>'}</div>
+        </div></div>
+      ${isNew ? '' : `<div class="adm-box" style="border-color:#f3c2c2"><h3>Delete this page</h3>
+        <p class="adm-muted">Page delete ho jayega. Ye wapas nahi aayega.</p>
+        ${deleteForm(`/admin/pages/${p.id}/delete`, 'Delete Page')}</div>`}
       <script>
       (function(){
         var title=document.getElementById('adm-title'),slug=document.getElementById('adm-slug'),prev=document.getElementById('adm-slug-preview');
+        var visual=document.getElementById('adm-visual'),htmlBox=document.getElementById('adm-content');
+        var form=title.closest('form'),mode='visual';
         function slugify(s){return s.toLowerCase().trim().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');}
-        slug.addEventListener('input',function(){slug.dataset.touched='1';prev.textContent=slug.value||'slug';});
-        if(!slug.dataset.locked)title.addEventListener('input',function(){if(!slug.dataset.touched){slug.value=slugify(title.value);prev.textContent=slug.value||'slug';}});
+        slug.addEventListener('input',function(){slug.dataset.touched='1';prev.textContent=slug.value||'slug';seoChecks();});
+        if(!slug.dataset.locked)title.addEventListener('input',function(){if(!slug.dataset.touched){slug.value=slugify(title.value);prev.textContent=slug.value||'slug';}seoChecks();});
+        else title.addEventListener('input',seoChecks);
         document.querySelectorAll('[data-count-for]').forEach(function(el){
           var input=document.getElementById(el.dataset.countFor),limit=+el.dataset.limit;
           function upd(){var n=input.value.length;el.textContent='('+n+' / '+limit+' characters)';el.classList.toggle('over',n>limit);}
-          input.addEventListener('input',upd);upd();});
+          input.addEventListener('input',function(){upd();seoChecks();});upd();});
+        function syncFromVisual(){htmlBox.value=visual.innerHTML;}
+        function syncFromHtml(){visual.innerHTML=htmlBox.value||'<p></p>';}
+        function words(){var t=(visual.innerText||'').trim();var n=t?t.split(/\s+/).length:0;
+          document.getElementById('adm-word-count').textContent=n+' words · '+Math.max(1,Math.round(n/200))+' min read';seoChecks();}
+        function seoChecks(){var box=document.getElementById('adm-seo-checks');if(!box)return;
+          var mt=document.getElementById('adm-meta-title').value.trim(),md=document.getElementById('adm-meta-desc').value.trim();
+          var t=(visual.innerText||'').trim(),n=t?t.split(/\s+/).length:0;
+          var rows=[['Title likha hai',!!title.value.trim()],['Slug set hai',!!slug.value.trim()],
+            ['Meta title 60 characters ke andar',!!mt&&mt.length<=60],['Meta description 160 characters ke andar',!!md&&md.length<=160],
+            ['Content 100+ words',n>=100],['Content mein heading (H2/H3)',/<h[23][ >]/i.test(htmlBox.value)]];
+          box.innerHTML=rows.map(function(r){return '<p class="adm-seo-check"><b class="'+(r[1]?'ok':'no')+'">'+(r[1]?'✅':'⚠️')+'</b> '+r[0]+'</p>';}).join('');}
+        syncFromHtml();words();
+        function setMode(m){if(m===mode)return;if(m==='html'){syncFromVisual();visual.style.display='none';htmlBox.style.display='block';}
+          else{syncFromHtml();htmlBox.style.display='none';visual.style.display='block';}
+          mode=m;document.getElementById('adm-tab-visual').classList.toggle('on',m==='visual');
+          document.getElementById('adm-tab-html').classList.toggle('on',m==='html');words();}
+        document.getElementById('adm-tab-visual').addEventListener('click',function(){setMode('visual');});
+        document.getElementById('adm-tab-html').addEventListener('click',function(){setMode('html');});
+        document.querySelectorAll('[data-cmd]').forEach(function(btn){btn.addEventListener('mousedown',function(e){e.preventDefault();});
+          btn.addEventListener('click',function(){setMode('visual');visual.focus();document.execCommand(btn.dataset.cmd,false,null);syncFromVisual();words();queueSave();});});
+        document.getElementById('adm-block').addEventListener('change',function(){setMode('visual');visual.focus();
+          document.execCommand('formatBlock',false,this.value);syncFromVisual();words();queueSave();});
+        function insertHtml(h){setMode('visual');visual.focus();document.execCommand('insertHTML',false,h);syncFromVisual();words();queueSave();}
+        document.getElementById('adm-link-btn').addEventListener('click',function(){var u=prompt('Link URL likhen (https://...)');if(!u)return;
+          setMode('visual');visual.focus();document.execCommand('createLink',false,u);syncFromVisual();queueSave();});
+        document.getElementById('adm-table-btn').addEventListener('click',function(){
+          insertHtml('<table><thead><tr><th>Item</th><th>Details</th></tr></thead><tbody><tr><td>—</td><td>—</td></tr><tr><td>—</td><td>—</td></tr></tbody></table><p></p>');});
+        document.getElementById('adm-quote-btn').addEventListener('click',function(){setMode('visual');visual.focus();
+          document.execCommand('formatBlock',false,'blockquote');syncFromVisual();queueSave();});
+        var picker=document.getElementById('adm-picker');
+        function openPicker(){picker.classList.add('open');}
+        function closePicker(){picker.classList.remove('open');}
+        document.getElementById('adm-img-btn').addEventListener('click',openPicker);
+        document.getElementById('adm-img-pick').addEventListener('click',openPicker);
+        document.getElementById('adm-picker-close').addEventListener('click',closePicker);
+        picker.addEventListener('click',function(e){if(e.target===picker)closePicker();});
+        document.querySelectorAll('.adm-pick').forEach(function(btn){btn.addEventListener('click',function(){
+          var u=btn.dataset.url,alt=(btn.dataset.alt||'').replace(/"/g,'&quot;');
+          insertHtml('<p><img src="'+u+'" alt="'+alt+'"></p><p></p>');closePicker();});});
+        visual.addEventListener('input',function(){syncFromVisual();words();queueSave();});
+        htmlBox.addEventListener('input',function(){syncFromHtml();words();queueSave();});
         var btn=document.getElementById('adm-preview-btn'),frame=document.getElementById('adm-preview');
         btn.addEventListener('click',function(){
-          if(frame.style.display==='none'){
-            frame.srcdoc='<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;line-height:1.65;padding:22px;color:#12212e}img{max-width:100%}<\\/style></head><body><h1>'+title.value.replace(/</g,'&lt;')+'</h1>'+document.getElementById('adm-content').value+'</body></html>';
+          if(frame.style.display==='none'){if(mode==='visual')syncFromVisual();
+            frame.srcdoc='<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:system-ui,sans-serif;line-height:1.65;padding:22px;color:#12212e}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:8px 12px}blockquote{border-left:4px solid #059669;padding:10px 16px;background:#f0f8f3}<\/style></head><body><h1>'+title.value.replace(/</g,'&lt;')+'</h1>'+htmlBox.value+'</body></html>';
             frame.style.display='block';
           }else{frame.style.display='none';}});
+        var key='neio-admin-page-'+(location.pathname.indexOf('/new')>-1?'new':location.pathname);
+        var saveTimer=null;
+        function snapshot(){if(mode==='visual')syncFromVisual();var data={};
+          form.querySelectorAll('input,textarea,select').forEach(function(el){if(!el.name||el.name==='_csrf')return;data[el.name]=el.value;});
+          data._savedAt=new Date().toISOString();return data;}
+        function queueSave(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){try{localStorage.setItem(key,JSON.stringify(snapshot()));
+          var t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+          document.getElementById('adm-autosave-status').textContent='Autosaved '+t;
+          document.getElementById('adm-bar-status').textContent='Draft autosaved '+t;}catch(e){}},700);}
+        form.addEventListener('input',queueSave);form.addEventListener('change',queueSave);
+        try{var saved=JSON.parse(localStorage.getItem(key)||'null');
+          if(saved&&(saved.title||saved.content_html)&&saved.content_html!==htmlBox.value){
+            document.getElementById('adm-autosave-box').style.display='block';
+            document.getElementById('adm-autosave-restore').addEventListener('click',function(){
+              form.querySelectorAll('input,textarea,select').forEach(function(el){if(el.name&&el.name in saved)el.value=saved[el.name];});
+              syncFromHtml();words();prev.textContent=slug.value||'slug';
+              document.getElementById('adm-autosave-box').style.display='none';});
+            document.getElementById('adm-autosave-discard').addEventListener('click',function(){
+              localStorage.removeItem(key);document.getElementById('adm-autosave-box').style.display='none';});
+          }}catch(e){}
+        form.addEventListener('submit',function(){if(mode==='visual')syncFromVisual();try{localStorage.removeItem(key);}catch(e){}});
       })();
       <\/script>`, error ? 400 : 200);
   };
