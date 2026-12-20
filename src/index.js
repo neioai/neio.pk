@@ -8,7 +8,7 @@ import {handleDashboard} from './dashboard.js';
 import {toolPage,TOOL_META} from './tools.js';
 import {createDb} from './supabase.js';
 import {passwordResetEmail,welcomeEmail,adminNewUserEmail,contactFormEmail,contactReplyEmail} from './email.js';
-import {publishTurkeyGuide,turkeyGuideLive,promoteScheduled} from './lib/publish.js';
+import {publishTurkeyGuide,turkeyGuideLive,publishMalaysiaGuide,malaysiaGuideLoaded,promoteScheduled} from './lib/publish.js';
 import {breadcrumbSchema,itemListSchema,webAppSchema,faqSchema,parseFaqs} from './seo.js';
 import {t,langFromPath} from './i18n.js';
 
@@ -95,9 +95,16 @@ async function tableCounts(db){
 const safeArr=async(fn)=>{ try{ const r=await fn(); return Array.isArray(r)?r:[]; }catch(e){ return []; } };
 // Scheduled publish + Turkey auto-publish. Isolate-level throttle: promote
 // har 60s, Turkey check jab tak live na ho har 5 min, live ho jaye to band.
-let _maintAt=0,_turkeyAt=0,_turkeyDone=false;
+let _maintAt=0,_turkeyAt=0,_turkeyDone=false,_malaysiaAt=0,_malaysiaDone=false;
 async function runMaintenance(db,env){
   const now=Date.now();
+  // Malaysia full content pehle load, phir promote (9 AM ke baad deploy ho to bhi live).
+  if(env.AUTO_PUBLISH_MALAYSIA==='1'&&!_malaysiaDone&&now-_malaysiaAt>300000){
+    _malaysiaAt=now;
+    if(await malaysiaGuideLoaded(db).catch(()=>false)) _malaysiaDone=true;
+    else { const r=await publishMalaysiaGuide(db).catch(e=>({ok:false,error:String(e?.message||e)}));
+      if(r.ok) _malaysiaDone=true; else console.error('malaysia load failed:',r.error||'unknown'); }
+  }
   if(now-_maintAt>60000){ _maintAt=now; await promoteScheduled(db).catch(()=>{}); }
   if(env.AUTO_PUBLISH_TURKEY==='1'&&!_turkeyDone&&now-_turkeyAt>300000){
     _turkeyAt=now;
@@ -348,6 +355,13 @@ $func$`);
     try{
       const r=await publishTurkeyGuide(db);
       if(r.ok) _turkeyDone=true;
+      return json({...r,counts:await tableCounts(db)});
+    }catch(e){ return json({ok:false,error:String(e.message||e).slice(0,300)},500); }
+  }
+  if(path==='/api/admin/publish-malaysia'&&req.method==='POST'){
+    try{
+      const r=await publishMalaysiaGuide(db);
+      if(r.ok){ _malaysiaDone=true; await promoteScheduled(db).catch(()=>{}); }
       return json({...r,counts:await tableCounts(db)});
     }catch(e){ return json({ok:false,error:String(e.message||e).slice(0,300)},500); }
   }

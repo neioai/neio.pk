@@ -177,3 +177,25 @@ export async function createPlanDrafts(db, now = new Date()) {
   }
   return { created, skipped };
 }
+
+// Malaysia guide (Day 2): full draft scheduled post mein load karo.
+// Status scheduled rehta hai (20 Dec 2026 04:00 UTC = 9 AM PKT), waqt par
+// promoteScheduled publish karega. Pehle se publish ho to SQL status rakhta hai.
+export const MALAYSIA_SLUG = 'malaysia-evisa-guide-for-pakistanis';
+export const MALAYSIA_SQL_URL = 'https://raw.githubusercontent.com/neioai/neio.pk/main/supabase/malaysia-guide.sql';
+export async function malaysiaGuideLoaded(db) {
+  const post = await db.prepare(
+    "SELECT id,status,LENGTH(content_html) n FROM posts WHERE slug='malaysia-evisa-guide-for-pakistanis'"
+  ).first().catch(() => null);
+  return !!post && Number(post.n) > 1500;
+}
+export async function publishMalaysiaGuide(db, fetchFn = fetch) {
+  const res = await fetchFn(MALAYSIA_SQL_URL);
+  if (!res.ok) throw new Error('malaysia-guide fetch ' + res.status);
+  const { statements, chunks } = await runSqlText(db, await res.text());
+  const post = await db.prepare(
+    "SELECT id,slug,title,status,published_at,LENGTH(content_html) n FROM posts WHERE slug='malaysia-evisa-guide-for-pakistanis'"
+  ).first().catch(() => null);
+  return { ok: !!post && Number(post.n) > 1500, post, statements, chunks,
+    url: 'https://neio.pk/' + MALAYSIA_SLUG + '/' };
+}
