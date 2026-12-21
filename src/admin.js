@@ -1,6 +1,7 @@
 import {createDb} from './supabase.js';
 import {emailHealth, testEmail, passwordResetEmail} from './email.js';
 import {publishTurkeyGuide, turkeyGuideLive, createPlanDrafts, pktInputToUtcSql, utcSqlToPktInput, utcSqlToPktLabel} from './lib/publish.js';
+import {ensureAnalytics, pktDayStartSql, pktLabel} from './analytics.js';
 // Neio.pk Admin Panel module.
 // Parent integration: import {handleAdmin} from './admin.js';
 //   const r = await handleAdmin(req, env, url, user, helpers);
@@ -11,6 +12,7 @@ import {publishTurkeyGuide, turkeyGuideLive, createPlanDrafts, pktInputToUtcSql,
 
 const NAV = [
   ['/admin', 'Dashboard', '🏠'],
+  ['/admin/analytics', 'Analytics', '📈'],
   ['/admin/posts', 'Posts / Guides', '📝'],
   ['/admin/pages', 'Pages', '📄'],
   ['/admin/categories', 'Categories', '🗂️'],
@@ -291,6 +293,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
         <a class="btn ghost adm-btn-small" href="/admin/pages/new">+ New Page</a>
         <a class="btn ghost adm-btn-small" href="/admin/media">🖼️ Add Media</a>
         <a class="btn ghost adm-btn-small" href="/admin/users">👥 Users</a>
+        <a class="btn ghost adm-btn-small" href="/admin/analytics">📈 Analytics</a>
         <a class="btn ghost adm-btn-small" href="/admin/seo">🔍 SEO</a>
         <a class="btn ghost adm-btn-small" href="/" target="_blank" rel="noopener">🌐 Live Site ↗</a>
       </div>
@@ -1476,6 +1479,146 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
       </div>`);
   }
 
+  // ================= Analytics (apna system, 21 Dec 2026) =================
+  if (path === '/admin/analytics/ga' && isPost) {
+    const ga = field(form, 'ga_id').toUpperCase();
+    if (ga && !/^G-[A-Z0-9]{4,20}$/.test(ga))
+      return redirect('/admin/analytics?err=' + encodeURIComponent('GA4 Measurement ID G- se shuru hota hai, masalan G-XXXXXXXXXX. Dobara check karke dalen.'));
+    await saveSettings({ ga_id: ga });
+    return redirect('/admin/analytics?msg=' + encodeURIComponent(ga
+      ? 'Google Analytics (GA4) attach ho gaya: ' + ga + '. Data GA4 dashboard mein kuch ghanton mein nazar aana shuru hoga.'
+      : 'Google Analytics ID hata diya gaya hai.'));
+  }
+  if (path === '/admin/analytics' && !isPost) {
+    await ensureAnalytics(db).catch(() => {});
+    const days = [7, 30, 90].includes(parseInt(url.searchParams.get('days'), 10))
+      ? parseInt(url.searchParams.get('days'), 10) : 30;
+    const today = pktDayStartSql(0), yesterday = pktDayStartSql(-1);
+    const d7 = pktDayStartSql(-6), d30 = pktDayStartSql(-29), rangeStart = pktDayStartSql(-(days - 1));
+    const liveSince = new Date(Date.now() - 30 * 60000).toISOString().slice(0, 19).replace('T', ' ');
+    const sum = await safeFirst(`SELECT
+      COUNT(DISTINCT CASE WHEN is_bot=0 AND created_at>=? THEN visitor_hash END) v_today,
+      COALESCE(SUM(CASE WHEN is_bot=0 AND created_at>=? THEN 1 ELSE 0 END),0) p_today,
+      COUNT(DISTINCT CASE WHEN is_bot=0 AND created_at>=? AND created_at<? THEN visitor_hash END) v_yesterday,
+      COALESCE(SUM(CASE WHEN is_bot=0 AND created_at>=? AND created_at<? THEN 1 ELSE 0 END),0) p_yesterday,
+      COUNT(DISTINCT CASE WHEN is_bot=0 AND created_at>=? THEN visitor_hash END) v_7,
+      COALESCE(SUM(CASE WHEN is_bot=0 AND created_at>=? THEN 1 ELSE 0 END),0) p_7,
+      COUNT(DISTINCT CASE WHEN is_bot=0 AND created_at>=? THEN visitor_hash END) v_30,
+      COALESCE(SUM(CASE WHEN is_bot=0 AND created_at>=? THEN 1 ELSE 0 END),0) p_30,
+      COALESCE(SUM(CASE WHEN is_bot=1 AND created_at>=? THEN 1 ELSE 0 END),0) bots_today,
+      COALESCE(SUM(CASE WHEN is_bot=1 AND created_at>=? THEN 1 ELSE 0 END),0) bots_30,
+      COUNT(DISTINCT CASE WHEN is_bot=0 AND created_at>=? THEN visitor_hash END) live_visitors,
+      COALESCE(SUM(CASE WHEN is_bot=0 AND created_at>=? THEN 1 ELSE 0 END),0) live_views
+      FROM pageviews WHERE created_at>=?`,
+      [today, today, yesterday, today, yesterday, today, d7, d7, d30, d30, today, d30, liveSince, liveSince, d30],
+      { v_today: 0, p_today: 0, v_yesterday: 0, p_yesterday: 0, v_7: 0, p_7: 0, v_30: 0, p_30: 0, bots_today: 0, bots_30: 0, live_visitors: 0, live_views: 0 });
+    // Rozana chart (pichle 14 din, PKT) — ek query, portable SQL.
+    const dayCases = [], dayBinds = [];
+    for (let i = 13; i >= 0; i--) {
+      dayCases.push(`COUNT(DISTINCT CASE WHEN is_bot=0 AND created_at>=? AND created_at<? THEN visitor_hash END) v${i},
+        COALESCE(SUM(CASE WHEN is_bot=0 AND created_at>=? AND created_at<? THEN 1 ELSE 0 END),0) p${i}`);
+      dayBinds.push(pktDayStartSql(-i), pktDayStartSql(-i + 1), pktDayStartSql(-i), pktDayStartSql(-i + 1));
+    }
+    const daily = await safeFirst(
+      `SELECT ${dayCases.join(',')} FROM pageviews WHERE created_at>=?`,
+      [...dayBinds, pktDayStartSql(-13)], {});
+    const breakdown = (cols, extra = '', limit = 15) => safeAll(
+      `SELECT ${cols}, COUNT(*) views, COUNT(DISTINCT visitor_hash) visitors FROM pageviews
+       WHERE is_bot=0 AND created_at>=? ${extra} GROUP BY ${cols} ORDER BY views DESC LIMIT ${limit}`,
+      [rangeStart]);
+    const [topPages, sources, countries, cities, devices, browsers, bots, recent, settings] = await Promise.all([
+      breakdown('path'), breakdown('source'),
+      breakdown('country', "AND country<>''"), breakdown('city,country', "AND city<>''"),
+      breakdown('device'), breakdown('browser'),
+      safeAll(`SELECT bot_name, COUNT(*) views FROM pageviews WHERE is_bot=1 AND created_at>=?
+               GROUP BY bot_name ORDER BY views DESC LIMIT 15`, [rangeStart]),
+      safeAll(`SELECT path,source,country,city,device,browser,os,is_bot,bot_name,visitor_hash,created_at
+               FROM pageviews ORDER BY created_at DESC, id DESC LIMIT 30`),
+      readSettings(),
+    ]);
+    const COUNTRY = { PK: 'Pakistan', IN: 'India', AE: 'UAE', SA: 'Saudi Arabia', QA: 'Qatar', GB: 'UK', US: 'USA', CA: 'Canada', AU: 'Australia', DE: 'Germany', IT: 'Italy', KW: 'Kuwait', OM: 'Oman', BH: 'Bahrain', MY: 'Malaysia', TH: 'Thailand', TR: 'Turkey', JP: 'Japan', BD: 'Bangladesh', NP: 'Nepal', LK: 'Sri Lanka' };
+    const num = n => Number(n || 0).toLocaleString('en-US');
+    const bars = (rows, labelFn) => {
+      if (!rows.length) return '<p class="adm-muted">Abhi data nahi hai.</p>';
+      const max = Math.max(...rows.map(r => Number(r.views) || 0), 1);
+      return rows.map(r => `<div class="adm-bar-row"><span>${labelFn(r)}</span>
+        <span class="adm-bar"><i style="width:${Math.max(2, Math.round(Number(r.views) / max * 100))}%"></i></span>
+        <b>${num(r.views)}</b></div>`).join('');
+    };
+    const pktTime = v => {
+      const d = new Date(String(v).replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(String(v)) ? '' : 'Z'));
+      if (isNaN(d)) return esc(v);
+      const p = new Date(d.getTime() + 5 * 3600000);
+      return p.toISOString().slice(0, 10) + ' ' + p.toISOString().slice(11, 16) + ' PKT';
+    };
+    const dayRows = [];
+    for (let i = 13; i >= 0; i--) dayRows.push({ label: pktLabel(-i).slice(5), views: daily['p' + i] || 0, visitors: daily['v' + i] || 0 });
+    const maxDay = Math.max(...dayRows.map(r => Number(r.views) || 0), 1);
+    const gaId = settings.ga_id || '';
+    const gaOk = /^G-[A-Z0-9]{4,20}$/i.test(gaId);
+    const card = (v, p, label) => `<div class="adm-stat"><b>${num(v)}</b><span>${label} visitors<br>${num(p)} pageviews</span></div>`;
+    return shell('Analytics', '/admin/analytics', `
+      <h2>📈 Analytics — Neio.pk Traffic</h2>
+      <p class="adm-sub">Apna analytics system: har visitor, article, source, city aur device yahan record hota hai (Pakistan time).
+      Admin ki apni visits count nahi hotin. Data is system ke live hone ke baad se jama ho raha hai.</p>
+      <div class="adm-stats">
+        ${card(sum.v_today, sum.p_today, 'Aaj (Today)')}
+        ${card(sum.v_yesterday, sum.p_yesterday, 'Kal (Yesterday)')}
+        ${card(sum.v_7, sum.p_7, 'Pichle 7 Din')}
+        ${card(sum.v_30, sum.p_30, 'Pichle 30 Din')}
+        <div class="adm-stat"><b>${num(sum.live_visitors)}</b><span>Live (pichle 30 min)<br>${num(sum.live_views)} pageviews</span></div>
+        <div class="adm-stat"><b>${num(sum.bots_today)}</b><span>Bots aaj<br>${num(sum.bots_30)} pichle 30 din</span></div>
+      </div>
+      <div class="adm-box"><h3>Rozana Traffic (pichle 14 din)</h3>
+        ${dayRows.map(r => `<div class="adm-bar-row"><span>${esc(r.label)}</span>
+          <span class="adm-bar"><i style="width:${Math.max(1, Math.round(Number(r.views) / maxDay * 100))}%"></i></span>
+          <b>${num(r.views)}</b></div>
+          <p class="adm-muted" style="margin:-4px 0 4px">${num(r.visitors)} visitors · ${num(r.views)} pageviews</p>`).join('')}
+      </div>
+      <p class="adm-quick">${[7, 30, 90].map(d => `<a class="btn ${d === days ? '' : 'ghost'} adm-btn-small" href="/admin/analytics?days=${d}">Pichle ${d} din</a>`).join('')}</p>
+      <div class="adm-two">
+        <div class="adm-box"><h3>🏆 Top Articles / Pages (${days} din)</h3>
+          ${bars(topPages, r => `<a href="${esc(r.path)}" target="_blank" rel="noopener">${esc(r.path)}</a> <span class="adm-muted">(${num(r.visitors)} visitors)</span>`)}</div>
+        <div class="adm-box"><h3>🔗 Traffic Source (${days} din)</h3>
+          ${bars(sources, r => `${esc(r.source || 'Direct')} <span class="adm-muted">(${num(r.visitors)} visitors)</span>`)}
+          <p class="adm-muted">Google se aane walon ke exact search words Google nahi deta — wo Search Console mein milte hain.</p></div>
+        <div class="adm-box"><h3>🌍 Countries (${days} din)</h3>
+          ${bars(countries, r => esc(COUNTRY[r.country] || r.country))}</div>
+        <div class="adm-box"><h3>🏙️ Cities (${days} din)</h3>
+          ${bars(cities, r => `${esc(r.city)} <span class="adm-muted">(${esc(COUNTRY[r.country] || r.country || '')})</span>`)}
+          <p class="adm-muted">Location IP address se approximate city level hai. Exact GPS location kisi website ko
+          visitor ki permission ke baghair nahi milti, is liye exact GPS yahan mumkin nahi — city hi sab se exact hai jo mil sakta hai.</p></div>
+        <div class="adm-box"><h3>📱 Devices (${days} din)</h3>${bars(devices, r => esc(r.device || 'Unknown'))}</div>
+        <div class="adm-box"><h3>🌐 Browsers (${days} din)</h3>${bars(browsers, r => esc(r.browser || 'Unknown'))}</div>
+      </div>
+      <div class="adm-box"><h3>🤖 Bots (${days} din) — ye asli visitors mein count nahi hote</h3>
+        ${bots.length ? bars(bots, r => esc(r.bot_name || 'Other Bot')) : '<p class="adm-muted">Is period mein koi bot visit record nahi hui.</p>'}</div>
+      <div class="adm-box"><h3>🔴 Live Recent Visits (akhri 30)</h3>
+        <div class="adm-tablewrap" style="margin:0"><table class="adm-table">
+        <tr><th>Time (PKT)</th><th>Page</th><th>Source</th><th>Location</th><th>Device</th><th>Visitor</th></tr>
+        ${recent.map(r => `<tr><td>${esc(pktTime(r.created_at))}</td>
+          <td><a href="${esc(r.path)}" target="_blank" rel="noopener">${esc(r.path)}</a>
+          ${Number(r.is_bot) ? `<span class="adm-badge off">🤖 ${esc(r.bot_name || 'Bot')}</span>` : ''}</td>
+          <td>${esc(r.source || 'Direct')}</td>
+          <td>${esc([r.city, COUNTRY[r.country] || r.country].filter(Boolean).join(', ') || 'Unknown')}</td>
+          <td>${esc(r.device || '')} · ${esc(r.browser || '')} · ${esc(r.os || '')}</td>
+          <td><code title="Privacy: raw IP store nahi hota, sirf hash">${esc(String(r.visitor_hash || '').slice(0, 8))}</code></td></tr>`).join('')
+          || '<tr><td colspan="6">Abhi koi visit record nahi hui. Website par pehli visit aate hi yahan nazar ayegi.</td></tr>'}
+        </table></div>
+        <p class="adm-muted" style="margin-top:12px">Privacy: visitor ka asal IP address store nahi hota — sirf ek hash code
+        banta hai taake unique visitors ginay ja saken. Refresh karne par nayi visits nazar ayengi.</p></div>
+      <div class="adm-box"><h3>Google Analytics (GA4) ${gaOk ? '✅ Attach hai' : '— abhi attach nahi'}</h3>
+        <p class="adm-muted">${gaOk
+          ? 'Measurement ID <b>' + esc(gaId) + '</b> website par laga hua hai. Reports Google Analytics dashboard mein milengi.'
+          : 'GA4 property bana kar Measurement ID (G-XXXXXXXXXX) yahan dalen, website par khud attach ho jayega. Apna analytics upar wala phir bhi chalta rahega.'}</p>
+        <form method="post" action="/admin/analytics/ga">${csrfField}
+        <div class="adm-row" style="margin:0">
+          <div class="grow"><label class="fl">GA4 Measurement ID</label>
+          <input type="text" name="ga_id" value="${esc(gaId)}" placeholder="G-XXXXXXXXXX"></div>
+          <button class="btn">${gaOk ? 'Update ID' : 'Attach GA4'}</button>
+        </div></form></div>`);
+  }
+
   // ================= Tools control =================
   if (path === '/admin/tools' && !isPost) {
     const rows = await safeAll('SELECT * FROM tools_config');
@@ -1535,6 +1678,12 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
         <label class="fl">YouTube URL</label><input type="url" name="youtube_url" value="${v('youtube_url')}" placeholder="https://youtube.com/@...">
         <label class="fl">Instagram URL</label><input type="url" name="instagram_url" value="${v('instagram_url')}" placeholder="https://instagram.com/...">
       </div>
+      <div class="adm-box"><h3>Google Analytics (GA4)</h3>
+        <label class="fl">GA4 Measurement ID</label>
+        <input type="text" name="ga_id" value="${v('ga_id')}" placeholder="G-XXXXXXXXXX">
+        <p class="adm-muted">ID dalte hi GA4 website par attach ho jayega. Apni traffic reports
+        <a href="/admin/analytics">Analytics page</a> par bhi milti hain, GA4 ke baghair bhi.</p>
+      </div>
       <div class="adm-box"><h3>Announcement Bar</h3>
         <label class="adm-check"><input type="checkbox" name="announcement_on" value="1" ${s.announcement_on === '1' ? 'checked' : ''}> Show announcement on the site</label>
         <label class="fl">Announcement Text</label>
@@ -1543,6 +1692,9 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
       <p><button class="btn">Save Settings</button></p></form>`);
   }
   if (path === '/admin/settings' && isPost) {
+    const gaId = field(form, 'ga_id').toUpperCase();
+    if (gaId && !/^G-[A-Z0-9]{4,20}$/.test(gaId))
+      return redirect('/admin/settings?err=' + encodeURIComponent('GA4 Measurement ID G- se shuru hota hai, masalan G-XXXXXXXXXX. Settings save nahi huin, ID theek karke dobara save karen.'));
     const hex = (name, d) => /^#[0-9a-fA-F]{6}$/.test(field(form, name)) ? field(form, name) : d;
     const safeSettingUrl = name => { const v = field(form, name); return (/^https:\/\/[^\s]+$/.test(v) || /^\/(?![/\\])[^\s]*$/.test(v)) ? v : ''; };
     await saveSettings({
@@ -1558,6 +1710,7 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
       instagram_url: safeSettingUrl('instagram_url'),
       announcement_text: field(form, 'announcement_text'),
       announcement_on: form.get('announcement_on') ? '1' : '0',
+      ga_id: gaId,
     });
     return redirect('/admin/settings?msg=' + encodeURIComponent('Site settings saved.'));
   }
@@ -1588,11 +1741,14 @@ export async function handleAdmin(req, env, url, user, helpers = {}) {
       <p><button class="btn">Save SEO Settings</button></p></form>`);
   }
   if (path === '/admin/seo' && isPost) {
+    const gaId = field(form, 'ga_id').toUpperCase();
+    if (gaId && !/^G-[A-Z0-9]{4,20}$/.test(gaId))
+      return redirect('/admin/seo?err=' + encodeURIComponent('GA4 Measurement ID G- se shuru hota hai, masalan G-XXXXXXXXXX.'));
     await saveSettings({
       default_meta_title: field(form, 'default_meta_title'),
       default_meta_description: field(form, 'default_meta_description'),
       indexing_on: form.get('indexing_on') ? '1' : '0',
-      ga_id: field(form, 'ga_id'),
+      ga_id: gaId,
       gsc_verification: field(form, 'gsc_verification'),
     });
     return redirect('/admin/seo?msg=' + encodeURIComponent('SEO settings saved.'));

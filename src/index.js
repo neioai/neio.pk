@@ -11,6 +11,7 @@ import {passwordResetEmail,welcomeEmail,adminNewUserEmail,contactFormEmail,conta
 import {publishTurkeyGuide,turkeyGuideLive,publishMalaysiaGuide,malaysiaGuideLoaded,publishThailandGuide,thailandGuideLoaded,publishItalyGuide,italyGuideLoaded,publishJapanGuide,japanGuideLoaded,publishBankGuide,bankGuideLoaded,publishGulfCvGuide,gulfCvGuideLoaded,promoteScheduled} from './lib/publish.js';
 import {breadcrumbSchema,itemListSchema,webAppSchema,faqSchema,parseFaqs} from './seo.js';
 import {t,langFromPath} from './i18n.js';
+import {shouldTrackPageview,recordPageview} from './analytics.js';
 
 const html=(body,status=200,headers={})=>new Response(body,{status,headers:{'content-type':'text/html;charset=utf-8',...headers}});
 const json=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json'}});
@@ -133,12 +134,28 @@ async function runMaintenance(db,env){
   }
 }
 
-export default{async fetch(req,env){
+export default{async fetch(req,env,ctx){
   const url=new URL(req.url);
   if(!['GET','HEAD','OPTIONS'].includes(req.method)&&!originOk(req))
     return withSecurityHeaders(json({ok:false,error:'Cross-site request blocked'},403),url.pathname);
-  const res=await handle(req,env,url);
-  return withSecurityHeaders(res,url.pathname);
+  const res=withSecurityHeaders(await handle(req,env,url),url.pathname);
+  // Apna analytics: public HTML pageview record (bots alag flag ke sath).
+  // Admin ki apni visits count nahi hotin. waitUntil se page slow nahi hota;
+  // local test mein ctx nahi hota, wahan await taake assertion foran check ho.
+  if(shouldTrackPageview(req,url.pathname,res)){
+    const task=(async()=>{
+      const db=createDb(env);
+      let userId=null;
+      if((req.headers.get('cookie')||'').includes('neio_session=')){
+        const u=await currentUser(db,req).catch(()=>null);
+        if(u?.role==='admin') return;
+        userId=u?.id??null;
+      }
+      await recordPageview(db,env,req,url,userId);
+    })().catch(e=>console.error('analytics record failed:',String(e?.message||e)));
+    if(ctx?.waitUntil) ctx.waitUntil(task); else await task;
+  }
+  return res;
 }};
 async function handle(req,env,url){
   let path=url.pathname;

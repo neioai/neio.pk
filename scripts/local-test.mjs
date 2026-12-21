@@ -414,4 +414,80 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
     assert(f+' scheduled full content',gsql.includes(slug)&&gsql.includes("'scheduled','"+dt+"'")
       &&gsql.length>15000&&(gsql.match(/"q":/g)||[]).length===8&&!gsql.includes('/blog/'+slug));
   }
+  // ---- Apna analytics system (21 Dec 2026) ----
+  const ana=await import('../src/analytics.js');
+  assert('source google',ana.classifySource('https://www.google.com/search?q=uk+visa')==='Google');
+  assert('source facebook',ana.classifySource('https://l.facebook.com/l.php?u=x')==='Facebook');
+  assert('source direct',ana.classifySource('')==='Direct');
+  assert('source utm whatsapp',ana.classifySource('','whatsapp')==='WhatsApp');
+  assert('source internal',ana.classifySource('https://neio.pk/blog/')==='Neio.pk (internal)');
+  const mob=ana.parseClient('Mozilla/5.0 (Linux; Android 14; SM-A155F) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36');
+  assert('client mobile chrome android',mob.device==='Mobile'&&mob.browser==='Chrome'&&mob.os==='Android'&&mob.isBot===0);
+  const gbot=ana.parseClient('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)');
+  assert('bot googlebot detect',gbot.isBot===1&&gbot.botName==='Googlebot');
+  assert('pkt day start',/^\d{4}-\d{2}-\d{2} 19:00:00$/.test(ana.pktDayStartSql(0,new Date('2026-12-21T10:00:00Z')))
+    &&ana.pktDayStartSql(0,new Date('2026-12-21T10:00:00Z'))==='2026-12-20 19:00:00');
+  // asal pageview record: Google se mobile visitor, Lahore
+  await worker.fetch(new Request('https://neio.pk/qatar-visit-visa-guide-for-pakistanis/',{headers:{
+    referer:'https://www.google.com/search?q=qatar+visa','cf-connecting-ip':'203.0.113.55','cf-ipcountry':'PK',
+    'user-agent':'Mozilla/5.0 (Linux; Android 14; SM-A155F) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36'}}),env);
+  const pvRow=sql.prepare("SELECT * FROM pageviews WHERE path='/qatar-visit-visa-guide-for-pakistanis/' ORDER BY id DESC LIMIT 1").get();
+  assert('pageview recorded source/device/country',!!pvRow&&pvRow.source==='Google'&&pvRow.device==='Mobile'
+    &&pvRow.country==='PK'&&pvRow.is_bot===0);
+  assert('visitor hash, raw ip nahi',pvRow.visitor_hash.length===32&&!JSON.stringify(pvRow).includes('203.0.113.55'));
+  // bot visit alag flag
+  await worker.fetch(new Request('https://neio.pk/blog/',{headers:{
+    'cf-connecting-ip':'66.249.66.1','user-agent':'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'}}),env);
+  const botRow=sql.prepare("SELECT * FROM pageviews WHERE bot_name='Googlebot' ORDER BY id DESC LIMIT 1").get();
+  assert('bot pageview flagged',!!botRow&&botRow.is_bot===1&&botRow.path==='/blog/');
+  // admin apni visit count nahi
+  const homeBefore=sql.prepare("SELECT COUNT(*) n FROM pageviews WHERE path='/'").get().n;
+  await worker.fetch(new Request('https://neio.pk/',{headers:{cookie:admCookie,'user-agent':'Mozilla/5.0 (Windows NT 10.0) Chrome/120.0'}}),env);
+  assert('admin visit not counted',sql.prepare("SELECT COUNT(*) n FROM pageviews WHERE path='/'").get().n===homeBefore);
+  // admin/login/api track nahi
+  const pvBefore=sql.prepare('SELECT COUNT(*) n FROM pageviews').get().n;
+  await worker.fetch(new Request('https://neio.pk/admin/analytics',{headers:{cookie:admCookie}}),env);
+  await worker.fetch(new Request('https://neio.pk/login'),env);
+  await worker.fetch(new Request('https://neio.pk/api/posts'),env);
+  assert('admin/login/api not tracked',sql.prepare('SELECT COUNT(*) n FROM pageviews').get().n===pvBefore);
+  // kal + city wala sample data dashboard ke liye
+  const insPv=sql.prepare(`INSERT INTO pageviews(path,source,country,city,device,browser,os,is_bot,bot_name,visitor_hash,created_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,datetime('now',?))`);
+  insPv.run('/uk-visit-visa-guide-for-pakistanis/','Facebook','PK','Lahore','Mobile','Chrome','Android',0,'','hash-yesterday-visitor-00000001','-1 days');
+  insPv.run('/uk-visit-visa-guide-for-pakistanis/','Google','PK','Karachi','Desktop','Chrome','Windows',0,'','hash-today-visitor-000000000001','-2 hours');
+  insPv.run('/cv-maker/','Direct','AE','Dubai','Mobile','Safari','iOS',0,'','hash-today-visitor-000000000002','-1 hours');
+  const anaPage=await worker.fetch(new Request('https://neio.pk/admin/analytics',{headers:{cookie:admCookie}}),env);
+  const anaT=await anaPage.text();
+  assert('admin analytics page 200 + cards',anaPage.status===200&&anaT.includes('Aaj (Today)')
+    &&anaT.includes('Kal (Yesterday)')&&anaT.includes('Pichle 7 Din')&&anaT.includes('Pichle 30 Din')
+    &&anaT.includes('Live (pichle 30 min)'));
+  assert('analytics top articles + sources',anaT.includes('Top Articles')
+    &&anaT.includes('/uk-visit-visa-guide-for-pakistanis/')&&anaT.includes('Traffic Source')
+    &&anaT.includes('Facebook')&&anaT.includes('Google'));
+  assert('analytics countries cities devices bots',anaT.includes('Pakistan')&&anaT.includes('Lahore')
+    &&anaT.includes('Devices')&&anaT.includes('Mobile')&&anaT.includes('Bots')&&anaT.includes('Googlebot'));
+  assert('analytics recent + gps note + privacy',anaT.includes('Live Recent Visits')
+    &&anaT.includes('Exact GPS')&&anaT.includes('raw IP store nahi hota'));
+  assert('analytics daily chart + range',anaT.includes('Rozana Traffic')&&anaT.includes('days=90'));
+  const anaGuest=await worker.fetch(new Request('https://neio.pk/admin/analytics'),env);
+  assert('analytics guest blocked',anaGuest.status===302);
+  // GA4 attach admin se
+  const csrfAna=anaT.match(/name="_csrf" value="([a-f0-9]+)"/)[1];
+  const gaForm=new FormData();gaForm.set('_csrf',csrfAna);gaForm.set('ga_id','G-TEST123456');
+  const gaResp=await worker.fetch(new Request('https://neio.pk/admin/analytics/ga',{method:'POST',headers:{cookie:admCookie},body:gaForm}),env);
+  assert('ga4 attach saves',gaResp.status===302
+    &&sql.prepare("SELECT value FROM settings WHERE key='ga_id'").get().value==='G-TEST123456');
+  const homeGa=await (await worker.fetch(new Request('https://neio.pk/'),env)).text();
+  assert('ga4 script on site',homeGa.includes('googletagmanager.com/gtag/js?id=G-TEST123456'));
+  const gaBad=new FormData();gaBad.set('_csrf',csrfAna);gaBad.set('ga_id','UA-12345');
+  const gaBadResp=await worker.fetch(new Request('https://neio.pk/admin/analytics/ga',{method:'POST',headers:{cookie:admCookie},body:gaBad}),env);
+  assert('ga4 invalid id rejected',gaBadResp.status===302
+    &&decodeURIComponent(gaBadResp.headers.get('location')||'').includes('err=')
+    &&sql.prepare("SELECT value FROM settings WHERE key='ga_id'").get().value==='G-TEST123456');
+  const setPage=await (await worker.fetch(new Request('https://neio.pk/admin/settings',{headers:{cookie:admCookie}}),env)).text();
+  assert('settings ga4 field',setPage.includes('GA4 Measurement ID')&&setPage.includes('value="G-TEST123456"'));
+  const anaSql=fs.readFileSync('supabase/analytics.sql','utf8');
+  assert('analytics sql table+rpc+rls',anaSql.includes('create table if not exists public.pageviews')
+    &&anaSql.includes('function public.neio_analytics')&&anaSql.includes('enable row level security')
+    &&anaSql.includes('grant execute on function public.neio_analytics(integer) to service_role'));
 console.log('ALL ASSERTIONS DONE');

@@ -61,3 +61,15 @@ INSERT OR IGNORE INTO tools_config(slug,enabled,guest_limit) VALUES
  ('cv-maker',1,'Guest 2 templates'),('visa-document-checklist-builder',1,'Guest basic'),
  ('visa-fee-calculator',1,'Guest basic'),('visa-refusal-self-audit',1,'Guest basic'),
  ('visa-timeline-planner',1,'Guest basic'),('cover-letter-outline-builder',1,'Guest basic');
+-- Apna analytics pageviews (21 Dec 2026, local sqlite version)
+CREATE TABLE IF NOT EXISTS pageviews(
+ id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL,
+ source TEXT NOT NULL DEFAULT 'Direct', referrer_host TEXT DEFAULT '',
+ utm_source TEXT DEFAULT '', utm_medium TEXT DEFAULT '', utm_campaign TEXT DEFAULT '',
+ country TEXT DEFAULT '', city TEXT DEFAULT '', region TEXT DEFAULT '', timezone TEXT DEFAULT '',
+ latitude REAL, longitude REAL, device TEXT DEFAULT '', browser TEXT DEFAULT '', os TEXT DEFAULT '',
+ is_bot INTEGER NOT NULL DEFAULT 0, bot_name TEXT DEFAULT '',
+ visitor_hash TEXT NOT NULL DEFAULT '', user_id INTEGER, language TEXT DEFAULT '',
+ created_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE INDEX IF NOT EXISTS idx_pageviews_created ON pageviews(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_pageviews_path_created ON pageviews(path,created_at DESC);
