@@ -6,6 +6,7 @@ import {handleAdmin} from './admin.js';
 import {handleGoogle,googleButton} from './google.js';
 import {handleDashboard} from './dashboard.js';
 import {toolPage,TOOL_META} from './tools.js';
+import {BUILTIN_TOOL_PAGES} from './new-tools.js';
 import {createDb} from './supabase.js';
 import {passwordResetEmail,welcomeEmail,adminNewUserEmail,contactFormEmail,contactReplyEmail} from './email.js';
 import {publishTurkeyGuide,turkeyGuideLive,publishMalaysiaGuide,malaysiaGuideLoaded,publishThailandGuide,thailandGuideLoaded,publishItalyGuide,italyGuideLoaded,publishJapanGuide,japanGuideLoaded,publishBankGuide,bankGuideLoaded,publishGulfCvGuide,gulfCvGuideLoaded,promoteScheduled} from './lib/publish.js';
@@ -725,7 +726,10 @@ $func$`);
       ]);
       return html(guide(p,user,settings,{latest,related,categories,lang,cat_name:pc?.name||''}));
     }
-    const pg=await db.prepare("SELECT * FROM pages WHERE slug=? AND COALESCE(status,'publish')='publish'").bind(slug).first();
+    let pg=await db.prepare("SELECT * FROM pages WHERE slug=? AND COALESCE(status,'publish')='publish'").bind(slug).first();
+    // Code-defined tools (photo maker, bank calculator): DB page na ho tab bhi
+    // live; DB page ho to us ke meta fields, content hamesha code wala tool.
+    if(BUILTIN_TOOL_PAGES[slug]) pg={...BUILTIN_TOOL_PAGES[slug],...(pg?{meta_title:pg.meta_title||BUILTIN_TOOL_PAGES[slug].meta_title,meta_description:pg.meta_description||BUILTIN_TOOL_PAGES[slug].meta_description}:{})};
     if(pg){
       if(!path.endsWith('/')) return new Response(null,{status:301,headers:{location:'/'+slug+'/'}});
       if(slug==='about-neio'){

@@ -71,6 +71,8 @@ const en = {
     'visa-refusal-self-audit': ['Visa Refusal Self-Audit', 'Understand your refusal and prepare again.'],
     'visa-timeline-planner': ['Visa Timeline Planner', 'Plan your application timeline.'],
     'cover-letter-outline-builder': ['Cover Letter Builder', 'Prepare a cover letter outline.'],
+    'visa-photo-maker': ['Visa Photo Maker', 'Passport size photo, KB resize and print sheet — free.'],
+    'bank-statement-calculator': ['Bank Statement Calculator', 'How much balance for your visit visa trip.'],
   },
 };
 

@@ -30,7 +30,9 @@ export const toolsList=[
  {slug:'visa-fee-calculator',icon:'🧮',name:'Visa Fee Calculator',desc:'Work out your visa fee.'},
  {slug:'visa-refusal-self-audit',icon:'🔍',name:'Visa Refusal Self-Audit',desc:'Understand your refusal and prepare again.'},
  {slug:'visa-timeline-planner',icon:'🗓️',name:'Visa Timeline Planner',desc:'Plan your application timeline.'},
- {slug:'cover-letter-outline-builder',icon:'✉️',name:'Cover Letter Builder',desc:'Prepare a cover letter outline.'}];
+ {slug:'cover-letter-outline-builder',icon:'✉️',name:'Cover Letter Builder',desc:'Prepare a cover letter outline.'},
+ {slug:'visa-photo-maker',icon:'📸',name:'Visa Photo Maker',desc:'Passport size photo, KB resize and print sheet — free.'},
+ {slug:'bank-statement-calculator',icon:'🏦',name:'Bank Statement Calculator',desc:'How much balance for your visit visa trip.'}];
 export const toolCard=(x,lang='en')=>`<div class="card"><div class="tool-ic">${x.icon}</div><div class="pad"><h3><a href="/${x.slug}/">${esc(toolName(lang,x.slug,x.name))}</a></h3><p>${esc(toolDesc(lang,x.slug,x.desc))}</p></div></div>`;
 
 export const blog=(posts=[],user,settings={},title='All Visa & Jobs Guides',desc='',canonical='https://neio.pk/blog/',lang='en')=>{posts=Array.isArray(posts)?posts:[];settings=settings||{};const T=t(lang);return layout({lang,noindex:canonical.endsWith('/search'),path:canonical.replace('https://neio.pk','')||'/blog/',title:title+' | Neio',desc:desc||'Free visa guides and jobs guides for Pakistanis, with fees, documents and official sources.',user,settings,canonical,schema:[breadcrumbSchema([{name:'Home',url:'/'},{name:title,url:canonical}]),itemListSchema(title,posts.map(p=>({name:p.title,url:'/'+p.slug+'/'})))],body:`

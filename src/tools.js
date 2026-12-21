@@ -59,6 +59,26 @@ export const TOOL_META = {
       'Keep up to 20 saved outlines in your account',
     ],
   },
+  'visa-photo-maker': {
+    name: 'Visa Photo Maker',
+    icon: '📸',
+    desc: 'Make passport and visa size photos free in your browser: Pakistan, DGIP, USA, UK, Schengen, Canada, UAE and Saudi sizes, KB resize and print sheet.',
+    advanced: [
+      'Save your country size and KB limit settings',
+      'Restore your settings on any device',
+      'Keep up to 20 saved photo setups in your account',
+    ],
+  },
+  'bank-statement-calculator': {
+    name: 'Bank Statement Calculator',
+    icon: '🏦',
+    desc: 'Estimate the bank balance you need for a visit visa from your real trip cost, with a safety buffer and statement checklist.',
+    advanced: [
+      'Save calculations for different countries and trips',
+      'Restore a saved calculation and compare balances',
+      'Keep up to 20 saved calculations in your account',
+    ],
+  },
 };
 
 const CSS = `

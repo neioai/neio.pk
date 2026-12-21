@@ -95,7 +95,7 @@ on conflict (key) do nothing;
 insert into public.tools_config(slug,enabled,guest_limit) values
  ('cv-maker',1,'Guest 2 templates'),('visa-document-checklist-builder',1,'Guest basic'),
  ('visa-fee-calculator',1,'Guest basic'),('visa-refusal-self-audit',1,'Guest basic'),
- ('visa-timeline-planner',1,'Guest basic'),('cover-letter-outline-builder',1,'Guest basic')
+ ('visa-timeline-planner',1,'Guest basic'),('cover-letter-outline-builder',1,'Guest basic'),('visa-photo-maker',1,'Guest free'),('bank-statement-calculator',1,'Guest basic')
 on conflict (slug) do nothing;
 
 alter table public.users add column if not exists last_login_at timestamptz;

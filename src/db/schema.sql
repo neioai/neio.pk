@@ -60,7 +60,7 @@ INSERT OR IGNORE INTO settings(key,value) VALUES
 INSERT OR IGNORE INTO tools_config(slug,enabled,guest_limit) VALUES
  ('cv-maker',1,'Guest 2 templates'),('visa-document-checklist-builder',1,'Guest basic'),
  ('visa-fee-calculator',1,'Guest basic'),('visa-refusal-self-audit',1,'Guest basic'),
- ('visa-timeline-planner',1,'Guest basic'),('cover-letter-outline-builder',1,'Guest basic');
+ ('visa-timeline-planner',1,'Guest basic'),('cover-letter-outline-builder',1,'Guest basic'),('visa-photo-maker',1,'Guest free'),('bank-statement-calculator',1,'Guest basic');
 -- Apna analytics pageviews (21 Dec 2026, local sqlite version)
 CREATE TABLE IF NOT EXISTS pageviews(
  id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL,

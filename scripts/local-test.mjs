@@ -490,4 +490,45 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   assert('analytics sql table+rpc+rls',anaSql.includes('create table if not exists public.pageviews')
     &&anaSql.includes('function public.neio_analytics')&&anaSql.includes('enable row level security')
     &&anaSql.includes('grant execute on function public.neio_analytics(integer) to service_role'));
+
+  // Naye tools: Visa Photo Maker + Bank Statement Calculator (21 Dec 2026)
+  const photoPage=await worker.fetch(new Request('https://neio.pk/visa-photo-maker/'),env);
+  const photoT=await photoPage.text();
+  assert('photo maker 200 + presets',photoPage.status===200&&photoT.includes('Visa Photo Maker')
+    &&photoT.includes('Pakistan Passport / CNIC')&&photoT.includes('350 x 467')
+    &&photoT.includes('USA Visa')&&photoT.includes('Canada Visa')
+    &&photoT.includes('UAE Visa')&&photoT.includes('Saudi Visa'));
+  assert('photo maker kb + sheet + privacy',photoT.includes('Under 50 KB')
+    &&photoT.includes('Download 4x6 Print Sheet')
+    &&photoT.includes('never uploaded to any server')
+    &&photoT.includes('Make background white'));
+  assert('photo maker seo faq schema',photoT.includes('Passport Size Photo')
+    &&photoT.includes('FAQPage')&&photoT.includes('passport size photo size in Pakistan'));
+  const bankPage=await worker.fetch(new Request('https://neio.pk/bank-statement-calculator/'),env);
+  const bankT=await bankPage.text();
+  assert('bank calculator 200 + honest framing',bankPage.status===200
+    &&bankT.includes('Bank Statement Calculator')
+    &&bankT.includes('no fixed official minimum')
+    &&bankT.includes('Calculate My Bank Statement'));
+  assert('bank calculator countries + faq',bankT.includes('United Kingdom')
+    &&bankT.includes('Schengen')&&bankT.includes('FAQPage')
+    &&bankT.includes('How much bank balance is required'));
+  const hubT=await (await worker.fetch(new Request('https://neio.pk/all-tools/'),env)).text();
+  assert('tools hub lists new tools',hubT.includes('/visa-photo-maker/')
+    &&hubT.includes('/bank-statement-calculator/'));
+  const smT=await (await worker.fetch(new Request('https://neio.pk/sitemap.xml'),env)).text();
+  assert('sitemap has new tools',smT.includes('https://neio.pk/visa-photo-maker/')
+    &&smT.includes('https://neio.pk/bank-statement-calculator/'));
+  const llmsT=await (await worker.fetch(new Request('https://neio.pk/llms.txt'),env)).text();
+  assert('llms lists new tools',llmsT.includes('visa-photo-maker')
+    &&llmsT.includes('bank-statement-calculator'));
+  for(const toolSlug of ['visa-photo-maker','bank-statement-calculator']){
+    const sv=await worker.fetch(new Request('https://neio.pk/api/tool-data',{method:'POST',
+      headers:{cookie:admCookie,'content-type':'application/json'},
+      body:JSON.stringify({tool:toolSlug,name:'Test set',data:{fields:{'#x':{v:'1'}}}})}),env);
+    assert('login save '+toolSlug,sv.status===200);
+  }
+  assert('guest browser save script on new tools',photoT.includes('neio_tool_guest_')
+    &&bankT.includes('Clear browser data'));
+
 console.log('ALL ASSERTIONS DONE');
