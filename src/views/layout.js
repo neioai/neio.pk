@@ -42,7 +42,7 @@ ${safeUrl(S.favicon_url)?`<link rel="icon" href="${esc(safeUrl(S.favicon_url))}"
 <meta name="theme-color" content="#0B2A4A">
 ${S.gsc_verification?`<meta name="google-site-verification" content="${esc(S.gsc_verification)}">`:''}
 <style>:root{--navy:${col(S.color_primary,'#0B2A4A')};--emerald:${col(S.color_accent,'#059669')}}</style>
-${/^G-[A-Z0-9]{4,20}$/i.test(S.ga_id||'')?`<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(S.ga_id)}"><\/script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(S.ga_id)}')<\/script>`:''}
+${/^G-[A-Z0-9]{4,20}$/i.test(S.ga_id||'G-LG0LS0QY82')?`<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(S.ga_id||'G-LG0LS0QY82')}"><\/script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${esc(S.ga_id||'G-LG0LS0QY82')}')<\/script>`:''}
 </head><body data-authenticated="${user?'1':'0'}"><a class="skip" href="#main">${esc(T.skip)}</a>
 ${S.announcement_on==='1'&&S.announcement_text?`<div style="background:var(--emerald);color:#fff;text-align:center;padding:9px 16px;font-weight:700;font-size:14.5px">${esc(S.announcement_text)}</div>`:''}
 <header class="site"><div class="wrap nav"><a class="logo" href="${p}/">${(safeUrl(S.logo_url)||'/images-webp/neio-logo-transparent-300x107.webp')?`<img src="${esc(safeUrl(S.logo_url)||'/images-webp/neio-logo-transparent-300x107.webp')}" alt="${esc(S.site_title||'Neio.pk')}">`:`${esc((S.site_title||'Neio.pk').replace(/\.pk$/,''))}<span>.pk</span>`}</a>
