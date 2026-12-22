@@ -35,7 +35,7 @@ ${canonical?`<meta property="og:url" content="${esc(canonical)}">`:''}
 <meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(img)}">
 ${lang==='en'?jsonLd(schema):''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>${fontCss}
-<link rel="stylesheet" href="/style.css?v=20261222-5">
+<link rel="stylesheet" href="/style.css?v=20261222-6">
 ${safeUrl(S.favicon_url)?`<link rel="icon" href="${esc(safeUrl(S.favicon_url))}">`:''}<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -52,7 +52,7 @@ ${user?`<details class="umenu"><summary aria-label="Account menu"><span class="u
 </div></header>
 <main id="main">${body}</main>
 <footer class="site"><div class="wrap fgrid">
-<div class="fbrand"><b class="fbrand-name">${esc(S.site_title||'Neio.pk')}</b><p class="ftagline">${lang==='en'?esc(S.tagline||T.tagline):esc(T.tagline)}</p>
+<div class="fbrand"><a class="flogo" href="/" aria-label="${esc(S.site_title||'Neio.pk')} home"><img src="${esc(safeUrl(S.logo_url)||'/images-webp/neio-logo-footer-light.webp')}" alt="${esc(S.site_title||'Neio.pk')}" width="300" height="107" loading="lazy"></a><p class="ftagline">${lang==='en'?esc(S.tagline||T.tagline):esc(T.tagline)}</p>
 ${(safeUrl(S.facebook_url)||safeUrl(S.youtube_url)||safeUrl(S.instagram_url))?`<p class="fsocial">${safeUrl(S.facebook_url)?`<a href="${esc(safeUrl(S.facebook_url))}" rel="noopener">Facebook</a>`:''}${safeUrl(S.youtube_url)?`<a href="${esc(safeUrl(S.youtube_url))}" rel="noopener">YouTube</a>`:''}${safeUrl(S.instagram_url)?`<a href="${esc(safeUrl(S.instagram_url))}" rel="noopener">Instagram</a>`:''}</p>`:''}</div>
 <div class="fcol"><b class="fhead">${esc(T.footerGuides)}</b><p class="flinks"><a href="/blog/">${esc(T.blogAll)}</a><a href="/categories/">${esc(T.categories)}</a><a href="/category/jobs/">${esc(T.jobsGuides)}</a><a href="/stay-safe-from-fake-agents/">${esc(T.staySafe)}</a></p></div>
 <div class="fcol"><b class="fhead">${esc(T.freeTools)}</b><p class="flinks"><a href="/cv-maker/">${esc(T.cvMaker)}</a><a href="/visa-fee-calculator/">${esc(T.feeCalc)}</a><a href="/visa-document-checklist-builder/">${esc(T.docChecklist)}</a><a href="/all-tools/">${esc(T.allTools)}</a></p></div>
