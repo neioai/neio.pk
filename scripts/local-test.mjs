@@ -258,11 +258,14 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   assert('contact auto-reply branded',crT.html.includes('We received your message')&&crT.html.includes('contact@neio.pk'));
   const auT=emailTemplates.adminNewUser(eEnv,{email:'new@example.com',name:'New User'});
   assert('admin new user email branded',auT.html.includes('new@example.com')&&auT.html.includes('/admin/users'));
-  const cssT=await (await worker.fetch(new Request('https://neio.pk/style.css?v=20261222-1'),env)).text();
+  const cssT=await (await worker.fetch(new Request('https://neio.pk/style.css?v=20261222-2'),env)).text();
   assert('footer pakistan flag background',cssT.includes('footer.site')&&cssT.includes('%2301411C')
     &&cssT.includes('preserveAspectRatio')&&cssT.includes('radial-gradient(760px 360px at 88%')
     &&cssT.includes('footer.site::after')&&cssT.includes('height:4px;background:#059669'));
-  assert('layout css version bumped',homeT.includes('/style.css?v=20261222-1'));
+  assert('layout css version bumped',homeT.includes('/style.css?v=20261222-2'));
+  assert('footer polish classes + hover + mobile',homeT.includes('class="fbrand"')&&homeT.includes('class="fhead"')
+    &&homeT.includes('class="flinks"')&&cssT.includes('.fhead::after')&&cssT.includes('.fsocial a:hover')
+    &&cssT.includes('.flinks a:hover')&&cssT.includes('@media(max-width:900px){.fgrid'));
   const pub=await import('../src/lib/publish.js');
   assert('pkt input to utc',pub.pktInputToUtcSql('2026-12-20T09:00')==='2026-12-20 04:00:00');
   assert('utc to pkt input roundtrip',pub.utcSqlToPktInput('2026-12-20 04:00:00')==='2026-12-20T09:00');
@@ -531,5 +534,40 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   }
   assert('guest browser save script on new tools',photoT.includes('neio_tool_guest_')
     &&bankT.includes('Clear browser data'));
+
+  // Hero/FAQ fix (22 Dec 2026): 4 visit heroes + Thailand 8 FAQs
+  for(const c of ['italy','japan','thailand','malaysia']){
+    const seed=fs.readFileSync(`supabase/${c}-guide.sql`,'utf8');
+    assert(`hero fix ${c} seed image`,seed.includes(`/images-webp/neio-visit-${c}-hero.webp`)
+      &&!seed.includes(`neio-post-jobs-${c}-v5.webp`));
+    const b64=fs.readFileSync(`public/images-b64/neio-visit-${c}-hero.webp.txt`,'utf8').trim();
+    const bytes=Buffer.from(b64,'base64');
+    assert(`hero fix ${c} webp b64 valid`,bytes.length>10000
+      &&bytes.subarray(0,4).toString()==='RIFF'&&bytes.subarray(8,12).toString()==='WEBP');
+  }
+  const thaiSeed=fs.readFileSync('supabase/thailand-guide.sql','utf8');
+  assert('thailand seed 8 faqs content+schema',thaiSeed.includes('<h2>FAQs</h2>')
+    &&(thaiSeed.match(/<h3>/g)||[]).length>=8
+    &&thaiSeed.includes('Is Thailand visa on arrival available for Pakistani passport holders?')
+    &&thaiSeed.includes('Can I show the e-Visa on my phone?')
+    &&thaiSeed.indexOf('<h2>FAQs</h2>')<thaiSeed.indexOf('<h2>Related Guides and Free Tools</h2>'));
+  const fixSql=fs.readFileSync('supabase/hero-faq-fix.sql','utf8');
+  assert('hero faq fix sql idempotent',fixSql.includes("slug='italy-visit-visa-guide-for-pakistanis'")
+    &&fixSql.includes("slug='malaysia-evisa-guide-for-pakistanis'")
+    &&fixSql.includes("content_html not like '%<h2>FAQs</h2>%'")
+    &&fixSql.includes('faq_json='));
+  const manifest=fs.readFileSync('src/lib/webp-manifest.js','utf8');
+  assert('hero fix manifest entries',['italy','japan','thailand','malaysia']
+    .every(c=>manifest.includes(`"neio-visit-${c}-hero.webp":[1024,576]`)));
+  const {heroFaqFixDone,HERO_FIX_IMAGES}=await import('../src/lib/publish.js');
+  const fakeDb=rows=>({prepare(){return{bind(){return this;},
+    async all(){return{results:rows};}};}});
+  const fixedRows=Object.entries(HERO_FIX_IMAGES).map(([slug,featured_image])=>({slug,featured_image,has_faq:true}));
+  assert('hero fix state done when fixed',await heroFaqFixDone(fakeDb(fixedRows))===true);
+  const staleRows=fixedRows.map(r=>r.slug.startsWith('italy')?{...r,featured_image:'/images-webp/neio-post-jobs-italy-v5.webp'}:r);
+  assert('hero fix state pending when stale',await heroFaqFixDone(fakeDb(staleRows))===false);
+  const noFaqRows=fixedRows.map(r=>r.slug.startsWith('thailand')?{...r,has_faq:false}:r);
+  assert('hero fix state pending without thailand faqs',await heroFaqFixDone(fakeDb(noFaqRows))===false);
+
 
 console.log('ALL ASSERTIONS DONE');

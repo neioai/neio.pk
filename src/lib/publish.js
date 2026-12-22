@@ -257,3 +257,32 @@ export const publishBankGuide = _bank.publish;
 const _gulfCv = guideLoader('cv-format-for-gulf-jobs-pakistan', 'gulf-cv-guide.sql');
 export const gulfCvGuideLoaded = _gulfCv.loaded;
 export const publishGulfCvGuide = _gulfCv.publish;
+
+// Hero/FAQ fix (22 Dec 2026, owner approval): Italy/Japan/Thailand/Malaysia
+// visit guides ki ghalat JOBS hero image sahi visit hero se badlo, Thailand
+// ke 8 FAQs content + faq_json (schema) mein lagao. Guides pehle se loaded
+// hain is liye normal loader dobara nahi chalta — ye alag idempotent fix hai.
+// State check: chaaron featured_image naye hon + Thailand content mein FAQs
+// hon to done, SQL dobara nahi chalta.
+export const HERO_FIX_SQL_URL = 'https://raw.githubusercontent.com/neioai/neio.pk/main/supabase/hero-faq-fix.sql';
+export const HERO_FIX_IMAGES = {
+  'italy-visit-visa-guide-for-pakistanis': '/images-webp/neio-visit-italy-hero.webp',
+  'japan-visit-visa-guide-for-pakistanis': '/images-webp/neio-visit-japan-hero.webp',
+  'thailand-evisa-guide-for-pakistanis': '/images-webp/neio-visit-thailand-hero.webp',
+  'malaysia-evisa-guide-for-pakistanis': '/images-webp/neio-visit-malaysia-hero.webp',
+};
+export async function heroFaqFixDone(db) {
+  const r = await db.prepare(
+    "SELECT slug,featured_image,content_html LIKE '%<h2>FAQs</h2>%' AS has_faq FROM posts WHERE slug IN (?,?,?,?)"
+  ).bind(...Object.keys(HERO_FIX_IMAGES)).all().catch(() => null);
+  const rows = r?.results || [];
+  if (rows.length < 4) return false;
+  return rows.every(row => row.featured_image === HERO_FIX_IMAGES[row.slug]
+    && (row.slug !== 'thailand-evisa-guide-for-pakistanis' || row.has_faq === true || row.has_faq === 1));
+}
+export async function applyHeroFaqFix(db, fetchFn = fetch) {
+  const res = await fetchFn(HERO_FIX_SQL_URL);
+  if (!res.ok) throw new Error('hero-faq-fix fetch ' + res.status);
+  const { statements, chunks } = await runSqlText(db, await res.text());
+  return { ok: await heroFaqFixDone(db), statements, chunks };
+}

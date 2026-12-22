@@ -9,7 +9,7 @@ import {toolPage,TOOL_META} from './tools.js';
 import {BUILTIN_TOOL_PAGES} from './new-tools.js';
 import {createDb} from './supabase.js';
 import {passwordResetEmail,welcomeEmail,adminNewUserEmail,contactFormEmail,contactReplyEmail} from './email.js';
-import {publishTurkeyGuide,turkeyGuideLive,publishMalaysiaGuide,malaysiaGuideLoaded,publishThailandGuide,thailandGuideLoaded,publishItalyGuide,italyGuideLoaded,publishJapanGuide,japanGuideLoaded,publishBankGuide,bankGuideLoaded,publishGulfCvGuide,gulfCvGuideLoaded,promoteScheduled} from './lib/publish.js';
+import {publishTurkeyGuide,turkeyGuideLive,publishMalaysiaGuide,malaysiaGuideLoaded,publishThailandGuide,thailandGuideLoaded,publishItalyGuide,italyGuideLoaded,publishJapanGuide,japanGuideLoaded,publishBankGuide,bankGuideLoaded,publishGulfCvGuide,gulfCvGuideLoaded,promoteScheduled,heroFaqFixDone,applyHeroFaqFix} from './lib/publish.js';
 import {breadcrumbSchema,itemListSchema,webAppSchema,faqSchema,parseFaqs} from './seo.js';
 import {t,langFromPath} from './i18n.js';
 import {shouldTrackPageview,recordPageview} from './analytics.js';
@@ -126,6 +126,8 @@ async function runMaintenance(db,env){
   await loadGuideOnce(env,db,'JAPAN',japanGuideLoaded,publishJapanGuide);
   await loadGuideOnce(env,db,'BANK',bankGuideLoaded,publishBankGuide);
   await loadGuideOnce(env,db,'GULF_CV',gulfCvGuideLoaded,publishGulfCvGuide);
+  // Hero/FAQ fix: guides loaded hon tab bhi ek dafa apply (state check se done).
+  await loadGuideOnce(env,db,'HERO_FIX',heroFaqFixDone,applyHeroFaqFix);
   if(now-_maintAt>60000){ _maintAt=now; await promoteScheduled(db).catch(()=>{}); }
   if(env.AUTO_PUBLISH_TURKEY==='1'&&!_turkeyDone&&now-_turkeyAt>300000){
     _turkeyAt=now;

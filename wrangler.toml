@@ -30,6 +30,8 @@ AUTO_PUBLISH_ITALY = "1"
 AUTO_PUBLISH_JAPAN = "1"
 AUTO_PUBLISH_BANK = "1"
 AUTO_PUBLISH_GULF_CV = "1"
+# Hero/FAQ fix 22 Dec 2026: 4 visit heroes + Thailand FAQs (idempotent).
+AUTO_PUBLISH_HERO_FIX = "1"
 # ADMIN_EMAIL = "owner email for new-user notices (optional)"
 # GOOGLE_CLIENT_ID = "REPLACE_WITH_GOOGLE_CLIENT_ID"
 # Secrets (wrangler secret put ...): SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, GOOGLE_CLIENT_SECRET

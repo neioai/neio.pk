@@ -235,6 +235,10 @@ export const WEBP_IMAGES={
  "neio-post-visa-status-v5-300x169.webp":[300,169],
  "neio-post-visa-status-v5-768x432.webp":[768,432],
  "neio-post-visa-status-v5.webp":[1200,675],
+ "neio-visit-italy-hero.webp":[1024,576],
+ "neio-visit-japan-hero.webp":[1024,576],
+ "neio-visit-malaysia-hero.webp":[1024,576],
+ "neio-visit-thailand-hero.webp":[1024,576],
  "p1.webp":[1200,729],
  "p2.webp":[1200,729],
  "reclaim6.webp":[450,350]
