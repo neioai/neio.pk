@@ -116,18 +116,17 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--emerald)
 table.admin{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden}
 table.admin th{background:var(--navy);color:#fff;text-align:left;padding:12px 16px}
 table.admin td{padding:11px 16px;border-bottom:1px solid var(--border)}
-/* Footer — NEW Pakistani flag background (owner order 22 Dec 2026):
-   flag ab saaf nazar aata hai — deep Pakistan green field, left white
-   stripe soft band, right side bara white crescent + star. Premium
-   gradient overlay left/text side par dark hai aur right par halka, taake
-   flag bhi dikhe aur text bhi asani se parha jaye. Top par single
-   emerald line (::before) — aur koi border nahi. */
+/* Footer — Pakistani flag background (owner order 22 Dec 2026):
+   poora footer ek jaisa deep Pakistan green, left white stripe band
+   owner ke kehne par hata di gayi — koi left different-color space
+   nahi. Right side bara white crescent + star rehta hai. Halka uniform
+   gradient overlay text parhne ke liye hai. Top par single emerald
+   line (::before) — aur koi border nahi. */
 footer.site{position:relative;overflow:hidden;background:
- radial-gradient(820px 380px at 92% -18%,rgba(16,185,129,.38),rgba(16,185,129,0) 62%),
- radial-gradient(560px 300px at 0% -10%,rgba(255,255,255,.16),rgba(255,255,255,0) 58%),
- linear-gradient(90deg,rgba(2,30,20,.50) 0%,rgba(2,32,22,.78) 9%,rgba(2,32,22,.86) 16%,rgba(2,36,25,.80) 32%,rgba(3,42,29,.56) 58%,rgba(3,42,29,.30) 82%,rgba(2,34,24,.40) 100%),
+ radial-gradient(820px 380px at 92% -18%,rgba(16,185,129,.30),rgba(16,185,129,0) 62%),
+ linear-gradient(90deg,rgba(2,34,24,.62) 0%,rgba(2,36,25,.58) 45%,rgba(3,42,29,.42) 78%,rgba(2,34,24,.38) 100%),
  linear-gradient(168deg,rgba(1,44,27,.30) 0%,rgba(1,32,22,.42) 55%,rgba(1,22,16,.68) 100%),
- url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 500' preserveAspectRatio='xMidYMid slice'%3E%3Crect width='1600' height='500' fill='%2306532A'/%3E%3Crect width='170' height='500' fill='%23ffffff'/%3E%3Ccircle cx='1425' cy='225' r='122' fill='%23ffffff'/%3E%3Ccircle cx='1478' cy='196' r='99' fill='%2301411C'/%3E%3Cpolygon points='1530,86 1541,117 1574,118 1547,138 1557,169 1530,150 1503,169 1513,138 1486,118 1519,117' fill='%23ffffff'/%3E%3C/svg%3E") center/cover no-repeat;
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 500' preserveAspectRatio='xMidYMid slice'%3E%3Crect width='1600' height='500' fill='%2306532A'/%3E%3Ccircle cx='1425' cy='225' r='122' fill='%23ffffff'/%3E%3Ccircle cx='1478' cy='196' r='99' fill='%2301411C'/%3E%3Cpolygon points='1530,86 1541,117 1574,118 1547,138 1557,169 1530,150 1503,169 1513,138 1486,118 1519,117' fill='%23ffffff'/%3E%3C/svg%3E") center/cover no-repeat;
  background-color:#032117;color:#e2efe8;padding:60px 0 30px;margin-top:64px}
 footer.site::before{content:"";position:absolute;top:0;left:0;right:0;width:100%;height:4px;background:#059669;z-index:2}
 footer.site::after{content:"";position:absolute;top:4px;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 96px),linear-gradient(0deg,rgba(1,20,13,.46),rgba(1,20,13,0) 170px),linear-gradient(180deg,rgba(1,24,16,0) 380px,rgba(1,24,16,.85) 580px)}
@@ -170,7 +169,7 @@ footer.site a:focus-visible{outline-color:rgba(110,231,183,.8)}
  footer.site{margin-top:44px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-@media(max-width:760px){footer.site{background-position:center,center,center,center,97% 0;background-size:auto,auto,auto,auto,auto 400px}input[type=text],input[type=email],input[type=password],input[type=number],input[type=url],input[type=search],textarea,select,.searchbar input{font-size:16px}}
+@media(max-width:760px){footer.site{background-position:center,center,center,97% 0;background-size:auto,auto,auto,auto 400px}input[type=text],input[type=email],input[type=password],input[type=number],input[type=url],input[type=search],textarea,select,.searchbar input{font-size:16px}}
 
 /* Compact card + category images (owner 19 Dec) */
 .card img{width:100%;height:180px;aspect-ratio:auto;object-fit:cover}
