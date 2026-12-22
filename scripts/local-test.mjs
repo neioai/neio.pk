@@ -258,10 +258,11 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   assert('contact auto-reply branded',crT.html.includes('We received your message')&&crT.html.includes('contact@neio.pk'));
   const auT=emailTemplates.adminNewUser(eEnv,{email:'new@example.com',name:'New User'});
   assert('admin new user email branded',auT.html.includes('new@example.com')&&auT.html.includes('/admin/users'));
-  const cssT=await (await worker.fetch(new Request('https://neio.pk/style.css?v=20261219-5'),env)).text();
+  const cssT=await (await worker.fetch(new Request('https://neio.pk/style.css?v=20261222-1'),env)).text();
   assert('footer pakistan flag background',cssT.includes('footer.site')&&cssT.includes('%2301411C')
-    &&cssT.includes('preserveAspectRatio')&&cssT.includes('rgba(11,42,74,.89)'));
-  assert('layout css version bumped',homeT.includes('/style.css?v=20261219-5'));
+    &&cssT.includes('preserveAspectRatio')&&cssT.includes('radial-gradient(760px 360px at 88%')
+    &&cssT.includes('footer.site::after')&&cssT.includes('height:4px;background:#059669'));
+  assert('layout css version bumped',homeT.includes('/style.css?v=20261222-1'));
   const pub=await import('../src/lib/publish.js');
   assert('pkt input to utc',pub.pktInputToUtcSql('2026-12-20T09:00')==='2026-12-20 04:00:00');
   assert('utc to pkt input roundtrip',pub.utcSqlToPktInput('2026-12-20 04:00:00')==='2026-12-20T09:00');
