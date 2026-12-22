@@ -258,11 +258,11 @@ const assert=(name,cond)=>{console.log((cond?'PASS':'FAIL'),name); if(!cond) pro
   assert('contact auto-reply branded',crT.html.includes('We received your message')&&crT.html.includes('contact@neio.pk'));
   const auT=emailTemplates.adminNewUser(eEnv,{email:'new@example.com',name:'New User'});
   assert('admin new user email branded',auT.html.includes('new@example.com')&&auT.html.includes('/admin/users'));
-  const cssT=await (await worker.fetch(new Request('https://neio.pk/style.css?v=20261222-2'),env)).text();
+  const cssT=await (await worker.fetch(new Request('https://neio.pk/style.css?v=20261222-3'),env)).text();
   assert('footer pakistan flag background',cssT.includes('footer.site')&&cssT.includes('%2301411C')
-    &&cssT.includes('preserveAspectRatio')&&cssT.includes('radial-gradient(760px 360px at 88%')
+    &&cssT.includes('preserveAspectRatio')&&cssT.includes('radial-gradient(820px 380px at 92%')&&cssT.includes("cx='1425'")&&cssT.includes('97% 0;background-size:auto,auto,auto,auto,auto 400px')
     &&cssT.includes('footer.site::after')&&cssT.includes('height:4px;background:#059669'));
-  assert('layout css version bumped',homeT.includes('/style.css?v=20261222-2'));
+  assert('layout css version bumped',homeT.includes('/style.css?v=20261222-3'));
   assert('footer polish classes + hover + mobile',homeT.includes('class="fbrand"')&&homeT.includes('class="fhead"')
     &&homeT.includes('class="flinks"')&&cssT.includes('.fhead::after')&&cssT.includes('.fsocial a:hover')
     &&cssT.includes('.flinks a:hover')&&cssT.includes('@media(max-width:900px){.fgrid'));

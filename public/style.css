@@ -106,27 +106,27 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--emerald)
 table.admin{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden}
 table.admin th{background:var(--navy);color:#fff;text-align:left;padding:12px 16px}
 table.admin td{padding:11px 16px;border-bottom:1px solid var(--border)}
-/* Footer — Pakistani flag background (owner order 19 Dec 2026, polish
-   22 Dec 2026): flag SVG layered gradients ke neeche subtle hai — upar
-   right emerald glow (crescent ke peeche), left white stripe ki hard edge
-   horizontal fade se soft, neeche deep navy-green vignette. Text saaf
-   parha jata hai. Top par single emerald line (::before) — aur koi border
-   nahi. */
+/* Footer — NEW Pakistani flag background (owner order 22 Dec 2026):
+   flag ab saaf nazar aata hai — deep Pakistan green field, left white
+   stripe soft band, right side bara white crescent + star. Premium
+   gradient overlay left/text side par dark hai aur right par halka, taake
+   flag bhi dikhe aur text bhi asani se parha jaye. Top par single
+   emerald line (::before) — aur koi border nahi. */
 footer.site{position:relative;overflow:hidden;background:
- radial-gradient(760px 360px at 88% -12%,rgba(5,150,105,.30),rgba(5,150,105,0) 62%),
- radial-gradient(620px 320px at 4% -8%,rgba(56,130,180,.16),rgba(56,130,180,0) 60%),
- linear-gradient(90deg,rgba(9,34,60,.52) 0%,rgba(9,34,60,.93) 23%,rgba(8,38,56,.88) 32%,rgba(7,40,50,.76) 58%,rgba(6,34,46,.80) 100%),
- linear-gradient(165deg,rgba(10,38,66,.70) 0%,rgba(7,44,52,.76) 52%,rgba(3,22,36,.90) 100%),
- url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 300' preserveAspectRatio='xMidYMid slice'%3E%3Crect width='900' height='300' fill='%2301411C'/%3E%3Crect width='225' height='300' fill='%23ffffff'/%3E%3Ccircle cx='640' cy='150' r='78' fill='%23ffffff'/%3E%3Ccircle cx='670' cy='132' r='66' fill='%2301411C'/%3E%3Cpolygon points='742,88 750,112 775,112 755,127 762,151 742,136 722,151 729,127 709,112 734,112' fill='%23ffffff'/%3E%3C/svg%3E") center/cover no-repeat;
- color:#d7e5ef;padding:60px 0 30px;margin-top:64px}
+ radial-gradient(820px 380px at 92% -18%,rgba(16,185,129,.38),rgba(16,185,129,0) 62%),
+ radial-gradient(560px 300px at 0% -10%,rgba(255,255,255,.16),rgba(255,255,255,0) 58%),
+ linear-gradient(90deg,rgba(2,30,20,.50) 0%,rgba(2,32,22,.78) 9%,rgba(2,32,22,.86) 16%,rgba(2,36,25,.80) 32%,rgba(3,42,29,.56) 58%,rgba(3,42,29,.30) 82%,rgba(2,34,24,.40) 100%),
+ linear-gradient(168deg,rgba(1,44,27,.30) 0%,rgba(1,32,22,.42) 55%,rgba(1,22,16,.68) 100%),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 500' preserveAspectRatio='xMidYMid slice'%3E%3Crect width='1600' height='500' fill='%2306532A'/%3E%3Crect width='170' height='500' fill='%23ffffff'/%3E%3Ccircle cx='1425' cy='225' r='122' fill='%23ffffff'/%3E%3Ccircle cx='1478' cy='196' r='99' fill='%2301411C'/%3E%3Cpolygon points='1530,86 1541,117 1574,118 1547,138 1557,169 1530,150 1503,169 1513,138 1486,118 1519,117' fill='%23ffffff'/%3E%3C/svg%3E") center/cover no-repeat;
+ background-color:#032117;color:#e2efe8;padding:60px 0 30px;margin-top:64px}
 footer.site::before{content:"";position:absolute;top:0;left:0;right:0;width:100%;height:4px;background:#059669;z-index:2}
-footer.site::after{content:"";position:absolute;top:4px;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 96px),linear-gradient(0deg,rgba(2,14,24,.38),rgba(2,14,24,0) 150px),linear-gradient(180deg,rgba(3,22,36,0) 430px,rgba(3,22,36,.5) 580px)}
-footer.site .wrap{position:relative;z-index:1}
-footer.site a{color:#dbe9f3}
+footer.site::after{content:"";position:absolute;top:4px;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 96px),linear-gradient(0deg,rgba(1,20,13,.46),rgba(1,20,13,0) 170px),linear-gradient(180deg,rgba(1,24,16,0) 380px,rgba(1,24,16,.85) 580px)}
+footer.site .wrap{position:relative;z-index:1;text-shadow:0 1px 10px rgba(0,24,14,.45)}
+footer.site a{color:#eaf5ef}
 footer.site a:hover{color:#fff}
 .fgrid{display:grid;grid-template-columns:minmax(240px,1.5fr) 1fr 1fr 1fr;gap:28px 44px}
 .fbrand-name{display:block;color:#fff;font-size:24px;font-weight:900;letter-spacing:-.02em;line-height:1.15}
-.ftagline{color:#b9cfdd;line-height:1.7;margin:12px 0 0;max-width:34ch;font-size:15px}
+.ftagline{color:#c9e0d2;line-height:1.7;margin:12px 0 0;max-width:34ch;font-size:15px}
 .fsocial{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
 .fsocial a{display:inline-flex;align-items:center;padding:7px 14px;border:1px solid rgba(255,255,255,.28);border-radius:999px;font-size:13.5px;font-weight:700;background:rgba(255,255,255,.06);transition:background .18s,border-color .18s,transform .18s}
 .fsocial a:hover{background:#059669;border-color:#059669;text-decoration:none;transform:translateY(-1px)}
@@ -136,9 +136,9 @@ footer.site a:hover{color:#fff}
 .flinks a{display:block;width:fit-content;padding:4px 0;font-size:15px;line-height:1.55;transition:color .18s,transform .18s}
 .flinks a:hover{color:#6ee7b7;text-decoration:none;transform:translateX(4px)}
 footer.site a:focus-visible{outline-color:rgba(110,231,183,.8)}
-.fbottom{margin-top:42px;padding-top:22px;border-top:1px solid rgba(255,255,255,.14);font-size:13.5px;display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;align-items:center}
+.fbottom{margin-top:42px;padding-top:22px;border-top:1px solid rgba(255,255,255,.20);font-size:13.5px;display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;align-items:center}
 .fcopy{color:#e8f1f8;font-weight:600}
-.fconfirm{color:#9fb8c9}
+.fconfirm{color:#b3cdbd}
 @media(max-width:900px){.fgrid{grid-template-columns:1fr 1fr;gap:34px 28px}.fbrand{grid-column:1/-1}.ftagline{max-width:52ch}}
 @media(max-width:560px){footer.site{padding:46px 0 26px}.fgrid{gap:30px 20px}.flinks a{padding:6px 0}.fbottom{flex-direction:column;align-items:flex-start;gap:6px;margin-top:34px}}
 /* 404 */
@@ -160,7 +160,7 @@ footer.site a:focus-visible{outline-color:rgba(110,231,183,.8)}
  footer.site{margin-top:44px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-@media(max-width:760px){footer.site{background-position:center,center,center,center,72% 0;background-size:auto,auto,auto,auto,auto 560px}input[type=text],input[type=email],input[type=password],input[type=number],input[type=url],input[type=search],textarea,select,.searchbar input{font-size:16px}}
+@media(max-width:760px){footer.site{background-position:center,center,center,center,97% 0;background-size:auto,auto,auto,auto,auto 400px}input[type=text],input[type=email],input[type=password],input[type=number],input[type=url],input[type=search],textarea,select,.searchbar input{font-size:16px}}
 
 /* Compact card + category images (owner 19 Dec) */
 .card img{width:100%;height:180px;aspect-ratio:auto;object-fit:cover}
