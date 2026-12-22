@@ -1,6 +1,16 @@
 :root{--navy:#0B2A4A;--emerald:#059669;--emerald-d:#047857;--green:#01411C;--gold:#C9A227;--bg:#F4F8F6;--card:#fff;--text:#12212e;--muted:#5b6b78;--border:#dce8df;--r:18px;--shadow:0 4px 18px rgba(11,42,74,.06);--shadow-lg:0 18px 40px rgba(11,42,74,.15)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.65;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}html{scroll-behavior:smooth;background:#032117}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.65;-webkit-font-smoothing:antialiased}
+/* Sticky footer (owner screenshot 22 Dec 2026): chhoti page par footer
+   screen ke beech mein khatam ho jata tha aur neeche body ka halka
+   background white band ki surat mein nazar aata tha. Ab main grow
+   karta hai, footer hamesha page ke bilkul end/bottom par rehta hai,
+   aur html ka background footer jaisa dark green hai taake overscroll
+   par bhi neeche different color na aye. */
+main{flex:1 0 auto;width:100%}
+header.site,footer.site{flex-shrink:0;width:100%}
+footer.site{margin-bottom:0}
+@media print{html{background:#fff}body{min-height:auto;display:block}main{flex:none}}
 ::selection{background:var(--emerald);color:#fff}
 a{color:var(--emerald-d);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:3px}
 :focus-visible{outline:3px solid rgba(5,150,105,.45);outline-offset:2px;border-radius:6px}
